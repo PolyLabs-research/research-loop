@@ -111,9 +111,10 @@ Run 2 named no wrong law on thin data (run 1: 3 in 20) and none with one run per
 named the right law more often overall. One check sits exactly on its mark: with 20 runs per
 setting it named a true power law logarithmic once in 20. On independent streams it does so
 2.9% of the time, against 0.8% before, while naming the right law far more often (for a power
-law 14 times in 240 against never). Honest error bars make the loop decisive, and the decision
-rule (alpha 0.01 over two rounds, 6 BIC points) was tuned with the old, wider ones; see
-[docs/selfcheck-history.md](docs/selfcheck-history.md).
+law 14 times in 240 against never). Of those seven wrong answers, three came from the true law
+failing its held-out test by chance and four from BIC on all the data preferring the wrong law
+by more than 6 points: the decision rule (alpha 0.01 over two rounds, 6 BIC points) was tuned
+with the old, wider error bars; see [docs/selfcheck-history.md](docs/selfcheck-history.md).
 
 The practical reading: a "found" for a power law against a logarithm deserves a second look;
 inconclusive is still the common answer on hard cases, and is meant to be.

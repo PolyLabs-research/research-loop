@@ -74,9 +74,10 @@ streams, with 20 runs per setting, the old and new code on identical draws:
 
 Honest error bars make the loop far more decisive (two to seven times as many right answers),
 and for the hardest pair, a power law against a logarithm, they also let it name the wrong law
-more often: 2.9% of the time, a third of the times it names any. The cause is the decision
-rule, not the calibration: a true law fails its held-out test at its nominal 1% in each of two
-rounds, and when it does and a similar wrong law survives, the wrong law is named. The old
-error bars, wider than honest, rarely got that far. The rule's settings (alpha 0.01, 6 BIC
-points) were chosen in lattice-lab with the old error bars and have not been revisited. At
+more often: 2.9% of the time, a third of the times it names any. The seven cases, looked at one
+by one: in three, the true power law failed its held-out test by chance (p = 0.004 to 0.009)
+while the wrong law passed; in four, the power law passed (p = 0.011 to 0.12) but BIC on all the
+data preferred the wrong law by 6.4 to 11.7 points, past the 6-point margin. So it is the
+decision rule, not the calibration: alpha 0.01 over two rounds, and a 6-point margin, were
+chosen in lattice-lab with the old, wider error bars and have not been revisited. At
 2.9%, a fresh stream of 20 power-law questions would fail the 5% mark about one time in nine.
