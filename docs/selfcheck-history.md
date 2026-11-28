@@ -42,3 +42,41 @@ shared with lattice-lab. A small-sample correction would be a change to the loop
 reason and tested on other streams before the self-check is run again.
 
 The self-check's stream is fixed, so running it again unchanged gives this result again.
+
+## Run 2, 2026-11-28: PASSED
+
+The loop with its error bars made by Kepler from the runs (`kepler.fit_runs`, the scatter of the
+runs about their own setting's mean pooled over the settings, and the held-out test against F on
+its degrees of freedom), research-loop 9363534 with Kepler's branch error-bars-and-benchmark at
+679a9f5. Nothing in the loop was tuned to the self-check: the change is the one Kepler's
+calibration benchmark measured (a true law failing its held-out test at the 1% level 16% of the
+time with 3 runs per setting before it, 1.0% to 1.2% at every count after it). Same stream and
+marks as run 1. Full result in [selfcheck.md](selfcheck.md).
+
+| Check | Value | Pass mark | |
+| --- | --- | --- | --- |
+| mean_correct_rate | 0.608 | >= 0.5 | pass |
+| max_wrong_rate | 0.050 | <= 0.05 | pass, **at the mark** (a power law named logarithmic once in 20) |
+| thin_max_wrong_rate | 0.000 | <= 0.1 | pass (run 1: 0.150) |
+| single_max_wrong_rate | 0.000 | <= 0.1 | pass |
+
+Before the run, on streams the self-check does not use (salts 7 to 12, 240 questions per law),
+thin data named a wrong law at most 2 times in 240 (linear; run 1's code: 4 in 240, exponential).
+
+The margin on normal data is thin, and the reason is worth knowing. On the same independent
+streams, with 20 runs per setting, the old and new code on identical draws:
+
+| True law | Old: right law named | Old: wrong law named | New: right | New: wrong |
+| --- | --- | --- | --- | --- |
+| power | 0 | 2 (0.8%) | 14 | 7 (2.9%) |
+| logarithmic | 56 | 2 (0.8%) | 119 | 2 (0.8%) |
+| linear | 14 | 0 | 48 | 0 |
+
+Honest error bars make the loop far more decisive (two to seven times as many right answers),
+and for the hardest pair, a power law against a logarithm, they also let it name the wrong law
+more often: 2.9% of the time, a third of the times it names any. The cause is the decision
+rule, not the calibration: a true law fails its held-out test at its nominal 1% in each of two
+rounds, and when it does and a similar wrong law survives, the wrong law is named. The old
+error bars, wider than honest, rarely got that far. The rule's settings (alpha 0.01, 6 BIC
+points) were chosen in lattice-lab with the old error bars and have not been revisited. At
+2.9%, a fresh stream of 20 power-law questions would fail the 5% mark about one time in nine.
