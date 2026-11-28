@@ -66,6 +66,7 @@ from kepler import (
     predict,
     predict_covariance,
     rank,
+    summarise,
 )
 from scipy import stats
 
@@ -91,10 +92,21 @@ def usable(observations: Sequence[Observation], space: str) -> list[Observation]
     )
 
 
-def runs_of(observations: Sequence[Observation], space: str) -> Runs:
+def _robust_runs(rows: Sequence[Observation], space: str, scale: float | None = None) -> Runs:
+    """Huber locations with a shared scale (kepler.runs), from the runs' own values."""
+    if any(o.values is None for o in rows):
+        raise ValueError("a robust fit needs every run's value, and these observations lack them")
+    x = [o.x for o in rows for _ in o.values]
+    y = [v for o in rows for v in o.values]
+    return summarise(x, y, space=space, robust=True, scale=scale)
+
+
+def runs_of(observations: Sequence[Observation], space: str, robust: bool = False) -> Runs:
     rows = usable(observations, space)
     if not rows:
         raise ValueError("no complete setting to fit")
+    if robust:
+        return _robust_runs(rows, space)
     within = [(o.log_within if space == "log" else o.within) or 0.0 for o in rows]
     return Runs.from_summaries(
         [o.x for o in rows], [o.n for o in rows], [o.centre(space) for o in rows], within, space
@@ -129,7 +141,7 @@ def fit_laws(
             )
             for law in laws
         ]
-    runs = runs_of(rows, space)
+    runs = runs_of(rows, space, robust=question.robust)
     return [fit_runs(law, runs) for law in laws]
 
 
@@ -163,6 +175,7 @@ def prediction_body(
         "noise_variance": law_fit.noise_variance,
         "error_dof": law_fit.error_dof,
         "noise_unit": law_fit.noise_unit,
+        "robust_scale": getattr(law_fit, "robust_scale", None),
     }
 
 
@@ -182,7 +195,11 @@ def judge_prediction(
     at = [index[xkey(o.label)] for o in rows]
     centre = np.array([prediction["centre"][i] for i in at], dtype=float)
     cov = np.array([[prediction["cov"][i][j] for j in at] for i in at], dtype=float)
-    observed = np.array([o.centre(space) for o in rows], dtype=float)
+    scale = prediction.get("robust_scale")
+    if scale is not None:  # held-out runs summarised with the fit's own scale, fixed beforehand
+        observed = _robust_runs(rows, space, scale=scale).centre
+    else:
+        observed = np.array([o.centre(space) for o in rows], dtype=float)
     errors = prediction.get("errors", "runs")
     if errors == "given":
         if not all(o.se for o in rows):

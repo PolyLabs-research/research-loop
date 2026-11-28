@@ -62,6 +62,7 @@ class Observation:
     log_within: float | None = None  # the sum of squares of log y about it
     se: float | None = None  # the standard error the experiment itself reported (one run)
     note: str = ""
+    values: list[float] | None = None  # every run's y, for robust summaries
 
     def centre(self, space: str) -> float | None:
         """The mean on a fit scale: of y, or of log y."""
@@ -110,6 +111,7 @@ def observe(label: float, records: list[dict]) -> Observation:
         log_within=log_within,
         se=se,
         note=note,
+        values=[float(v) for v in values],
     )
 
 

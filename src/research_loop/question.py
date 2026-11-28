@@ -25,6 +25,10 @@ The four kinds of experiment (`research_loop.experiment`):
     manual     a person runs it. The loop says what to measure and waits; results go into a
                CSV, and asking again carries on
 
+`robust = true` makes each setting's value a Huber location with one scale shared by every
+setting (kepler.runs), so that a run that goes wild does not drag its setting's value or
+inflate the errors. It needs repeated runs.
+
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
 """
@@ -115,6 +119,7 @@ class Question:
     contender_window: float = 10.0  # laws this close to the best BIC steer the planner
     min_points: int = 4  # settings needed before anything is fitted
     reproducible: bool = True  # the same x and seed give the same y: verify may run it again
+    robust: bool = False  # Huber locations with a shared scale: for runs that can go wild
     note: str = ""
     extra: dict = field(default_factory=dict)  # unknown keys, kept for the record
 

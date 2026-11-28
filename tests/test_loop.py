@@ -22,6 +22,11 @@ def run(x, seed):
 
 def flaky(x, seed):
     return None if (x == 40 and seed == 1) else run(x, seed)
+
+def wild(x, seed):
+    """The exponential, but about one run in ten comes out three times too large."""
+    rng = random.Random(f"wild:{x}:{seed}")
+    return run(x, seed) * (3.0 if rng.random() < 0.1 else 1.0)
 '''
 
 QUESTION = """
@@ -206,3 +211,20 @@ def test_observe_keeps_what_a_pooled_fit_needs_and_marks_failures():
     assert (one.se, one.scatter("linear"), one.complete) == (0.5, None, True)
     negative = observe(4, [{"x": 4, "seed": 1, "y": -1.0}, {"x": 4, "seed": 2, "y": 2.0}])
     assert negative.log_mean is None and negative.centre("log") is None
+
+
+def test_a_robust_question_shrugs_off_wild_runs(tmp_path, capsys):
+    path = _question(
+        tmp_path,
+        'kind = "function"\nfunction = "experiment.py:wild"',
+        extra="robust = true",
+    )
+    path.write_text(path.read_text().replace("repeats = 6", "repeats = 8"))
+    summary = _ask(path, capsys)
+    ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
+    predictions = ledger.of("prediction")
+    assert predictions and all(p["body"]["robust_scale"] for p in predictions)
+    rows = ledger.of("observations")[0]["body"]["rows"]
+    assert all(len(r["values"]) == r["n"] == 8 for r in rows)
+    assert (summary["verdict"], summary["law"]) == ("found", "exponential")
+    assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []
