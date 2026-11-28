@@ -1,0 +1,36 @@
+"""
+A first look: {{name}}. Exploratory: it reads open data only and claims nothing.
+
+    python studies/{{name}}/look.py
+
+**What is asked.** (The question, and which decision or earlier study it comes from.)
+
+**What is read.** (The measures below, and why these.)
+
+**What it showed** ({{date}}). (Filled in after it is run: the numbers, what they seem to
+say, what would count against that, and what, if anything, is worth registering.)
+"""
+
+from __future__ import annotations
+
+import json
+
+from research_loop import data
+
+SOURCE = "NAME-OF-A-SOURCE"  # as in `lab data show`
+
+
+def numbers(rows) -> dict:
+    """The measures, worked out from rows of any part. The registered study calls this same
+    function on the sealed tranche, so the look and the test measure the same thing."""
+    rows = list(rows)
+    return {"rows": len(rows)}
+
+
+def main() -> None:
+    source = data.source(SOURCE, near=__file__)
+    print(json.dumps(numbers(source.rows("open")), indent=1))
+
+
+if __name__ == "__main__":
+    main()

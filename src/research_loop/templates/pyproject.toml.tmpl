@@ -1,0 +1,16 @@
+[project]
+name = "{{slug}}"
+version = "0.1.0"
+description = "{{title}}"
+requires-python = ">=3.12"
+dependencies = [
+    "research-loop",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+# Every ledger entry records the versions actually installed, so changing a pin never changes
+# what an old result means.
+[tool.uv.sources]
+{{tool_source}}

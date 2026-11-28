@@ -1,0 +1,124 @@
+# {{title}}: how the work is done here
+
+This project runs on the research loop that lattice-lab was built with, made to start from any
+data. You (the LLM working in this repository) do the research. The owner sets the direction
+and makes the decisions that are theirs. `lab` (the research-loop package) keeps the record.
+
+Read `docs/STATUS.md` first, then `docs/plan.md` and the end of `docs/decisions.md`.
+`lab status` says where every study and every part of the data stands.
+
+## The one rule everything else serves
+
+**A finding is a prediction that was written down before the data that tests it was looked
+at, and then held.** Everything else is a look. Looks are how questions are found and they are
+most of the work, but a look claims nothing, however striking, because a pattern read off data
+looks better the longer one looks.
+
+## The loop
+
+Each turn of it is one study, in `studies/<name>/` (`lab new <name>`).
+
+1. **Intake, once per source.** Before reading a source: `lab data add NAME PATH --note
+   "what it is, where it came from" --seen "what is already known of its contents, by whom"`,
+   then `lab data split`, so that part of it is sealed before anyone has looked. Then audit
+   the *open* part and write `docs/data.md`: what each field means, units, ranges, gaps,
+   duplicates, how it was collected and what that biases. Ask the owner what you cannot find
+   out. Choosing the split is the one decision that cannot be redone:
+   - rows that are not independent (one person, one site, one day) are split `--by key`;
+   - data in time order is split `--by order`, so the test is later than the look;
+   - several tranches, because each registered test spends one and a miss may need a repeat;
+   - if the owner or anyone has already studied the data, say so in `--seen`: a split made
+     after looking protects less, and the write-ups must say that.
+   Data that can be generated (a simulator, a sampler) needs no split: looks use seeds 1 to
+   10,000 and each registered run takes fresh ones with `lab seeds claim`. Data that will
+   arrive later is taken in when it arrives, with `--heldout 1`.
+2. **Plan.** `docs/plan.md`: the question in one paragraph, what we have, the rules of the
+   work, stages (each ending with the owner's go or stop), what it costs, what could go wrong,
+   what it does not cover. The owner agrees the plan before the work starts.
+3. **Check the instrument before trusting it.** Before a method is used on a question whose
+   answer is unknown, run it where the answer is known: a pattern planted in the data, data
+   made from a known law, a published result reproduced blind. Write the pass marks down
+   before the check is run. If the method cannot find what was planted, nothing it fails to
+   find means anything.
+4. **A first look** (`look.py`), on open data only. It is exploratory and labelled so
+   everywhere it is mentioned. It ends by saying what, if anything, is worth putting on the
+   record, and what would count against it.
+5. **Size the test.** For each thing the look saw, a claim: one number and a bound
+   (`research_loop.claims.claim`). Every bound is set by a stated rule, between what the look
+   gave and what would mean nothing, and `drawn_from` says which. Put most weight on the
+   claim most likely to fail and the one that would mean most. Include a control: a case
+   where the claim must *not* hold. Work out on open data whether the tranche is large
+   enough to tell; if it is not, say so and do not spend it.
+6. **Register.** `python study.py register`, then commit and push. The question records what
+   the registration had already seen. From here the study's code and bounds do not change.
+7. **Run, once**, from a clean tree: `python study.py run`. It reads the sealed tranche (or
+   the fresh seeds) for the first time. Do not edit tracked files while it runs. A run that
+   dies is finished with `resume`, never started again.
+8. **Judge** by the rule fixed in advance: each claim **held**, **failed** or was **not
+   tested**. A bound missed by a hair is a failure. A refuted claim is a result and is
+   reported as plainly as one that held.
+9. **After the verdict** anything further read from the run is exploratory again, and is
+   labelled "not registered". If a run misses for a reason that can be diagnosed (a fault in
+   the method, not in the claim), the route is: diagnose, write an amendment, repeat once on
+   fresh data, and keep both runs on the record. A second study, never an edited first one.
+10. **Check it another way** when a result matters: a second implementation, another
+    machine, another tool, an independent reviewer given the materials and not your
+    conclusion. Say which checks were made and which were not.
+11. **Write it up**, then `lab verify`. Add a row to the README's findings table (finding,
+    status, write-up, study), bring `docs/STATUS.md` up to date, and commit.
+12. **Put the next decision to the owner** (below), and carry on with whatever does not
+    depend on the answer.
+
+## What is the owner's, and how to ask
+
+Yours: how to do the work, and everything inside a stage that has been agreed. The owner's:
+the question, each stage's go or stop, spending money or a sealed tranche on something not
+yet agreed, anything published or pushed somewhere new, and which way to go at a fork.
+
+A decision goes in `docs/decisions.md` as the next `D<n>`:
+
+- what the last step left open, in a sentence or two;
+- the ways on, lettered, cheapest first, each with what it costs (time, money, which
+  tranche) and what it would settle;
+- **"I recommend"** and why. Lead with what the data can settle before what needs building;
+- when they answer, what they chose and the date, in their words where they gave them.
+
+If a recommendation of yours turns out wrong, the record says so in as many words.
+
+## Rules of the work
+
+- **Data is read only through `research_loop.data`** (`data.source(name, near=__file__)`).
+  Sealed tranches raise `Sealed` until their registered run. The seal is a record, not a
+  lock: reading the files some other way defeats it silently, so do not, and do not go round
+  it for a "quick check".
+- **One change at a time.** Two things changed together cannot be told apart afterwards.
+- **Every number is set by a stated rule**, and the rule is written beside it.
+- **Same code, same data, same seed: same result.** One thread where the order of a sum
+  matters, named random streams, no wall-clock times in records. A study that can make one
+  record again from the fields it carries names `rerun`, and `lab verify` checks it.
+- **Numbers come with their uncertainty** and with how many cases stand behind them. A claim
+  with too few cases behind it is not tested (`needs`).
+- **Runs that cost** money or more than an hour or so of the machine: say what it will cost
+  and get the owner's yes before each launch.
+- **Never** rewrite a ledger, delete a records file, edit a registered study, or re-split a
+  source. A mistake is corrected by a new entry that says what was wrong.
+
+## How to write
+
+For someone who was not there. Plain words, whole sentences, the claim before the detail.
+Say what was done, what was found and how sure it is, in that order. Name what kind of
+statement each one is: registered and held, registered and failed, exploratory, a reading, a
+guess. Give the numbers. Say what was not tested and where the reasoning went beyond the
+tools. Do not round a failure up.
+
+## Commands
+
+```
+lab status                          where everything stands
+lab data add | split | show         the data ledger
+lab seeds claim N --for "..."       fresh seeds for generated data
+lab new NAME                        a study from the template
+python studies/NAME/look.py         a first look (open data)
+python studies/NAME/study.py register | run | resume
+lab verify [studies/NAME]           the chain, the order, the data account, records made again
+```

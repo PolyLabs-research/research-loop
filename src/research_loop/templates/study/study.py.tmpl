@@ -1,0 +1,77 @@
+"""
+A registered test: {{name}}.
+
+    python studies/{{name}}/study.py register     then commit and push
+    python studies/{{name}}/study.py run
+    lab verify studies/{{name}}
+
+**Why.** (What the look in this folder saw, and that it was read off data already seen, with
+the readings chosen after the first numbers. This puts it on the record.)
+
+**What is run.** (The data: which sealed tranche or which fresh seeds, and how much of it.)
+
+**What is read.** (Each measure, in a line.)
+
+**Predictions** (`predictions`). (The families of claims, and which one is most likely to
+fail. The control: where the claim must not hold.)
+
+A claim holds if its number is inside its bound and fails if it is not. A claim is not tested
+where too few cases stand behind it (`needs`).
+
+**What the registration had seen** is in the question's `seen_before_registration`.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from research_loop import Study, append_records, claim, data, judge, main
+from research_loop.study import sibling
+
+HERE = Path(__file__).resolve().parent
+look = sibling(__file__, "look")  # the measures are the look's
+
+TRANCHE = "heldout-1"
+USES = [f"{look.SOURCE}:{TRANCHE}"]  # [] for a study of generated data (lab seeds claim)
+
+# the bounds, each with the rule it was set by
+ENOUGH = 1  # (replace) a claim is judged only where this many rows stand behind it
+
+
+def question() -> dict:
+    return {
+        "id": "{{name}}",
+        "title": "(the question, as a question)",
+        "why": "(one or two sentences: what the look saw)",
+        "seen_before_registration": "(what had been looked at, and what had not)",
+    }
+
+
+def predictions() -> list[dict]:
+    return [
+        claim(
+            "A1",
+            "(replace) the tranche holds rows at all",
+            measure="rows",
+            at_least=ENOUGH,
+            drawn_from="(what the look gave, and what would mean nothing)",
+        ),
+    ]
+
+
+def execute(path: Path, workers: int) -> None:
+    """Read the sealed tranche for the first time and write what was measured, one record per
+    line. Skip work already in `path`, so that a resumed run does not repeat it."""
+    source = data.source(look.SOURCE, near=__file__)
+    append_records(path, [look.numbers(source.rows(TRANCHE))])
+
+
+def decide(rows: list[dict], registered: list[dict]) -> dict:
+    """The verdict, from the run's records and the registered claims alone."""
+    return judge(registered, rows[-1])
+
+
+STUDY = Study(HERE, question, predictions, execute, decide, uses=USES)
+
+if __name__ == "__main__":
+    main(STUDY)

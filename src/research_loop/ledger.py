@@ -1,0 +1,249 @@
+"""The ledger: an append-only, hash-chained record.
+
+One JSON object per line, never rewritten. Each entry is
+
+    {"seq": 7, "kind": "prediction", "time": "...", "prev": "<hash of entry 6>",
+     "body": {...}, "hash": "<sha256 of the canonical JSON of seq, kind, time, prev, body>"}
+
+so editing any entry, removing one or reordering them breaks every hash after it: `verify`
+finds it. A prediction cannot be quietly edited after the run that tested it.
+
+The format is lattice-lab's, unchanged, so a ledger written there verifies here.
+
+A study's ledger holds these kinds, in the order a study writes them:
+
+    question       the question as asked, the code that answers it (provenance), the files
+    prediction     one registered prediction, written before the run that tests it
+    run_started    the run is about to start; where the records file ended then
+    run_resumed    an interrupted run continues: where the records file ends now
+    observations   what the run measured: rows, and the offset and hash of every record used
+    verdict        the judgement, citing the predictions, the run and the observations
+
+(`plan` is kept so that lattice-lab's own ledgers load.) A project's data ledger
+(`research_loop.data`) is the same file format with kinds of its own.
+
+`check_order` is the order check: every verdict's predictions come before the run that tested
+them, and every record of that run lies past the end the records file had when it started.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+GENESIS = "0" * 64
+KINDS = ("question", "run_started", "run_resumed", "observations", "plan", "prediction", "verdict")
+
+
+class LedgerError(Exception):
+    """A ledger file that cannot be read as a ledger."""
+
+
+def clean(obj: Any) -> Any:
+    """`obj` as plain JSON: numpy scalars and arrays unwrapped, tuples as lists, non-finite
+    floats as None (a ledger never holds NaN or Infinity). numpy is not needed, and is not
+    imported: its values are recognised by their `tolist` and `item` methods."""
+    if isinstance(obj, dict):
+        return {str(k): clean(v) for k, v in obj.items()}
+    if isinstance(obj, list | tuple):
+        return [clean(v) for v in obj]
+    if obj is None or isinstance(obj, str | bool | int):
+        return obj
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if hasattr(obj, "tolist"):  # numpy arrays and scalars, pandas series
+        return clean(obj.tolist())
+    if hasattr(obj, "item"):
+        return clean(obj.item())
+    return str(obj)
+
+
+def canonical(obj: Any) -> str:
+    return json.dumps(clean(obj), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def sha256_text(text: str | bytes) -> str:
+    data = text.encode() if isinstance(text, str) else text
+    return hashlib.sha256(data).hexdigest()
+
+
+def entry_hash(entry: dict) -> str:
+    return sha256_text(canonical({k: entry[k] for k in ("seq", "kind", "time", "prev", "body")}))
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+class Ledger:
+    """The ledger at `path` (None: in memory only, for tests). `kinds` are the entry kinds it
+    accepts."""
+
+    def __init__(
+        self,
+        path: str | Path | None,
+        clock: Callable[[], str] | None = None,
+        kinds: tuple[str, ...] = KINDS,
+    ) -> None:
+        self.path = Path(path) if path is not None else None
+        self.kinds = kinds
+        self._clock = clock or _now
+        self._entries: list[dict] = []
+        self._by_hash: dict[str, dict] = {}
+        self.truncated = False
+        if self.path is not None and self.path.is_file():
+            self._load()
+
+    def _load(self) -> None:
+        lines = self.path.read_bytes().split(b"\n")
+        for number, line in enumerate(lines, 1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                if number == len(lines):  # an interrupted last write: the file's tail only
+                    self.truncated = True
+                    continue
+                raise LedgerError(f"{self.path}:{number}: not JSON") from None
+            if not isinstance(entry, dict) or not {"seq", "kind", "hash", "body"} <= set(entry):
+                raise LedgerError(f"{self.path}:{number}: not a ledger entry")
+            self._entries.append(entry)
+            self._by_hash[entry["hash"]] = entry
+
+    @property
+    def entries(self) -> list[dict]:
+        return list(self._entries)
+
+    @property
+    def head(self) -> str:
+        """The hash of the last entry (GENESIS for an empty ledger)."""
+        return self._entries[-1]["hash"] if self._entries else GENESIS
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def get(self, digest: str) -> dict:
+        try:
+            return self._by_hash[digest]
+        except KeyError:
+            raise LedgerError(f"no entry with hash {digest}") from None
+
+    def of(self, kind: str) -> list[dict]:
+        return [e for e in self._entries if e["kind"] == kind]
+
+    def append(self, kind: str, body: dict) -> dict:
+        if kind not in self.kinds:
+            raise ValueError(f"unknown ledger kind {kind!r}")
+        if self.truncated:
+            raise LedgerError(f"{self.path} ends in a partial line; repair it before appending")
+        entry = {
+            "seq": len(self._entries),
+            "kind": kind,
+            "time": self._clock(),
+            "prev": self.head,
+            "body": clean(body),
+        }
+        entry["hash"] = entry_hash(entry)
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a") as f:
+                f.write(canonical(entry) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+        self._entries.append(entry)
+        self._by_hash[entry["hash"]] = entry
+        return entry
+
+    def questions(self) -> list[dict]:
+        return self.of("question")
+
+    def verify(self) -> list[str]:
+        """Problems with the chain itself: numbering, links and hashes. Empty when sound."""
+        problems = []
+        prev = GENESIS
+        for index, entry in enumerate(self._entries):
+            if entry.get("seq") != index:
+                problems.append(f"entry {index}: numbered {entry.get('seq')}")
+            if entry.get("prev") != prev:
+                problems.append(f"entry {index}: does not link to the entry before it")
+            if entry_hash(entry) != entry.get("hash"):
+                problems.append(f"entry {index}: its content does not match its hash")
+            prev = entry.get("hash")
+        if self.truncated:
+            problems.append("the file ends in a partial line (an interrupted write)")
+        return problems
+
+
+def record_lines(path: str | Path) -> list[tuple[int, str, bytes]]:
+    """(byte offset, sha256, line bytes) of every complete line of a JSONL records file."""
+    path = Path(path)
+    if not path.is_file():
+        return []
+    data = path.read_bytes()
+    out = []
+    offset = 0
+    for line in data.split(b"\n")[:-1]:  # the last piece follows the final newline
+        if line.strip():
+            out.append((offset, sha256_text(line), line))
+        offset += len(line) + 1
+    return out
+
+
+def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
+    """The order check: every verdict cites predictions written before the run that tested
+    them, that run started before its observations and the verdict, and every record those
+    observations used lies past the end the records file had when the run started, with the
+    content its hash says. Empty when every verdict passes."""
+    directory = Path(directory)
+    problems = []
+    for verdict in ledger.of("verdict"):
+        cites = verdict["body"].get("cites") or {}
+        if not cites.get("run_started"):
+            continue  # nothing was tested: no run to order
+        where = f"verdict {verdict['seq']}"
+        try:
+            run = ledger.get(cites["run_started"])
+            observed = ledger.get(cites["heldout_observations"])
+            predictions = [ledger.get(h) for h in cites.get("predictions", [])]
+        except (KeyError, LedgerError) as exc:
+            problems.append(f"{where}: cites a missing entry ({exc})")
+            continue
+        if run["kind"] != "run_started" or observed["kind"] != "observations":
+            problems.append(f"{where}: cites entries of the wrong kind")
+            continue
+        if not predictions:
+            problems.append(f"{where}: a run was judged without any prediction")
+        for prediction in predictions:
+            if prediction["kind"] != "prediction":
+                problems.append(f"{where}: cites entry {prediction['seq']} as a prediction")
+            elif prediction["seq"] >= run["seq"]:
+                problems.append(
+                    f"{where}: prediction {prediction['seq']} was written after the run it "
+                    f"was tested by started (entry {run['seq']})"
+                )
+        if not run["seq"] < observed["seq"] < verdict["seq"]:
+            problems.append(f"{where}: run, observations and verdict are out of order")
+        if not run["body"].get("records_file"):
+            continue  # an in-memory run leaves no records file to check
+        records_file = directory / run["body"]["records_file"]
+        start = int(run["body"]["records_offset"])
+        lines = {offset: digest for offset, digest, _ in record_lines(records_file)}
+        for ref in observed["body"].get("records", []):
+            if ref["offset"] < start:
+                problems.append(
+                    f"{where}: a record (offset {ref['offset']}) predates the run's start "
+                    f"(offset {start})"
+                )
+            elif lines.get(ref["offset"]) != ref["sha256"]:
+                problems.append(
+                    f"{where}: the record at offset {ref['offset']} of {records_file.name} is "
+                    "missing or changed"
+                )
+    return problems

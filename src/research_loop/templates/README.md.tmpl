@@ -1,0 +1,34 @@
+# {{title}}
+
+<!-- One paragraph: the question, the data it starts from, and what kind of answer is sought. -->
+
+Started {{date}}. The work follows a fixed loop (`CLAUDE.md`): a first look that claims
+nothing, predictions written to a ledger and pushed before the data that tests them is read,
+one run, and a verdict by a rule fixed beforehand. `lab verify` checks the order.
+
+**Picking this up?** [docs/STATUS.md](docs/STATUS.md) says where things stand.
+
+## Findings so far
+
+| Finding | Status | Write-up | Study |
+| --- | --- | --- | --- |
+| *none yet* | | | |
+
+Status is one of: **registered, held** (n of m predictions) · **registered, failed** ·
+**exploratory** (a look: nothing registered) · **a reading** (reasoning beyond what was run).
+
+## Where things are
+
+- `docs/plan.md`: the plan and its stages
+- `docs/decisions.md`: the decisions log (D1, D2, ...)
+- `docs/data.md`: what the data is, and what was known of it before the work began
+- `data/ledger.jsonl`: the data ledger (sources, the split, what has been spent)
+- `studies/`: one folder per question, each with its look, its registered study and its ledger
+
+## Setting up
+
+```
+uv sync
+uv run lab status
+uv run lab verify
+```
