@@ -22,12 +22,12 @@ dev = [
 ]
 
 # Kepler fits, ranks and predicts the laws, and since 2026-11-28 makes the error bars from the
-# runs (kepler.runs), which is on Kepler's branch error-bars-and-benchmark. Pinned to a commit
+# runs (kepler.runs, with robust summaries), which is on Kepler's branch error-bars-and-benchmark. Pinned to a commit
 # until Kepler makes releases; every question's ledger entry records the commit installed and
 # whether it had uncommitted changes. To work against a local checkout instead:
 # uv pip install -e ../kepler-experimentation
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "8f6bbaf997a7096ffbec25e66056f55be13879e6" }
+kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "9d4931a8c67880241910f1e8d1cac2ecf83d0412" }
 
 [build-system]
 requires = ["hatchling"]
