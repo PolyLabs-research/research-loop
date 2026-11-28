@@ -81,3 +81,28 @@ data preferred the wrong law by 6.4 to 11.7 points, past the 6-point margin. So 
 decision rule, not the calibration: alpha 0.01 over two rounds, and a 6-point margin, were
 chosen in lattice-lab with the old, wider error bars and have not been revisited. At
 2.9%, a fresh stream of 20 power-law questions would fail the 5% mark about one time in nine.
+
+## Run 3, 2026-11-28: PASSED, no wrong answers
+
+The decision rule's margin raised from 6 to 10 BIC points (research-loop 0b1fa3c, Kepler
+9d4931a), the setting chosen by a study on development streams against a rule fixed before it
+ran (`scripts/decision_rule.py`, results in [decision-rule.md](decision-rule.md)): of five
+settings of alpha and the margin, those that kept every law's wrong rate at or below 2% in every
+regime were a margin of 10 (with alpha 0.01 or 0.005) and no margin at all, and of those a margin
+of 10 with alpha 0.01 named the right law most often. Same stream and marks as runs 1 and 2. Full
+result in [selfcheck.md](selfcheck.md).
+
+| Check | Value | Pass mark | |
+| --- | --- | --- | --- |
+| mean_correct_rate | 0.567 | >= 0.5 | pass |
+| max_wrong_rate | 0.000 | <= 0.05 | pass (run 2: 0.050) |
+| thin_max_wrong_rate | 0.000 | <= 0.1 | pass |
+| single_max_wrong_rate | 0.000 | <= 0.1 | pass |
+
+What it costs, from the study (240 questions per law on the development streams): with 20 runs
+per setting the right law named for a logarithm 60 times instead of 119, for a straight line 19
+instead of 48 and for a power law 3 instead of 14, while the wrong one is named for a power law 4
+times instead of 7; with one run per setting, for a logarithm 50 instead of 120, with wrong
+answers 1 instead of 5. The constant and both exponentials are found as often as before. The
+loop now says "inconclusive" where the evidence is a margin of 6 to 10 BIC points, which is where
+its wrong answers came from.

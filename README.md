@@ -112,24 +112,23 @@ it names the right law, a wrong one, or neither. Its pass marks were fixed befor
 [docs/selfcheck.md](docs/selfcheck.md) is the latest run and
 [docs/selfcheck-history.md](docs/selfcheck-history.md) every run, failures included.
 
-**The first run failed one of its four marks; the second passed.** Between them the loop's
-error bars changed: they are now made by Kepler from the runs (`kepler.runs`: the scatter of
-the runs about their own setting's mean, pooled over the settings, with the held-out test
-against F on its degrees of freedom). Kepler's calibration benchmark measured the old way
-making a true law fail its held-out test at the 1% level 16% of the time with 3 runs per
-setting; the new way gives 1.0% to 1.2% at every count from 1 to 20.
+**The first run failed one of its four marks; the second passed, at its mark; the third passed
+with no wrong answers.** Between runs 1 and 2 the error bars changed: they are now made by Kepler
+from the runs (`kepler.runs`: the scatter of the runs about their own setting's mean, pooled over
+the settings, with the held-out test against F on its degrees of freedom). Kepler's calibration
+benchmark measured the old way making a true law fail its held-out test at the 1% level 16% of
+the time with 3 runs per setting; the new way gives 0.9% to 1.1% at every count from 1 to 20.
 
-Run 2 named no wrong law on thin data (run 1: 3 in 20) and none with one run per setting, and
-named the right law more often overall. One check sits exactly on its mark: with 20 runs per
-setting it named a true power law logarithmic once in 20. On independent streams it does so
-2.9% of the time, against 0.8% before, while naming the right law far more often (for a power
-law 14 times in 240 against never). Of those seven wrong answers, three came from the true law
-failing its held-out test by chance and four from BIC on all the data preferring the wrong law
-by more than 6 points: the decision rule (alpha 0.01 over two rounds, 6 BIC points) was tuned
-with the old, wider error bars; see [docs/selfcheck-history.md](docs/selfcheck-history.md).
+Honest error bars made the loop more decisive, and for the hardest pair, a power law against a
+logarithm, it then named the wrong law 2.9% of the time. Between runs 2 and 3 the decision rule
+changed: a study on independent streams, against a rule fixed before it ran, raised the margin
+a law must win by from 6 BIC points to 10 ([docs/decision-rule.md](docs/decision-rule.md)). That
+keeps every law's wrong rate at or below 2% in every regime, at the cost of naming the right law
+less often for the hard laws (a logarithm about half as often). See
+[docs/selfcheck-history.md](docs/selfcheck-history.md).
 
-The practical reading: a "found" for a power law against a logarithm deserves a second look;
-inconclusive is still the common answer on hard cases, and is meant to be.
+The practical reading: inconclusive is the common answer on hard cases, and is meant to be;
+with few runs per setting, prefer more repeats to more settings.
 
 ## What it does not do yet
 
