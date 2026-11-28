@@ -130,6 +130,16 @@ less often for the hard laws (a logarithm about half as often). See
 The practical reading: inconclusive is the common answer on hard cases, and is meant to be;
 with few runs per setting, prefer more repeats to more settings.
 
+### On real data with known answers
+
+`scripts/realdata.py` asks the loop about Kepler's benchmark tables, real measurements whose law
+is known from elsewhere, scored by a rule written before the first run
+([docs/realdata.md](docs/realdata.md)). First run, 2026-11-28: right 4, wrong 0, no answer 3 of
+7. The power law for the planets and for Jupiter's regular and irregular moons, and Newton's
+cooling for a mug of water. For a discharging capacitor every law failed its held-out test (the
+voltage levels off above zero, which no library law extrapolates), and for an enzyme whose law,
+Michaelis and Menten's, is not in the library, inconclusive. It named no wrong law.
+
 ## What it does not do yet
 
 - One x and one y. A law of several variables is not asked (Kepler can fit them).
