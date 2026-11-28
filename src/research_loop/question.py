@@ -114,7 +114,12 @@ class Question:
     # A candidate whose held-out test has p below this is rejected. 0.01, not 0.05: each round
     # tests every law again, and a true law wrongly rejected leaves room for a wrong one.
     alpha: float = 0.01
-    decisive_bic: float = 6.0  # a law is named only when no rival as simple is this close
+    # A law is named only when no rival as simple that also passed is this close in BIC. 10 ("very
+    # strong" on Kass and Raftery's scale), not lattice-lab's 6 ("strong"): with honest error bars,
+    # 6 let the loop name the wrong law for a true power law 2.9% of the time and for one run per
+    # setting 2.1%; a study on development streams, run against a rule fixed beforehand, chose 10
+    # (docs/decision-rule.md).
+    decisive_bic: float = 10.0
     equivalence: float = 0.5  # a richer rival within +-50% of it everywhere does not block it
     contender_window: float = 10.0  # laws this close to the best BIC steer the planner
     min_points: int = 4  # settings needed before anything is fitted

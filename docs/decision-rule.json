@@ -1,0 +1,989 @@
+{
+ "variants": {
+  "V0": {
+   "alpha": 0.01,
+   "decisive_bic": 6.0
+  },
+  "V1": {
+   "alpha": 0.005,
+   "decisive_bic": 6.0
+  },
+  "V2": {
+   "alpha": 0.01,
+   "decisive_bic": 10.0
+  },
+  "V3": {
+   "alpha": 0.005,
+   "decisive_bic": 10.0
+  },
+  "V4": {
+   "alpha": 0.01,
+   "decisive_bic": null
+  }
+ },
+ "results": {
+  "V0": {
+   "normal": {
+    "constant": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 4,
+     "inconclusive": 1,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 119,
+     "wrong": 2,
+     "fragile": 13,
+     "inconclusive": 104,
+     "none_fits": 2,
+     "wrong_laws": {
+      "power": 2
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 48,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 191,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 14,
+     "wrong": 7,
+     "fragile": 6,
+     "inconclusive": 211,
+     "none_fits": 2,
+     "wrong_laws": {
+      "logarithmic": 5,
+      "linear": 2
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 5,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "thin": {
+    "constant": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 4,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 236,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "linear": {
+     "correct": 0,
+     "wrong": 2,
+     "fragile": 1,
+     "inconclusive": 233,
+     "none_fits": 4,
+     "wrong_laws": {
+      "logarithmic": 1,
+      "exponential": 1
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 237,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 229,
+     "wrong": 1,
+     "fragile": 3,
+     "inconclusive": 5,
+     "none_fits": 2,
+     "wrong_laws": {
+      "exponential_area": 1
+     },
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 232,
+     "wrong": 0,
+     "fragile": 2,
+     "inconclusive": 4,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "single": {
+    "constant": {
+     "correct": 222,
+     "wrong": 0,
+     "fragile": 14,
+     "inconclusive": 3,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 120,
+     "wrong": 5,
+     "fragile": 11,
+     "inconclusive": 104,
+     "none_fits": 0,
+     "wrong_laws": {
+      "power": 5
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 46,
+     "wrong": 5,
+     "fragile": 2,
+     "inconclusive": 186,
+     "none_fits": 1,
+     "wrong_laws": {
+      "power": 5
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 38,
+     "wrong": 4,
+     "fragile": 4,
+     "inconclusive": 194,
+     "none_fits": 0,
+     "wrong_laws": {
+      "logarithmic": 3,
+      "linear": 1
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 236,
+     "wrong": 0,
+     "fragile": 3,
+     "inconclusive": 0,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   }
+  },
+  "V1": {
+   "normal": {
+    "constant": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 4,
+     "inconclusive": 1,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 119,
+     "wrong": 2,
+     "fragile": 12,
+     "inconclusive": 106,
+     "none_fits": 1,
+     "wrong_laws": {
+      "power": 2
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 46,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 194,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 12,
+     "wrong": 6,
+     "fragile": 7,
+     "inconclusive": 215,
+     "none_fits": 0,
+     "wrong_laws": {
+      "logarithmic": 4,
+      "linear": 2
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "thin": {
+    "constant": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "linear": {
+     "correct": 0,
+     "wrong": 2,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 3,
+     "wrong_laws": {
+      "logarithmic": 1,
+      "exponential": 1
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 230,
+     "wrong": 1,
+     "fragile": 3,
+     "inconclusive": 5,
+     "none_fits": 1,
+     "wrong_laws": {
+      "exponential_area": 1
+     },
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 234,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 4,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "single": {
+    "constant": {
+     "correct": 226,
+     "wrong": 0,
+     "fragile": 11,
+     "inconclusive": 3,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 120,
+     "wrong": 5,
+     "fragile": 9,
+     "inconclusive": 106,
+     "none_fits": 0,
+     "wrong_laws": {
+      "power": 5
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 46,
+     "wrong": 4,
+     "fragile": 4,
+     "inconclusive": 185,
+     "none_fits": 1,
+     "wrong_laws": {
+      "power": 4
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 38,
+     "wrong": 4,
+     "fragile": 3,
+     "inconclusive": 195,
+     "none_fits": 0,
+     "wrong_laws": {
+      "logarithmic": 3,
+      "linear": 1
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 239,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 0,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 239,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   }
+  },
+  "V2": {
+   "normal": {
+    "constant": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 4,
+     "inconclusive": 1,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 60,
+     "wrong": 1,
+     "fragile": 5,
+     "inconclusive": 172,
+     "none_fits": 2,
+     "wrong_laws": {
+      "power": 1
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 19,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 219,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 3,
+     "wrong": 4,
+     "fragile": 3,
+     "inconclusive": 228,
+     "none_fits": 2,
+     "wrong_laws": {
+      "logarithmic": 3,
+      "linear": 1
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 5,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "thin": {
+    "constant": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 4,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 236,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "linear": {
+     "correct": 0,
+     "wrong": 1,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 4,
+     "wrong_laws": {
+      "exponential": 1
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 237,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 224,
+     "wrong": 0,
+     "fragile": 2,
+     "inconclusive": 11,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 229,
+     "wrong": 0,
+     "fragile": 3,
+     "inconclusive": 6,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "single": {
+    "constant": {
+     "correct": 222,
+     "wrong": 0,
+     "fragile": 14,
+     "inconclusive": 3,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 50,
+     "wrong": 1,
+     "fragile": 1,
+     "inconclusive": 188,
+     "none_fits": 0,
+     "wrong_laws": {
+      "power": 1
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 8,
+     "wrong": 2,
+     "fragile": 2,
+     "inconclusive": 227,
+     "none_fits": 1,
+     "wrong_laws": {
+      "power": 2
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 7,
+     "wrong": 0,
+     "fragile": 2,
+     "inconclusive": 231,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 236,
+     "wrong": 0,
+     "fragile": 3,
+     "inconclusive": 0,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   }
+  },
+  "V3": {
+   "normal": {
+    "constant": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 4,
+     "inconclusive": 1,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 54,
+     "wrong": 1,
+     "fragile": 4,
+     "inconclusive": 180,
+     "none_fits": 1,
+     "wrong_laws": {
+      "power": 1
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 11,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 228,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 0,
+     "wrong": 3,
+     "fragile": 2,
+     "inconclusive": 235,
+     "none_fits": 0,
+     "wrong_laws": {
+      "logarithmic": 2,
+      "linear": 1
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "thin": {
+    "constant": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 239,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "linear": {
+     "correct": 0,
+     "wrong": 1,
+     "fragile": 1,
+     "inconclusive": 235,
+     "none_fits": 3,
+     "wrong_laws": {
+      "exponential": 1
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 224,
+     "wrong": 0,
+     "fragile": 2,
+     "inconclusive": 12,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 230,
+     "wrong": 0,
+     "fragile": 2,
+     "inconclusive": 7,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "single": {
+    "constant": {
+     "correct": 226,
+     "wrong": 0,
+     "fragile": 11,
+     "inconclusive": 3,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 49,
+     "wrong": 1,
+     "fragile": 0,
+     "inconclusive": 190,
+     "none_fits": 0,
+     "wrong_laws": {
+      "power": 1
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 8,
+     "wrong": 1,
+     "fragile": 3,
+     "inconclusive": 227,
+     "none_fits": 1,
+     "wrong_laws": {
+      "power": 1
+     },
+     "questions": 240
+    },
+    "power": {
+     "correct": 6,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 233,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 239,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 0,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 239,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   }
+  },
+  "V4": {
+   "normal": {
+    "constant": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 4,
+     "inconclusive": 1,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 41,
+     "wrong": 1,
+     "fragile": 0,
+     "inconclusive": 195,
+     "none_fits": 3,
+     "wrong_laws": {
+      "power": 1
+     },
+     "questions": 240
+    },
+    "linear": {
+     "correct": 19,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 220,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 3,
+     "wrong": 3,
+     "fragile": 1,
+     "inconclusive": 231,
+     "none_fits": 2,
+     "wrong_laws": {
+      "logarithmic": 2,
+      "linear": 1
+     },
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 235,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 5,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 238,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 0,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "thin": {
+    "constant": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 4,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 236,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "linear": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 236,
+     "none_fits": 4,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 237,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 176,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 61,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 204,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 34,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "single": {
+    "constant": {
+     "correct": 222,
+     "wrong": 0,
+     "fragile": 14,
+     "inconclusive": 3,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "logarithmic": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 240,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "linear": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "power": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 239,
+     "none_fits": 0,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential": {
+     "correct": 222,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 17,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "exponential_area": {
+     "correct": 228,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 10,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   }
+  }
+ },
+ "seconds": 2783.9968781471252,
+ "choice": {
+  "chosen": "V2",
+  "why": "highest normal-data correct rate among those qualifying",
+  "summary": {
+   "V0": {
+    "worst_wrong": {
+     "normal": 0.029166666666666667,
+     "thin": 0.008333333333333333,
+     "single": 0.020833333333333332
+    },
+    "normal_correct": 0.6173611111111111,
+    "qualifies": false
+   },
+   "V1": {
+    "worst_wrong": {
+     "normal": 0.025,
+     "thin": 0.008333333333333333,
+     "single": 0.020833333333333332
+    },
+    "normal_correct": 0.6166666666666667,
+    "qualifies": false
+   },
+   "V2": {
+    "worst_wrong": {
+     "normal": 0.016666666666666666,
+     "thin": 0.004166666666666667,
+     "single": 0.008333333333333333
+    },
+    "normal_correct": 0.548611111111111,
+    "qualifies": true
+   },
+   "V3": {
+    "worst_wrong": {
+     "normal": 0.0125,
+     "thin": 0.004166666666666667,
+     "single": 0.004166666666666667
+    },
+    "normal_correct": 0.5388888888888889,
+    "qualifies": true
+   },
+   "V4": {
+    "worst_wrong": {
+     "normal": 0.0125,
+     "thin": 0.0,
+     "single": 0.0
+    },
+    "normal_correct": 0.5354166666666667,
+    "qualifies": true
+   }
+  }
+ }
+}

@@ -86,7 +86,7 @@ setting (up to 1.5% at the 1% level). It needs repeated runs.
 
 | Verdict | Meaning |
 | --- | --- |
-| found | One law passed its held-out test, no rival as simple is within 6 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
+| found | One law passed its held-out test, no rival as simple is within 10 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
 | fragile | A law passed, but the verdict changes when some fitted setting is left out |
 | inconclusive | Laws that passed are too close to call, or nothing could be tested |
 | none fits | Every candidate's held-out predictions were rejected, or none fits the data at all |
