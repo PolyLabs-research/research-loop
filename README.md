@@ -77,10 +77,10 @@ number), add `robust = true` to the question. Each setting's value is then a Hub
 one scale shared by every setting, so a wild run neither drags its setting's value nor inflates
 the errors, and held-out runs are judged with the fit's own scale, recorded in the ledger
 before they are measured. Kepler's benchmark measured what it is worth: with 5% of runs wild,
-plain means made a true law fail its held-out test at the 1% level 6% to 11% of the time, and
-robust summaries 1.2% to 2.4%, with intervals 0.48 to 0.80 as wide (a registered run); with
-clean runs robust summaries cost at most 2% in width and run a little hot at 3 to 5 runs per
-setting (up to 1.5% at the 1% level). It needs repeated runs.
+plain means made a true law fail its held-out test at the 1% level 5.5% to 11% of the time,
+and robust summaries 1.1% to 1.9%, with intervals 0.48 to 0.83 as wide (a registered run);
+with clean runs both are at the nominal rate and robust intervals are 3% to 5% wider. It
+needs repeated runs.
 
 ## The verdict
 

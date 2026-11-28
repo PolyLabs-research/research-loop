@@ -27,7 +27,7 @@ dev = [
 # whether it had uncommitted changes. To work against a local checkout instead:
 # uv pip install -e ../kepler-experimentation
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "9d4931a8c67880241910f1e8d1cac2ecf83d0412" }
+kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "3f468e2407ffa926b99511c9fa85cd87777dc3ca" }
 
 [build-system]
 requires = ["hatchling"]
