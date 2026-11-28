@@ -42,7 +42,6 @@ from kepler import GROWTH_LAWS, LAWS
 
 KINDS = ("function", "command", "table", "manual")
 SPACES = ("auto", "linear", "log")
-STATISTICS = ("median", "mean")
 
 
 class QuestionError(ValueError):
@@ -103,7 +102,6 @@ class Question:
     x: str = "x"
     y: str = "y"
     repeats: int = 5  # runs at each x (a table has as many as it has rows)
-    statistic: str = "median"  # what stands for the runs at one x: not moved by a few outliers
     heldout_per_round: int = 3
     laws: tuple[str, ...] = GROWTH_LAWS
     space: str = "auto"  # fit space: log when every value is positive, else linear
@@ -116,7 +114,6 @@ class Question:
     equivalence: float = 0.5  # a richer rival within +-50% of it everywhere does not block it
     contender_window: float = 10.0  # laws this close to the best BIC steer the planner
     min_points: int = 4  # settings needed before anything is fitted
-    error_floor: float = 0.01  # no one value is trusted to better than this share of itself
     reproducible: bool = True  # the same x and seed give the same y: verify may run it again
     note: str = ""
     extra: dict = field(default_factory=dict)  # unknown keys, kept for the record
@@ -143,8 +140,6 @@ class Question:
                 out.append(f"{name} must be at least 1")
         if self.space not in SPACES:
             out.append(f"space must be one of {SPACES} (got {self.space!r})")
-        if self.statistic not in STATISTICS:
-            out.append(f"statistic must be one of {STATISTICS} (got {self.statistic!r})")
         unknown = [law for law in self.laws if law not in LAWS]
         if unknown:
             out.append(f"unknown laws {unknown}; known: {', '.join(LAWS)}")
@@ -157,8 +152,6 @@ class Question:
             out.append("alpha must be between 0 and 1")
         if not self.equivalence > 0:
             out.append("equivalence must be positive")
-        if not self.error_floor >= 0:
-            out.append("error_floor cannot be negative")
         keys = [xkey(v) for v in self.fit_at]
         if len(set(keys)) != len(keys):
             out.append("fit_at repeats a value")
@@ -245,7 +238,7 @@ class Question:
             values["laws"] = tuple(values["laws"])
         if values.get("max_runs") is None:
             values.pop("max_runs", None)
-        for name in ("alpha", "decisive_bic", "equivalence", "contender_window", "error_floor"):
+        for name in ("alpha", "decisive_bic", "equivalence", "contender_window"):
             if name in values:
                 values[name] = float(values[name])
         return cls(**values)

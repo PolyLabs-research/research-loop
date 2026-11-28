@@ -2,16 +2,17 @@
 
 Runs are spent where the laws still in play disagree. For each setting left in the pool, every
 contender (an eligible law within `contender_window` BIC points of the best) predicts the value
-with an uncertainty; the setting's score is the largest separation between two contenders, in
-units of their combined prediction and expected measurement error:
+on the fit scale with an uncertainty; the setting's score is the largest separation between two
+contenders, in units of their combined prediction and expected measurement error:
 
     score(x) = max over pairs |mu_i(x) - mu_j(x)| / sqrt(var_i(x) + var_j(x) + 2 var_obs)
 
-where var_obs is a typical squared error of one measured value (from the fitted settings, or
-from the points' scatter about the leading law when they carry no errors of their own). With a
-single contender there is nothing to separate, and the settings furthest from anything fitted,
-the longest reach and so the hardest test, come first. Settings are taken by score while the
-question's `max_runs` allows; each costs `repeats` runs (nothing, for a table).
+where var_obs is the expected variance of a new setting's mean: one run's variance on the fit
+scale (Kepler's pooled scatter, or the scatter about the leading law when there is only one
+run per setting) over the runs a setting gets. With a single contender there is nothing to
+separate, and the settings furthest from anything fitted, the longest reach and so the hardest
+test, come first. Settings are taken by score while the question's `max_runs` allows; each
+costs `repeats` runs (nothing, for a table).
 
 Before the run, the plan also says whether it can decide (`design`): for the two leading
 contenders, Kepler's `separation` gives the BIC difference expected between them over every
@@ -29,12 +30,7 @@ from collections.abc import Sequence
 import numpy as np
 from kepler import LAWS, Ranking, predict_covariance, separation
 
-from research_loop.analysis import (
-    MEDIAN_EFFICIENCY,
-    errors,
-    pooled_spread,
-    residual_noise,
-)
+from research_loop.analysis import given_errors, usable
 from research_loop.experiment import Observation
 from research_loop.question import Question
 
@@ -47,48 +43,45 @@ def contenders(question: Question, ranking: Ranking) -> list:
     return [e for e in eligible if e.bic - best <= question.contender_window]
 
 
+def _one_setting(question: Question, law_fit, rows, space: str) -> float | None:
+    """The expected variance of a new setting's mean on the fit scale (module docstring)."""
+    if given_errors(rows):
+        se = [o.se / o.y if space == "log" else o.se for o in rows]
+        return float(np.median(np.square(se)))
+    noise = law_fit.noise_variance
+    if noise is None or not math.isfinite(noise):
+        return None
+    runs = question.repeats if question.kind != "table" else 1
+    return noise if law_fit.noise_unit == "setting" else noise / runs
+
+
 def design_check(question: Question, entries, fit_obs, chosen, space: str) -> dict | None:
     """Whether the fitted settings plus `chosen` can separate the two leading contenders
     (module docstring). None when there are fewer than two named contenders, nothing to add, or
-    the points carry no errors of their own."""
+    nothing says how large the errors are."""
     named = [e for e in entries if e.name in LAWS]
-    pooled = pooled_spread(fit_obs)
-    se = errors(fit_obs, space, pooled, question)
-    if len(named) < 2 or not chosen or se is None:
+    rows = usable(fit_obs, space)
+    if len(named) < 2 or not chosen or not rows:
         return None
     a, b = named[0], named[1]
-    xs = [o.x for o in fit_obs] + [float(label) for label in chosen]
-    efficiency = MEDIAN_EFFICIENCY if question.statistic == "median" else 1.0
-    relative = [
-        e if space == "log" else e / abs(o.y) for e, o in zip(se, fit_obs, strict=True) if o.y
-    ]
-    typical = float(np.median(relative)) if relative else 0.1
-    if pooled and question.kind != "table":
-        typical = max(efficiency * pooled / math.sqrt(question.repeats), question.error_floor)
+    new = _one_setting(question, a.fit, rows, space)
+    if new is None:
+        return None
+    if given_errors(rows):
+        sd = [o.se / o.y if space == "log" else o.se for o in rows]
+    elif a.fit.noise_unit == "setting":
+        sd = [math.sqrt(a.fit.noise_variance)] * len(rows)
+    else:
+        sd = [math.sqrt(a.fit.noise_variance / o.n) for o in rows]
+    sd = [*sd, *([math.sqrt(new)] * len(chosen))]
+    xs = [o.x for o in rows] + [float(label) for label in chosen]
     results = []
     for truth, rival in ((a, b), (b, a)):
+        errors = {"relative": sd} if space == "log" else {"sigma": sd}
         try:
-            if space == "log":
-                sep = separation(
-                    truth.fit,
-                    rival.name,
-                    xs,
-                    relative=[*se, *([typical] * len(chosen))],
-                    space=space,
-                    margin=question.decisive_bic,
-                )
-            else:
-                centre, _ = predict_covariance(truth.fit, [float(label) for label in chosen])
-                smallest = float(np.min(se))
-                sigma = [*se, *(max(typical * abs(c), smallest) for c in centre)]
-                sep = separation(
-                    truth.fit,
-                    rival.name,
-                    xs,
-                    sigma=sigma,
-                    space=space,
-                    margin=question.decisive_bic,
-                )
+            sep = separation(
+                truth.fit, rival.name, xs, space=space, margin=question.decisive_bic, **errors
+            )
         except ValueError:
             return None
         results.append(sep)
@@ -124,20 +117,9 @@ def plan_heldout(
 ) -> dict:
     """The held-out settings for the next round, with every setting's score and cost."""
     entries = contenders(question, ranking)
-    usable = [o for o in fit_obs if o.complete]
-    se = errors(usable, space, pooled_spread(usable), question)
-    relative = var_obs = None
-    if se is None:  # no errors of their own: the scatter about the leading law stands in
-        noise = residual_noise(entries[0].fit, usable, space)[0] if entries else None
-        var_obs = (noise or 0.0) ** 2
-        source = {"residual_variance": var_obs}
-    elif space == "log":
-        var_obs = float(np.median(np.square(se)))
-        source = {"log_variance": var_obs}
-    else:
-        shares = [e / abs(o.y) for e, o in zip(se, usable, strict=True) if o.y]
-        relative = float(np.median(shares)) if shares else 0.0
-        source = {"relative": relative}
+    rows = usable(fit_obs, space)
+    var_obs = (_one_setting(question, entries[0].fit, rows, space) if entries else None) or 0.0
+    source = {"one_setting_variance": var_obs}
 
     candidates = []
     for label in pool:
@@ -153,13 +135,10 @@ def plan_heldout(
         if len(predicted) >= 2:
             score = 0.0
             for (ci, vi), (cj, vj) in itertools.combinations(predicted.values(), 2):
-                if relative is None:
-                    noise = 2 * var_obs
-                else:
-                    noise = 2 * (relative * (abs(ci) + abs(cj)) / 2) ** 2
-                score = max(score, abs(ci - cj) / math.sqrt(max(vi + vj + noise, 1e-300)))
+                spread = math.sqrt(max(vi + vj + 2 * var_obs, 1e-300))
+                score = max(score, abs(ci - cj) / spread)
         else:
-            score = _reach(x, [o.x for o in usable])
+            score = _reach(x, [o.x for o in rows])
         candidates.append(
             {
                 "label": label,
@@ -182,7 +161,7 @@ def plan_heldout(
         "chosen": chosen,
         "estimated_runs": spent,
         "contenders": [e.name for e in entries],
-        "design": design_check(question, entries, usable, chosen, space),
+        "design": design_check(question, entries, fit_obs, chosen, space),
         "candidates": candidates,
         "measurement_error": source,
     }

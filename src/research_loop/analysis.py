@@ -1,38 +1,40 @@
 """Fit, predict, judge, and check that a verdict does not hang on a few settings.
 
-This is lattice-lab's analysis, with torus sizes and settling times replaced by any x and y.
+This is lattice-lab's analysis with any x and y in place of torus sizes and settling times, and
+with its error bars made by Kepler from the runs (kepler.runs), which keeps the tests honest
+when there are few runs at each setting.
 
-Errors. Each setting's value (the median or mean of its runs) needs an uncertainty, and it
-comes from one of three places, in this order:
+Errors. On the fit scale (log y in log space, y otherwise) each run is taken to scatter about
+the law with one standard deviation s at every setting. s is estimated from where it can be:
 
-    given     the experiment reported a standard error with its one run (`y_err`)
-    measured  two or more runs: the scatter of the runs over the square root of their number
-              (times 1.2533 for a median). The scatter used is the larger of that setting's
-              own and the median relative scatter over all settings: pooling keeps the error
-              honest at a few runs and when a setting's runs happen to bunch
-    scatter   one run and no error given: nothing is known about any single point, so the fit
-              is unweighted and the points' scatter about the fitted law stands for the error
+    runs      two or more runs somewhere: the scatter of the runs about their own setting's
+              mean, pooled over the settings, on N - K degrees of freedom. It does not depend
+              on any law, so every law is fitted and ranked with the same errors
+    scatter   one run at each setting and no error given: the scatter of the settings about
+              each law, on K - k degrees of freedom, which takes that law to be right
+    given     one run at each setting, each with a standard error the experiment reported:
+              taken as exact
 
-Given and measured errors are taken as absolute, and the constants' covariance is widened when
-the points scatter more than they allow, never narrowed when they scatter less (Kepler's
-`inflate`). If any setting has no error of its own, every point is treated as "scatter".
+A setting's mean has standard error s / sqrt(n). Why not each setting's own scatter, as
+lattice-lab did: with four runs it is off by a factor of 1.6 either way one time in ten, and an
+error bar built from it and treated as exact makes a true law fail its held-out test several
+times as often as the nominal rate (16 times as often at three runs; Kepler's
+benchmark/calibration.py measures it).
 
-Fitting. Each candidate law is fitted with Kepler to the complete settings. In log space (the
-default when every value is positive) residuals are relative, which suits values spanning
-decades and scatter that grows with the value.
+Fitting. Each candidate law is fitted with Kepler to the settings' means, weighted by their
+counts. In log space (the default when every run is positive) the scatter is relative, which
+suits values spanning decades.
 
 Predictions. Before a held-out setting is measured, every eligible law's prediction there is
-written to the ledger: the value, a 95% band, and the covariance of its predictions at all the
-chosen settings (they share the same constants and err together).
+written to the ledger: the value on the fit scale, a 95% band, the covariance of its
+predictions at all the chosen settings (they share the same constants and err together), and
+the estimate of s with its degrees of freedom. Everything the held-out test will use, except
+the measurements themselves, is then on record.
 
-Judging. A law's held-out test compares its recorded predictions with the measurements,
-jointly: d^2 = r^T (P + S)^-1 r, where r is observed minus predicted (in the fit space), P the
-prediction covariance and S the measurements' own squared errors. With given or measured
-errors d^2 follows a chi-square distribution with one degree of freedom per held-out setting.
-With scatter errors S is the residual variance of the law's own fit, recorded with the
-prediction, and d^2 over the number of settings follows an F distribution, since that variance
-is itself an estimate from a few points. A p-value below `alpha` (0.01 by default) rejects the
-law. An incomplete setting is left out of every test.
+Judging. A law's held-out test compares its recorded predictions with the new settings' means,
+jointly: d^2 = r^T (C + s^2 D)^-1 r with C the predictions' covariance and D = diag(1 / n).
+With s estimated, d^2 / m follows F(m, nu); with errors given, d^2 follows chi-square(m). A
+p-value below `alpha` (0.01 by default) rejects the law. An incomplete setting is left out.
 
 The decision (`decide`). Nothing held out was measured: inconclusive. Every law rejected: none
 fits (the true law is outside the library, or the data are odd). Otherwise the surviving laws
@@ -49,129 +51,96 @@ rejects the found one, the verdict is "fragile", not found.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from collections.abc import Sequence
 
 import numpy as np
-from kepler import Fit, fit, predict, predict_covariance, rank
+from kepler import (
+    Fit,
+    Runs,
+    fit,
+    fit_runs,
+    heldout_statistic,
+    intervals,
+    predict,
+    predict_covariance,
+    rank,
+)
 from scipy import stats
 
 from research_loop.experiment import Observation
 from research_loop.question import Question, xkey
 
 Z95 = 1.959963984540054
-MEDIAN_EFFICIENCY = 1.2533  # sd of a median of n normal draws, in units of sd / sqrt(n)
 
 
 def choose_space(question: Question, observations: Sequence[Observation]) -> str:
+    """The question's space, or log when every run of every complete setting is positive."""
     if question.space != "auto":
         return question.space
-    values = [o.y for o in observations if o.complete]
-    return "log" if values and all(v > 0 for v in values) else "linear"
+    usable = [o for o in observations if o.complete]
+    return "log" if usable and all(o.log_mean is not None for o in usable) else "linear"
 
 
-def pooled_spread(observations: Sequence[Observation]) -> float | None:
-    """The median relative scatter of the runs over the complete settings, or None."""
-    spreads = []
-    for o in observations:
-        if not o.complete or o.n < 2:
-            continue
-        if o.spread_log is not None:
-            spreads.append(o.spread_log)
-        elif o.spread is not None and o.y:
-            spreads.append(o.spread / abs(o.y))
-    return float(np.median(spreads)) if spreads else None
+def usable(observations: Sequence[Observation], space: str) -> list[Observation]:
+    """The complete settings that have a mean on the fit scale, in order of x."""
+    return sorted(
+        (o for o in observations if o.complete and o.centre(space) is not None),
+        key=lambda o: o.x,
+    )
 
 
-def standard_error(
-    o: Observation, space: str, pooled: float | None, question: Question
-) -> float | None:
-    """One setting's standard error in the fit space, or None when nothing says what it is
-    (module docstring). Never below the question's `error_floor`: every run agreeing does not
-    make a value exact."""
-    if o.y is None:
-        return None
-    floor = question.error_floor
-    efficiency = MEDIAN_EFFICIENCY if question.statistic == "median" else 1.0
-    if o.n >= 2 and o.spread is not None:
-        root = math.sqrt(o.n)
-        if o.spread_log is not None:
-            relative = o.spread_log
-        elif o.y:
-            relative = o.spread / abs(o.y)
-        else:  # a value of exactly zero has no relative scatter
-            se = efficiency * o.spread / root
-            return se if space == "linear" and se > 0 else None
-        se = max(efficiency * max(relative, pooled or 0.0) / root, floor)
-    elif o.se is not None and o.y:
-        se = max(o.se / abs(o.y), floor)
-    elif o.se is not None:
-        return o.se if space == "linear" and o.se > 0 else None
-    else:
-        return None
-    if se <= 0:
-        return None
-    return se if space == "log" else se * abs(o.y)
+def runs_of(observations: Sequence[Observation], space: str) -> Runs:
+    rows = usable(observations, space)
+    if not rows:
+        raise ValueError("no complete setting to fit")
+    within = [(o.log_within if space == "log" else o.within) or 0.0 for o in rows]
+    return Runs.from_summaries(
+        [o.x for o in rows], [o.n for o in rows], [o.centre(space) for o in rows], within, space
+    )
 
 
-def errors(
-    observations: Sequence[Observation], space: str, pooled: float | None, question: Question
-) -> np.ndarray | None:
-    """Every setting's standard error in the fit space, or None when any one is unknown."""
-    out = [standard_error(o, space, pooled, question) for o in observations]
-    return None if any(e is None for e in out) else np.array(out)
+def given_errors(observations: Sequence[Observation]) -> bool:
+    """One run at every setting, each with a standard error the experiment reported."""
+    rows = [o for o in observations if o.complete]
+    return bool(rows) and all(o.n == 1 and o.se is not None and o.se > 0 for o in rows)
 
 
-def _link(o: Observation, space: str) -> float:
-    return math.log(o.y) if space == "log" else o.y
+def errors_from(law_fit: Fit) -> str:
+    """Where a fit's error came from: "given", "runs" or "scatter" (module docstring)."""
+    if law_fit.error_dof is not None and math.isinf(law_fit.error_dof):
+        return "given"
+    return "runs" if law_fit.weighted else "scatter"
 
 
 def fit_laws(
-    question: Question,
-    laws: Sequence[str],
-    observations: Sequence[Observation],
-    space: str,
-    pooled: float | None = None,
+    question: Question, laws: Sequence[str], observations: Sequence[Observation], space: str
 ) -> list[Fit]:
-    usable = sorted((o for o in observations if o.complete), key=lambda o: o.x)
-    if space == "log" and any(o.y <= 0 for o in usable):
-        raise ValueError("a fit in log space needs every value above zero")
-    if pooled is None:
-        pooled = pooled_spread(usable)
-    x = np.array([o.x for o in usable])
-    y = np.array([o.y for o in usable])
-    se = errors(usable, space, pooled, question)
-    if se is None:
-        return [fit(law, x, y, space=space) for law in laws]
-    sigma = se * y if space == "log" else se  # Kepler takes sigma in y's units
-    # The sigmas are real error estimates: absolute, widened (never narrowed) by excess scatter.
-    return [
-        fit(law, x, y, sigma=sigma, space=space, absolute_sigma=True, inflate=True) for law in laws
-    ]
-
-
-def residual_noise(law_fit: Fit, observations: Sequence[Observation], space: str):
-    """(the standard deviation of the points about a fitted law in the fit space, its degrees
-    of freedom), or (None, 0) when the fit leaves none."""
-    usable = [o for o in observations if o.complete]
-    dof = len(usable) - len(law_fit.params)
-    if dof < 1:
-        return None, 0
-    centre, _ = predict_covariance(law_fit, [o.x for o in usable])
-    r = np.array([_link(o, space) for o in usable]) - centre
-    if not np.all(np.isfinite(r)):
-        return None, 0
-    return float(math.sqrt(float(r @ r) / dof)), dof
+    rows = usable(observations, space)
+    if given_errors(rows):
+        x = np.array([o.x for o in rows])
+        y = np.array([o.y for o in rows])
+        sigma = np.array([o.se for o in rows])
+        return [
+            dataclasses.replace(
+                fit(law, x, y, sigma=sigma, space=space, absolute_sigma=True),
+                error_dof=math.inf,
+            )
+            for law in laws
+        ]
+    runs = runs_of(rows, space)
+    return [fit_runs(law, runs) for law in laws]
 
 
 def prediction_body(
     law_fit: Fit, labels: Sequence[float], fit_obs: Sequence[Observation], space: str
 ) -> dict:
-    """A law's predictions at the held-out settings, as the ledger records them."""
+    """A law's predictions at the held-out settings, as the ledger records them: everything
+    the held-out test will use except the measurements."""
     xs = [float(label) for label in labels]
     centre, cov = predict_covariance(law_fit, xs)
     y, low, high = predict(law_fit, xs)
-    noise, dof = residual_noise(law_fit, fit_obs, space)
     return {
         "law": law_fit.name,
         "formula": law_fit.formula,
@@ -185,70 +154,73 @@ def prediction_body(
         "high": high,
         "params": dict(zip(law_fit.param_names, law_fit.params, strict=True)),
         "stderr": dict(zip(law_fit.param_names, law_fit.stderr, strict=True)),
+        "intervals": intervals(law_fit),
         "covariance": law_fit.covariance,
         "fit_n": law_fit.n,
         "bic": law_fit.bic,
         "r2_fit": law_fit.r2_fit,
-        "residual_sd": noise,
-        "residual_dof": dof,
+        "errors": errors_from(law_fit),
+        "noise_variance": law_fit.noise_variance,
+        "error_dof": law_fit.error_dof,
+        "noise_unit": law_fit.noise_unit,
     }
 
 
 def judge_prediction(
-    question: Question,
-    prediction: dict,
-    heldout: Sequence[Observation],
-    space: str,
-    pooled: float | None = None,
+    question: Question, prediction: dict, heldout: Sequence[Observation], space: str
 ) -> dict:
     """The joint held-out test of one recorded prediction (see the module docstring)."""
     index = {xkey(label): i for i, label in enumerate(prediction["labels"])}
-    usable = [o for o in heldout if o.complete and xkey(o.label) in index]
+    rows = [o for o in usable(heldout, space) if xkey(o.label) in index]
     skipped = [o.label for o in heldout if not o.complete]
-    result = {"law": prediction["law"], "m": len(usable), "skipped": skipped}
+    result = {"law": prediction["law"], "m": len(rows), "skipped": skipped}
     untested = {**result, "status": "untested", "d2": None, "p": None, "inside": 0, "points": []}
-    if not usable:
-        return untested
-    if space == "log" and any(o.y <= 0 for o in usable):
-        return {**untested, "note": "a held-out value was not above zero, in a log-space fit"}
-    rows = [index[xkey(o.label)] for o in usable]
-    centre = np.array([prediction["centre"][i] for i in rows], dtype=float)
-    cov = np.array([[prediction["cov"][i][j] for j in rows] for i in rows], dtype=float)
-    if not (np.all(np.isfinite(centre)) and np.all(np.isfinite(cov))):
-        return {**untested, "note": "the prediction was not finite at these settings"}
-    observed = np.array([_link(o, space) for o in usable], dtype=float)
-    if pooled is None:
-        pooled = pooled_spread(usable)
-    se = errors(usable, space, pooled, question)
-    errors_from = "measured"
-    if se is None:
-        noise = prediction.get("residual_sd")
-        if not noise:
-            return {**untested, "note": "nothing says how uncertain these measurements are"}
-        se = np.full(len(usable), float(noise))
-        errors_from = "scatter"
-    total = cov + np.diag(se**2)
-    r = observed - centre
-    d2 = float(r @ np.linalg.lstsq(total, r, rcond=None)[0])
-    if errors_from == "scatter":
-        p = float(stats.f.sf(d2 / len(r), len(r), prediction["residual_dof"]))
+    if not rows:
+        missing = [o for o in heldout if o.complete and o.centre(space) is None]
+        why = "a held-out value was not above zero, in a log-space fit" if missing else ""
+        return {**untested, "note": why} if why else untested
+    at = [index[xkey(o.label)] for o in rows]
+    centre = np.array([prediction["centre"][i] for i in at], dtype=float)
+    cov = np.array([[prediction["cov"][i][j] for j in at] for i in at], dtype=float)
+    observed = np.array([o.centre(space) for o in rows], dtype=float)
+    errors = prediction.get("errors", "runs")
+    if errors == "given":
+        if not all(o.se for o in rows):
+            return {**untested, "note": "the held-out settings report no errors of their own"}
+        se = np.array([o.se / o.y if space == "log" else o.se for o in rows])
+        total = cov + np.diag(se**2)
+        r = observed - centre
+        if not (np.all(np.isfinite(total)) and np.all(np.isfinite(r))):
+            return {**untested, "note": "the prediction was not finite at these settings"}
+        d2 = float(r @ np.linalg.lstsq(total, r, rcond=None)[0])
+        p, q, reference = float(stats.chi2.sf(d2, len(r))), Z95, "chi2"
+        sd = np.sqrt(np.diag(total))
     else:
-        p = float(stats.chi2.sf(d2, len(r)))
-    sd = np.sqrt(np.diag(total))
-    inside = np.abs(r) <= Z95 * sd
+        unit = prediction.get("noise_unit")
+        counts = [o.n for o in rows] if unit != "setting" else [1] * len(rows)
+        test = heldout_statistic(
+            centre, cov, observed, counts, prediction.get("noise_variance"),
+            prediction.get("error_dof"),
+        )  # fmt: skip
+        if not test.tested:
+            return {**untested, "note": test.note}
+        d2, p, reference = test.d2, test.p, test.reference
+        r = observed - centre
+        variance = prediction["noise_variance"]
+        sd = np.sqrt(np.diag(cov) + variance / np.asarray(counts, dtype=float))
+        q = float(stats.t.ppf(0.975, prediction["error_dof"]))
+    inside = np.abs(r) <= q * sd
     points = []
-    for k, o in enumerate(usable):
-        i = rows[k]
+    for k, o in enumerate(rows):
+        i = at[k]
         points.append(
             {
                 "label": o.label,
-                "observed": o.y,
-                "observed_low": o.low,
-                "observed_high": o.high,
+                "observed": math.exp(observed[k]) if space == "log" else observed[k],
                 "predicted": prediction["y"][i],
                 "band_low": prediction["low"][i],
                 "band_high": prediction["high"][i],
-                "z": float(r[k] / sd[k]),
+                "z": float(r[k] / sd[k]) if sd[k] > 0 else None,
                 "inside": bool(inside[k]),
             }
         )
@@ -257,7 +229,8 @@ def judge_prediction(
         "status": "consistent" if p >= question.alpha else "rejected",
         "d2": d2,
         "p": p,
-        "errors": errors_from,
+        "reference": reference,
+        "errors": errors,
         "inside": int(inside.sum()),
         "points": points,
     }
@@ -271,8 +244,7 @@ def decide(
     space: str,
 ) -> dict:
     """A round's verdict from the recorded predictions and the held-out measurements."""
-    pooled = pooled_spread([*fit_obs, *heldout])
-    tests = [judge_prediction(question, p, heldout, space, pooled) for p in predictions.values()]
+    tests = [judge_prediction(question, p, heldout, space) for p in predictions.values()]
     base = {
         "tests": tests,
         "survivors": [],
@@ -303,8 +275,8 @@ def decide(
             "note": "every candidate's held-out predictions were rejected "
             f"(p < {question.alpha:g})",
         }
-    usable = [o for o in [*fit_obs, *heldout] if o.complete and (space != "log" or o.y > 0)]
-    combined = fit_laws(question, survivors, usable, space, pooled)
+    everything = usable([*fit_obs, *heldout], space)
+    combined = fit_laws(question, survivors, everything, space)
     ranking = rank(combined)
     base.update(
         survivors=survivors,
@@ -318,7 +290,7 @@ def decide(
             "note": "the laws that passed held-out tests do not fit all the data together",
         }
     best = ranking.best
-    xs = sorted({o.x for o in usable})
+    xs = sorted({o.x for o in everything})
     rivals = [
         e.name
         for e in ranking.entries
@@ -400,17 +372,17 @@ def fragility(
     space: str,
 ) -> list[dict]:
     """The found law's verdict recomputed on reduced fit sets (see the module docstring)."""
-    usable = sorted((o for o in fit_obs if o.complete), key=lambda o: o.x)
+    rows = usable(fit_obs, space)
     labels = [o.label for o in heldout]
-    n = len(usable)
+    n = len(rows)
     variants: list[tuple[str, list[Observation], list]] = []
     for k in (1, 2):
         if n - k >= question.min_points:
-            dropped = [o.label for o in usable[:k]]
-            variants.append((f"without the {k} smallest", usable[k:], dropped))
+            dropped = [o.label for o in rows[:k]]
+            variants.append((f"without the {k} smallest", rows[k:], dropped))
     if n - 1 >= question.min_points:
-        for o in usable:
-            variants.append((f"without {o.label:g}", [u for u in usable if u is not o], [o.label]))
+        for o in rows:
+            variants.append((f"without {o.label:g}", [u for u in rows if u is not o], [o.label]))
     out = []
     for name, subset, dropped in variants:
         fits = fit_laws(question, question.laws, subset, space)

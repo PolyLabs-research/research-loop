@@ -5,6 +5,7 @@ import json
 import math
 import sys
 
+import numpy as np
 import pytest
 
 from research_loop import cli
@@ -191,11 +192,17 @@ def test_questions_are_checked_before_anything_runs(tmp_path):
         Question(id="q", fit_at=(1, 2, 3, 4), heldout_pool=(5,), experiment={"kind": "command"})
 
 
-def test_observe_summarises_runs_and_marks_failures():
+def test_observe_keeps_what_a_pooled_fit_needs_and_marks_failures():
     full = observe(4, [{"x": 4, "seed": s, "y": y} for s, y in enumerate([9.0, 10.0, 11.0, 30.0])])
-    assert (full.y, full.n, full.failed, full.complete) == (10.5, 4, 0, True)
-    assert full.spread < 5 and full.low <= full.y <= full.high  # the outlier does not set it
+    assert (full.y, full.n, full.failed, full.complete) == (15.0, 4, 0, True)
+    assert full.within == pytest.approx(36 + 25 + 16 + 225)
+    logs = np.log([9.0, 10.0, 11.0, 30.0])
+    assert full.log_mean == pytest.approx(logs.mean())
+    assert full.log_within == pytest.approx(((logs - logs.mean()) ** 2).sum())
+    assert full.scatter("linear") == pytest.approx(math.sqrt(302 / 3))
     part = observe(4, [{"x": 4, "seed": 1, "y": 9.0}, {"x": 4, "seed": 2, "y": None}])
     assert (part.n, part.failed, part.complete) == (1, 1, False)
     one = observe(4, [{"x": 4, "seed": 1, "y": 9.0, "y_err": 0.5}])
-    assert (one.se, one.spread, one.complete) == (0.5, None, True)
+    assert (one.se, one.scatter("linear"), one.complete) == (0.5, None, True)
+    negative = observe(4, [{"x": 4, "seed": 1, "y": -1.0}, {"x": 4, "seed": 2, "y": 2.0}])
+    assert negative.log_mean is None and negative.centre("log") is None

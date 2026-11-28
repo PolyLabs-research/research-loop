@@ -63,7 +63,7 @@ def _experiment(spec: dict) -> str:
         "manual": "measured by hand",
     }[kind]
     runs = "every row at each setting" if kind == "table" else f"{spec['repeats']} runs per setting"
-    return f"{what}; {runs}, their {spec['statistic']}"
+    return f"{what}; {runs}"
 
 
 def entries_for(ledger: Ledger, question_hash: str) -> list[dict]:
@@ -170,16 +170,16 @@ def _answer(body: dict, law: str) -> list[str]:
 
 def _data_table(body: dict, spec: dict) -> list[str]:
     lines = [
-        f"| {spec['x']} | Runs | {spec['y']} ({spec['statistic']}) | 95% interval | Failed "
-        "| Note |",
+        f"| {spec['x']} | Runs | {spec['y']} (mean) | Scatter of the runs (sd) | Failed | Note |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for row in body["rows"]:
-        interval = f"{_fmt(row['low'])} to {_fmt(row['high'])}" if row["low"] is not None else "-"
+        within, n = row.get("within"), row.get("n") or 0
+        scatter = _fmt(math.sqrt(within / (n - 1))) if within is not None and n >= 2 else "-"
         if row.get("se") is not None:
-            interval = f"± {_fmt(row['se'])} (given)"
+            scatter = f"± {_fmt(row['se'])} (given)"
         lines.append(
-            f"| {_fmt(row['x'])} | {row['n']} | {_fmt(row['y'])} | {interval} | "
+            f"| {_fmt(row['x'])} | {n} | {_fmt(row['y'])} | {scatter} | "
             f"{row['failed']} | {row['note'] or ''} |"
         )
     return [*lines, ""]
@@ -278,11 +278,21 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         for t in tests:
             inside = f"{t['inside']} of {t['m']}" if t["m"] else "-"
             lines.append(f"| {t['law']} | {t['status']} | {_fmt(t['p'], 2)} | {inside} |")
-        if any(t.get("errors") == "scatter" for t in tests):
+        source = {t.get("errors") for t in tests if t.get("errors")}
+        reference = sorted({t.get("reference") for t in tests if t.get("reference")})
+        if "runs" in source:
+            lines.append(
+                "\nThe errors come from the scatter of the runs about their own setting's mean, "
+                "pooled over the fit settings, and each test allows for how few runs that is "
+                f"({', '.join(reference)})."
+            )
+        if "scatter" in source:
             lines.append(
                 "\nThe measurements carry no errors of their own (one run per setting), so each "
                 "law was tested against the scatter of the fitted points about it."
             )
+        if "given" in source:
+            lines.append("\nThe errors are the ones each measurement reported, taken as exact.")
         skipped = sorted({_fmt(float(s)) for t in tests for s in t.get("skipped", [])})
         if skipped:
             lines.append(f"\nNot tested (a run failed there): {spec['x']} = {', '.join(skipped)}.")

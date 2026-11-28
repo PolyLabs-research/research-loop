@@ -91,7 +91,7 @@ class SyntheticExperimenter:
                 {"x": label, "seed": seed, "y": centre * math.exp(self.spread * self.rng.normal())}
                 for seed in range(1, q.repeats + 1)
             ]
-            observations.append(observe(label, records, q.statistic))
+            observations.append(observe(label, records))
         return Measurement(observations, runs=q.repeats * len(observations))
 
 

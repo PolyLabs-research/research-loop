@@ -24,12 +24,12 @@ lattice-lab holds two, and both are here.
 | --- | --- | --- |
 | The question | one rule on one lattice; x is the torus size, y the settling time | any x and y: `fit_at`, `heldout_pool`, `repeats`, and an `[experiment]` (`question.py`) |
 | The experiment | LatticeLife sweeps | anything with `offset()` and `measure(settings, since)`. Four come with it: a Python function, any program, a table, a person (`experiment.py`) |
-| One setting's value | the median settling time over seeds, from LatticeLife's observables | the median (or mean) of the runs, with a robust scatter (`observe`) |
+| One setting's value | the median settling time over seeds, from LatticeLife's observables | the mean of the runs on the fit scale (the geometric mean in log space), with the count and the sum of squares that Kepler's pooled scatter needs (`observe`) |
 | What cannot be measured | seeds that never settle within the cap: the size is left out | a run that returns nothing: the setting is left out. The caps and reruns went with the lattices |
 | Cost | cells × generations | runs of the experiment (`max_runs`); a table costs nothing |
 | Fit, rank, predict | Kepler | Kepler, unchanged, at the commit lattice-lab pins |
 | Planner | sizes where contenders disagree most; with one contender, the largest sizes | the same; with one contender, the settings furthest from anything fitted (`planner.py`) |
-| Judge, decide, fragility | joint chi-square, Occam window, equivalence, leave-out variants | the same code, with one addition below (`analysis.py`) |
+| Judge, decide, fragility | joint chi-square, Occam window, equivalence, leave-out variants | the same decision code; the errors and the held-out test now from Kepler's runs, below (`analysis.py`) |
 | Report | Markdown from the ledger | the same (`report.py`) |
 | Self-check | six laws, normal and thin data, marks fixed first | the same laws, settings and marks, plus a third part for the addition below (`selfcheck.py`) |
 | Ledger, order check, verify | | unchanged in format: lattice-lab's 46 ledgers verify here |
@@ -43,12 +43,21 @@ That is what makes the `manual` kind possible, and it is the honest form of the 
 slow experiments: the predictions sit in the ledger, committed and pushed if you like, while
 the held-out measurements are made.
 
-**Points with no error bars.** lattice-lab always had 20 seeds per size, so every median had a
-measured error. A table of single measurements has none. For those the fit is unweighted, each
-law's residual scatter about its own fit is recorded with its prediction, and the held-out
-test uses that scatter with an F distribution in place of chi-square (it is an estimate from
-a few points). The self-check's third part tests this path. An experiment may also report its
-own standard error (`y_err`), which is used as given.
+**Error bars made by Kepler from the runs** (since 2026-11-28). lattice-lab made each size's
+error from that size's own seeds: the median absolute deviation of their log, the larger of it
+and the median over sizes, taken as exact, with a chi-square test. With 20 seeds that is fine.
+With a handful it is not: Kepler's calibration benchmark measured a true law failing its
+held-out test at the 1% level 16% of the time with 3 runs per setting and 5% with 4 or 5. Now
+the observations keep each setting's count, mean and sum of squares on both scales, Kepler
+pools the scatter of the runs about their own setting's mean over the settings
+(`kepler.fit_runs`), and the held-out test uses F on that scatter's degrees of freedom
+(`kepler.heldout_statistic`): 1.0% to 1.2% at every count from 1 to 20 runs. Everything the
+test uses except the held-out measurements (the predictions, their covariance, the scatter and
+its degrees of freedom) is written to the ledger before the run, so the test is a complete
+pre-registration. A setting's value is now the mean on the fit scale (the geometric mean in log
+space), not the median, and the question's `statistic` and `error_floor` are gone. With one run
+per setting the scatter about each law stands in, on K - k degrees of freedom; an experiment
+may also report its own standard error (`y_err`), which is then used as exact.
 
 ### What the loop does not do
 

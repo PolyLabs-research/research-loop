@@ -21,10 +21,12 @@ dev = [
     "ruff>=0.6",
 ]
 
-# Kepler fits, ranks and predicts the laws. Pinned to a git commit until it makes releases
-# (the commit lattice-lab pins); every question's ledger entry records the version installed.
+# Kepler fits, ranks and predicts the laws, and since 2026-11-28 makes the error bars from the
+# runs (kepler.runs). That is on Kepler's local branch error-bars-and-benchmark, not yet pushed,
+# so the source is its worktree; put a git commit back here once the branch is on GitHub. Every
+# question's ledger entry records the commit installed and whether it had uncommitted changes.
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "0af9b28c5586376219ec17b8620e9dbc726701d8" }
+kepler = { path = "../kepler-experimentation", editable = true }
 
 [build-system]
 requires = ["hatchling"]

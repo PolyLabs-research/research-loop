@@ -1,10 +1,11 @@
 """Running an experiment and turning its records into observations.
 
 The loop asks an experimenter to `measure` some settings x and gets back one `Observation` per
-setting: what stands for the runs there (their median, or mean), how far the runs scatter, and
-whether every run gave a number. A setting where a run failed is reported as incomplete and
-never counts for or against a law: a run that fails is often a run that would have been
-extreme, and leaving it out quietly would tilt the rest.
+setting: how many runs gave a number, and their mean and sum of squares on the linear and the
+log scale, which is all a fit with Kepler's pooled scatter needs; and whether every run gave a
+number. A setting where a run failed is reported as incomplete and never counts for or against a
+law: a run that fails is often a run that would have been extreme, and leaving it out quietly
+would tilt the rest.
 
 Every run is one line of the question's records file, `{"x", "seed", "y", ...}`, appended as it
 finishes, so an interrupted measurement carries on where it stopped and the ledger can point at
@@ -43,25 +44,35 @@ import numpy as np
 from research_loop.ledger import canonical, clean, record_lines
 from research_loop.question import Question, QuestionError, table_rows, xkey
 
-BOOTSTRAP = 400
-
 
 @dataclass(frozen=True)
 class Observation:
-    """What was measured at one setting."""
+    """What was measured at one setting: how many runs gave a number, and their count, mean and
+    sum of squares about the mean, on the linear scale and (when every run is positive) on the
+    log scale. Those are all that a fit with Kepler's pooled scatter needs (kepler.runs)."""
 
     label: float  # the setting, as the question names it
     x: float
-    y: float | None  # the median (or mean) of the runs that gave a number
-    low: float | None  # a bootstrap 95% interval of it, from two runs up
-    high: float | None
+    y: float | None  # the mean of the runs that gave a number
     n: int  # runs that gave a number
     failed: int  # runs that did not
     complete: bool  # every run gave a number
-    note: str = ""
-    spread_log: float | None = None  # scatter of log y over the runs, when every y is positive
-    spread: float | None = None  # scatter of y over the runs
+    within: float | None = None  # their sum of squares about the mean
+    log_mean: float | None = None  # the mean of log y, when every run is positive
+    log_within: float | None = None  # the sum of squares of log y about it
     se: float | None = None  # the standard error the experiment itself reported (one run)
+    note: str = ""
+
+    def centre(self, space: str) -> float | None:
+        """The mean on a fit scale: of y, or of log y."""
+        return self.log_mean if space == "log" else self.y
+
+    def scatter(self, space: str) -> float | None:
+        """The standard deviation of the runs on a fit scale, from two runs up."""
+        within = self.log_within if space == "log" else self.within
+        if within is None or self.n < 2:
+            return None
+        return math.sqrt(within / (self.n - 1))
 
     def to_json(self) -> dict:
         return asdict(self)
@@ -71,48 +82,34 @@ class Observation:
         return cls(**{k: data[k] for k in cls.__dataclass_fields__ if k in data})
 
 
-def robust_sd(values) -> float:
-    """1.4826 x the median absolute deviation: the standard deviation for normal data, and
-    not moved by a few runs that came out far from the rest."""
-    v = np.asarray(values, dtype=float)
-    return float(1.4826 * np.median(np.abs(v - np.median(v)))) if v.size >= 2 else 0.0
-
-
-def _scatter(values: np.ndarray, statistic: str) -> float:
-    return robust_sd(values) if statistic == "median" else float(np.std(values, ddof=1))
-
-
-def observe(label: float, records: list[dict], statistic: str = "median") -> Observation:
+def observe(label: float, records: list[dict]) -> Observation:
     """One setting's records as an observation."""
     values = np.array([r["y"] for r in records if r.get("y") is not None], dtype=float)
     failed = len(records) - values.size
     note = f"{failed} of {len(records)} runs gave no number" if failed else ""
     if values.size == 0:
-        return Observation(label, float(label), None, None, None, 0, failed, False, note)
-    centre = np.median if statistic == "median" else np.mean
-    low = high = spread = spread_log = se = None
-    if values.size >= 2:
-        seed = int(hashlib.sha256(xkey(label).encode()).hexdigest()[:8], 16)
-        draws = np.random.default_rng(seed).choice(values, size=(BOOTSTRAP, values.size))
-        low, high = (float(v) for v in np.percentile(centre(draws, axis=1), [2.5, 97.5]))
-        spread = _scatter(values, statistic)
-        if np.all(values > 0):
-            spread_log = _scatter(np.log(values), statistic)
-    else:
+        return Observation(label, float(label), None, 0, failed, False, note=note)
+    mean = float(np.mean(values))
+    log_mean = log_within = None
+    if np.all(values > 0):
+        logs = np.log(values)
+        log_mean = float(np.mean(logs))
+        log_within = float(np.sum((logs - log_mean) ** 2))
+    se = None
+    if values.size == 1:
         se = next((r.get("y_err") for r in records if r.get("y") is not None), None)
     return Observation(
         label=label,
         x=float(label),
-        y=float(centre(values)),
-        low=low,
-        high=high,
+        y=mean,
         n=int(values.size),
         failed=failed,
         complete=failed == 0,
-        note=note,
-        spread_log=spread_log,
-        spread=spread,
+        within=float(np.sum((values - mean) ** 2)),
+        log_mean=log_mean,
+        log_within=log_within,
         se=se,
+        note=note,
     )
 
 
@@ -223,9 +220,7 @@ class RecordsExperimenter:
                 refs.append(
                     {"offset": offset, "sha256": digest, "x": record["x"], "seed": record["seed"]}
                 )
-        observations = [
-            observe(x, by_x.get(xkey(x), []), self.question.statistic) for x in sorted(labels)
-        ]
+        observations = [observe(x, by_x.get(xkey(x), [])) for x in sorted(labels)]
         notes = [f"x = {o.label:g}: {o.note}" for o in observations if o.note]
         return Measurement(observations, refs, made, notes)
 

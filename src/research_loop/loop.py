@@ -181,7 +181,7 @@ def ask(
         """A round that settled nothing: its held-out settings join the fit."""
         nonlocal fit_obs, pool
         heldout = rows(held_entry)
-        fit_obs = fit_obs + [o for o in heldout if o.complete and (space != "log" or o.y > 0)]
+        fit_obs = fit_obs + [o for o in heldout if o.complete and o.centre(space) is not None]
         fit_entries.append(held_entry["hash"])
         done = {xkey(o.label) for o in heldout}
         pool = [label for label in pool if xkey(label) not in done]
@@ -276,7 +276,7 @@ def ask(
         # whether a rejection rests on the law's shape or only on its reach beyond the fit.
         everything = [
             *fit_obs,
-            *(o for o in heldout if o.complete and (space != "log" or o.y > 0)),
+            *(o for o in heldout if o.complete and o.centre(space) is not None),
         ]
         context_fits = fit_laws(question, question.laws, everything, space)
         context = rank(context_fits)
