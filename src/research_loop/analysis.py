@@ -134,9 +134,12 @@ def fit_laws(
         x = np.array([o.x for o in rows])
         y = np.array([o.y for o in rows])
         sigma = np.array([o.se for o in rows])
+        x_errors = {}
+        if all(o.x_se is not None and o.x_se >= 0 for o in rows):
+            x_errors = {"sigma_x": np.array([o.x_se for o in rows])}
         return [
             dataclasses.replace(
-                fit(law, x, y, sigma=sigma, space=space, absolute_sigma=True),
+                fit(law, x, y, sigma=sigma, space=space, absolute_sigma=True, **x_errors),
                 error_dof=math.inf,
             )
             for law in laws
@@ -153,6 +156,11 @@ def prediction_body(
     xs = [float(label) for label in labels]
     centre, cov = predict_covariance(law_fit, xs)
     y, low, high = predict(law_fit, xs)
+    # the law's slope on the fit scale at each setting, for errors in x (fixed before the run)
+    steps = [1e-6 * max(abs(x), 1e-6) for x in xs]
+    up, _ = predict_covariance(law_fit, [x + h for x, h in zip(xs, steps, strict=True)])
+    down, _ = predict_covariance(law_fit, [x - h for x, h in zip(xs, steps, strict=True)])
+    slopes = [(u - d) / (2 * h) for u, d, h in zip(up, down, steps, strict=True)]
     return {
         "law": law_fit.name,
         "formula": law_fit.formula,
@@ -176,6 +184,7 @@ def prediction_body(
         "error_dof": law_fit.error_dof,
         "noise_unit": law_fit.noise_unit,
         "robust_scale": getattr(law_fit, "robust_scale", None),
+        "slopes": slopes,
     }
 
 
@@ -205,6 +214,11 @@ def judge_prediction(
         if not all(o.se for o in rows):
             return {**untested, "note": "the held-out settings report no errors of their own"}
         se = np.array([o.se / o.y if space == "log" else o.se for o in rows])
+        slopes = prediction.get("slopes")
+        if slopes is not None and all(o.x_se is not None for o in rows):
+            # errors in x carried into y through the law's slope, recorded before the run
+            slope = np.array([slopes[i] for i in at], dtype=float)
+            se = np.sqrt(se**2 + (slope * np.array([o.x_se for o in rows])) ** 2)
         total = cov + np.diag(se**2)
         r = observed - centre
         if not (np.all(np.isfinite(total)) and np.all(np.isfinite(r))):

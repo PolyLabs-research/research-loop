@@ -228,3 +228,26 @@ def test_a_robust_question_shrugs_off_wild_runs(tmp_path, capsys):
     assert all(len(r["values"]) == r["n"] == 8 for r in rows)
     assert (summary["verdict"], summary["law"]) == ("found", "exponential")
     assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []
+
+
+def test_a_table_with_errors_in_x_carries_them_into_the_fit_and_the_test(tmp_path, capsys):
+    rng = np.random.default_rng(6)
+    x_true = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 24], dtype=float)
+    sx = 0.5
+    x = x_true + sx * rng.standard_normal(len(x_true))
+    y = 2.0 + 0.7 * x_true + 0.2 * rng.standard_normal(len(x_true))
+    rows = ["x,y,dy,dx"] + [f"{a:.6f},{b:.6f},0.2,{sx}" for a, b in zip(x, y, strict=True)]
+    (tmp_path / "measured.csv").write_text("\n".join(rows) + "\n")
+    path = tmp_path / "xerr.toml"
+    path.write_text(
+        'id = "xerr"\nlaws = ["constant", "linear", "power"]\nspace = "linear"\n'
+        '[experiment]\nkind = "table"\ntable = "measured.csv"\n'
+        'y_err_column = "dy"\nx_err_column = "dx"\n'
+    )
+    summary = _ask(path, capsys)
+    ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
+    rows = ledger.of("observations")[0]["body"]["rows"]
+    assert all(r["x_se"] == sx and r["se"] == 0.2 for r in rows)
+    linear = next(p for p in ledger.of("prediction") if p["body"]["law"] == "linear")
+    assert linear["body"]["slopes"] == pytest.approx([linear["body"]["params"]["a"]] * 3, rel=1e-4)
+    assert (summary["verdict"], summary["law"]) == ("found", "linear")

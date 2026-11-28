@@ -61,6 +61,7 @@ class Observation:
     log_mean: float | None = None  # the mean of log y, when every run is positive
     log_within: float | None = None  # the sum of squares of log y about it
     se: float | None = None  # the standard error the experiment itself reported (one run)
+    x_se: float | None = None  # the error of x it reported, if any
     note: str = ""
     values: list[float] | None = None  # every run's y, for robust summaries
 
@@ -96,9 +97,10 @@ def observe(label: float, records: list[dict]) -> Observation:
         logs = np.log(values)
         log_mean = float(np.mean(logs))
         log_within = float(np.sum((logs - log_mean) ** 2))
-    se = None
+    se = x_se = None
     if values.size == 1:
         se = next((r.get("y_err") for r in records if r.get("y") is not None), None)
+        x_se = next((r.get("x_err") for r in records if r.get("y") is not None), None)
     return Observation(
         label=label,
         x=float(label),
@@ -110,6 +112,7 @@ def observe(label: float, records: list[dict]) -> Observation:
         log_mean=log_mean,
         log_within=log_within,
         se=se,
+        x_se=x_se,
         note=note,
         values=[float(v) for v in values],
     )
@@ -343,7 +346,7 @@ class RowsExperimenter(RecordsExperimenter):
             key = xkey(row["x"])
             if key in seeds:
                 seeds[key] += 1
-                extra = {"y_err": row["y_err"]} if row.get("y_err") is not None else {}
+                extra = {k: row[k] for k in ("y_err", "x_err") if row.get(k) is not None}
                 yield {"x": row["x"], "seed": seeds[key], "y": row["y"], **extra}
 
 
@@ -358,7 +361,11 @@ class TableExperimenter(RowsExperimenter):
     def rows(self) -> list[dict]:
         spec = self.question.experiment
         return table_rows(
-            Path(spec["table"]), spec["x_column"], spec["y_column"], spec.get("y_err_column")
+            Path(spec["table"]),
+            spec["x_column"],
+            spec["y_column"],
+            spec.get("y_err_column"),
+            spec.get("x_err_column"),
         )
 
 

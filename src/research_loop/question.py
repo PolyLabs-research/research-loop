@@ -20,7 +20,8 @@ The four kinds of experiment (`research_loop.experiment`):
     command    any program: `command = "python sim.py --size {x} --seed {seed}"`, which prints
                the number (or a JSON object with "y") as its last line
     table      measurements already made: `table = "data.csv"`, `x_column`, `y_column`, and
-               optionally `y_err_column`. Without `fit_at`, the largest quarter of the x
+               optionally `y_err_column` and `x_err_column` (errors in x are carried into
+               y through each law's slope). Without `fit_at`, the largest quarter of the x
                values and every fourth of the rest are held out
     manual     a person runs it. The loop says what to measure and waits; results go into a
                CSV, and asking again carries on
@@ -57,14 +58,21 @@ def xkey(value) -> str:
     return repr(float(value))
 
 
-def table_rows(path: Path, x_column: str, y_column: str, err_column: str | None) -> list[dict]:
-    """The rows of a table experiment: {"x", "y", "y_err"}, in file order. A row whose y is
+def table_rows(
+    path: Path,
+    x_column: str,
+    y_column: str,
+    err_column: str | None,
+    x_err_column: str | None = None,
+) -> list[dict]:
+    """The rows of a table experiment: {"x", "y", "y_err", "x_err"}, in file order. A row whose y is
     empty or not a number is kept with y None (a measurement that failed)."""
     delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
     rows = []
     with path.open(newline="") as f:
         reader = csv.DictReader(f, delimiter=delimiter)
-        missing = [c for c in (x_column, y_column, err_column) if c and c not in reader.fieldnames]
+        wanted = (x_column, y_column, err_column, x_err_column)
+        missing = [c for c in wanted if c and c not in reader.fieldnames]
         if missing:
             raise QuestionError(f"{path.name} has no column {', '.join(missing)}")
         for row in reader:
@@ -73,7 +81,12 @@ def table_rows(path: Path, x_column: str, y_column: str, err_column: str | None)
             except (TypeError, ValueError):
                 continue
             rows.append(
-                {"x": x, "y": _number(row[y_column]), "y_err": _number(row.get(err_column))}
+                {
+                    "x": x,
+                    "y": _number(row[y_column]),
+                    "y_err": _number(row.get(err_column)),
+                    "x_err": _number(row.get(x_err_column)),
+                }
             )
     return rows
 
@@ -225,7 +238,11 @@ class Question:
             if not path.is_file():
                 raise QuestionError(f"no table at {path}")
             rows = table_rows(
-                path, experiment["x_column"], experiment["y_column"], experiment.get("y_err_column")
+                path,
+                experiment["x_column"],
+                experiment["y_column"],
+                experiment.get("y_err_column"),
+                experiment.get("x_err_column"),
             )
             have = {xkey(r["x"]) for r in rows}
             if "fit_at" not in data:

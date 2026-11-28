@@ -54,7 +54,7 @@ the held-out measurements, the tests, and whether the verdict survives leaving s
 | --- | --- | --- |
 | `function` | a Python function `run(x, seed)` | `function = "file.py:run"` |
 | `command` | any program, in any language | `command = "./sim --size {x} --seed {seed}"`; it prints its result (a number, or JSON with `"y"`) as its last line |
-| `table` | measurements already made | `table = "data.csv"`, `x_column`, `y_column`, optionally `y_err_column` |
+| `table` | measurements already made | `table = "data.csv"`, `x_column`, `y_column`, optionally `y_err_column` and `x_err_column` |
 | `manual` | something a person does | nothing: the loop says what to measure and waits |
 
 A **manual** experiment is the same loop at a person's pace. `lab ask` prints what to measure
@@ -143,6 +143,8 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 ## What it does not do yet
 
 - One x and one y. A law of several variables is not asked (Kepler can fit them).
+- Errors in x are used when a table reports them with each single measurement (`x_err_column`,
+  with `y_err_column`); not yet with repeated runs.
 - The laws come from Kepler's library. Nothing proposes a new form.
 - It assumes the runs at one setting scatter about a centre. Counts, probabilities and times
   that are only bounds have likelihoods of their own in Kepler that the loop does not use yet.
