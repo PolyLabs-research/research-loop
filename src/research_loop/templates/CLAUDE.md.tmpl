@@ -14,6 +14,23 @@ at, and then held.** Everything else is a look. Looks are how questions are foun
 most of the work, but a look claims nothing, however striking, because a pattern read off data
 looks better the longer one looks.
 
+## Two ways to put a question
+
+**"How does y depend on x", for an experiment that can be run: `lab ask`.** Write a question
+file (`questions/example.toml` shows the form) naming the experiment, the settings the fit
+may see and the pool to hold out. The loop runs it, fits the candidate laws, chooses the
+held-out settings, records every law's predictions, measures, judges and writes the report in
+`lab/reports/`. Nobody writes the predictions, so nobody can shade them. Use it whenever the
+question has that shape. Before trusting a method on a question whose answer is unknown, ask
+it one whose answer is known. Read the report, not only the verdict: inconclusive is the
+common and honest answer, a "found" from few repeats is provisional, and the laws on offer
+are only those in the library (`lab laws`). Commit the ledger after every ask; for an
+experiment done by hand, commit and push when the loop says what to measure next, so the
+predictions are on the record before the measurements exist.
+
+**Anything else: a registered study**, with predictions you write yourself. That is the loop
+below.
+
 ## The loop
 
 Each turn of it is one study, in `studies/<name>/` (`lab new <name>`).
@@ -114,6 +131,8 @@ tools. Do not round a failure up.
 ## Commands
 
 ```
+lab ask questions/NAME.toml         run an experiment and analyse it (ask again to carry on)
+lab report | lab laws               rebuild a report; the laws a question may name
 lab status                          where everything stands
 lab data add | split | show         the data ledger
 lab seeds claim N --for "..."       fresh seeds for generated data

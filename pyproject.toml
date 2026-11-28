@@ -1,12 +1,16 @@
 [project]
 name = "research-loop"
 version = "0.1.0"
-description = "A research loop for any starting data: registered predictions, tests on data nobody has looked at, an append-only ledger."
+description = "Run your experiment, and the loop analyses it: laws fitted, the next measurements chosen, predictions recorded before they are tested, a verdict and a report."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "kepler",
+    "numpy>=1.26",
+    "scipy>=1.10",
+]
 
 [project.scripts]
 lab = "research_loop.cli:main"
@@ -16,6 +20,11 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
+
+# Kepler fits, ranks and predicts the laws. Pinned to a git commit until it makes releases
+# (the commit lattice-lab pins); every question's ledger entry records the version installed.
+[tool.uv.sources]
+kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "0af9b28c5586376219ec17b8620e9dbc726701d8" }
 
 [build-system]
 requires = ["hatchling"]

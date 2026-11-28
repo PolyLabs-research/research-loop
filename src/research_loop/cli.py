@@ -1,5 +1,10 @@
 """The `lab` command.
 
+    lab ask QUESTION.toml [--lab DIR] [--workers N]   run the experiment, analyse it, report
+    lab report [--lab DIR] [--question ID]        rebuild a question's report from the ledger
+    lab laws                                      the laws a question may name
+    lab selfcheck [--replicates N] [--out FILE]   the loop against laws it was not told
+
     lab init DIR [--title T]                      a new project: protocol, plan, decisions, ledgers
     lab data add NAME PATH [--note ..] [--seen ..]   take a file or directory in (sizes, hashes)
     lab data split NAME --by row|key|file|order --heldout 0.3 [--tranches 3] [--key COL]
@@ -26,8 +31,9 @@ from pathlib import Path
 
 from research_loop import data
 from research_loop import study as studies
-from research_loop.ledger import Ledger, LedgerError, canonical, check_order, record_lines
+from research_loop.ledger import Ledger, LedgerError, canonical, check_order, clean, record_lines
 from research_loop.project import MARKER, Project, ProjectError, find, git, need
+from research_loop.provenance import provenance
 
 TEMPLATES = {
     "CLAUDE.md.tmpl": "CLAUDE.md",
@@ -39,6 +45,8 @@ TEMPLATES = {
     "docs/decisions.md.tmpl": "docs/decisions.md",
     "docs/STATUS.md.tmpl": "docs/STATUS.md",
     "docs/data.md.tmpl": "docs/data.md",
+    "questions/example.toml.tmpl": "questions/example.toml",
+    "questions/experiment.py.tmpl": "questions/experiment.py",
 }
 STUDY_TEMPLATES = {"study/look.py.tmpl": "look.py", "study/study.py.tmpl": "study.py"}
 
@@ -83,6 +91,7 @@ def cmd_init(args) -> int:
         written.append(target)
     (root / "studies").mkdir(exist_ok=True)
     (root / "data").mkdir(exist_ok=True)
+    (root / "lab").mkdir(exist_ok=True)
     if git(root, "rev-parse", "--git-dir").returncode != 0:
         git(root, "init", "-q", "-b", "main")
     print(json.dumps({"project": str(root), "written": written}))
@@ -230,9 +239,15 @@ def verify_study(directory: Path, rerun: int) -> dict:
 
 
 def cmd_verify(args) -> int:
+    project_problems: list[str] = []
+    labs: list[dict] = []
+    results: list[dict] = []
     if args.directory is not None:
-        results = [verify_study(args.directory.resolve(), args.rerun)]
-        project_problems: list[str] = []
+        directory = args.directory.resolve()
+        if _is_lab(directory):
+            labs = [verify_lab(directory, args.rerun)]
+        else:
+            results = [verify_study(directory, args.rerun)]
     else:
         project = need()
         book = data.ledger(project)
@@ -240,9 +255,16 @@ def cmd_verify(args) -> int:
         for entry in book.of("source"):
             src = data.Source(project, entry["body"]["name"])
             project_problems += src.changed(hash_contents=not args.sizes_only)
+        if _is_lab(project.root / "lab"):
+            labs = [verify_lab(project.root / "lab", args.rerun)]
         results = [verify_study(d, args.rerun) for d in project.study_dirs()]
-    failed = bool(project_problems) or any(r["problems"] for r in results)
-    print(json.dumps({"ok": not failed, "project": project_problems, "studies": results}, indent=1))
+    failed = bool(project_problems) or any(r["problems"] for r in [*labs, *results])
+    print(
+        json.dumps(
+            {"ok": not failed, "project": project_problems, "questions": labs, "studies": results},
+            indent=1,
+        )
+    )
     return 1 if failed else 0
 
 
@@ -251,6 +273,21 @@ def cmd_status(args) -> int:
     print(f"{project.config.get('title', project.root.name)}  ({project.root})\n")
     print("Data")
     print("  " + _data_table(project).replace("\n", "\n  "))
+    print("\nQuestions")
+    lab = project.root / "lab" / "ledger.jsonl"
+    asked = Ledger(lab).questions() if lab.is_file() else []
+    ledger = Ledger(lab) if asked else None
+    for q in asked:
+        verdicts = [v for v in ledger.of("verdict") if v["body"].get("question") == q["hash"]]
+        if not verdicts:
+            state = "asked, no verdict yet (ask again to carry on)"
+        else:
+            body = verdicts[-1]["body"]
+            state = body["verdict"] + (f": {body['law']}" if body.get("law") else "")
+            state += "" if body.get("final") else " so far (ask again to carry on)"
+        print(f"  {q['body'].get('id', '?'):<40} {state}")
+    if not asked:
+        print("  none asked yet (lab ask questions/NAME.toml)")
     print("\nStudies")
     dirs = project.study_dirs()
     for directory in dirs:
@@ -277,9 +314,216 @@ def cmd_status(args) -> int:
     return 0
 
 
+# -- the discovery loop
+
+
+def _stderr(message: str) -> None:
+    print(f"lab: {message}", file=sys.stderr, flush=True)
+
+
+def _lab_dir(given: Path | None, near: Path) -> Path:
+    """Where a question's ledger, records and reports go: the project's `lab/`, or a `lab/`
+    beside the question file when it is not in a project."""
+    if given is not None:
+        return given.resolve()
+    project = find(near)
+    return (project.root if project else near.resolve().parent) / "lab"
+
+
+def _final(ledger: Ledger, question_entry: dict) -> dict | None:
+    for entry in ledger.of("verdict"):
+        if entry["body"].get("question") == question_entry["hash"] and entry["body"].get("final"):
+            return entry
+    return None
+
+
+def cmd_ask(args) -> int:
+    from research_loop.experiment import experimenter_for
+    from research_loop.loop import AWAITING, ask
+    from research_loop.question import Question
+    from research_loop.report import render
+
+    question = Question.from_toml(args.question)
+    lab = _lab_dir(args.lab, args.question)
+    ledger = Ledger(lab / "ledger.jsonl")
+    earlier = [q for q in ledger.questions() if q["body"].get("id") == question.id]
+    resume = None
+    if earlier and not args.again:
+        last = earlier[-1]
+        same = last["body"].get("spec") == clean(question.to_dict())
+        done = _final(ledger, last)
+        if same and done:
+            _stderr(
+                f"{question.id} is already answered (entry {done['seq']}); --again asks it anew"
+            )
+            resume = last
+        elif same:
+            _stderr(f"carrying on with {question.id} (entry {last['seq']})")
+            resume = last
+        elif not done:
+            raise ProjectError(
+                f"{question.id} has changed since it was asked and is not finished: give the "
+                "changed question a new id, or ask with --again to start it afresh"
+            )
+    seq = resume["seq"] if resume else len(ledger)
+    records_file = f"records/{question.id}-{seq}.jsonl"
+    experimenter = experimenter_for(
+        question,
+        lab / records_file,
+        args.workers,
+        progress=_stderr,
+        results=lab / "results" / f"{question.id}.csv",
+    )
+    project = find(args.question)
+    outcome = ask(
+        question,
+        experimenter,
+        ledger,
+        provenance=provenance(project.root if project else args.question.resolve().parent),
+        records_file=records_file,
+        log=_stderr,
+        resume=resume,
+    )
+    report = lab / "reports" / f"{question.id}-{seq}.md"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(render(ledger, outcome.question_hash))
+    if outcome.verdict == AWAITING:
+        print(outcome.note, file=sys.stderr)
+    print(
+        json.dumps(
+            {
+                "question": question.id,
+                "verdict": outcome.verdict,
+                "law": outcome.law,
+                "note": outcome.note,
+                "rounds": outcome.rounds,
+                "runs": outcome.runs,
+                "report": str(report),
+                "ledger": str(ledger.path),
+            },
+            indent=1,
+        )
+    )
+    return 0
+
+
+def _find_question(ledger: Ledger, key: str | None) -> dict:
+    questions = ledger.questions()
+    if not questions:
+        raise ProjectError("the ledger holds no question")
+    if key is None:
+        return questions[-1]
+    for q in reversed(questions):
+        if key in (q["body"].get("id"), str(q["seq"])) or q["hash"].startswith(key):
+            return q
+    raise ProjectError(f"no question {key!r} in the ledger")
+
+
+def cmd_report(args) -> int:
+    from research_loop.report import render
+
+    lab = _lab_dir(args.lab, Path.cwd() / "x")
+    ledger = Ledger(lab / "ledger.jsonl")
+    entry = _find_question(ledger, args.question)
+    path = lab / "reports" / f"{entry['body']['id']}-{entry['seq']}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render(ledger, entry["hash"]))
+    print(json.dumps({"report": str(path)}))
+    return 0
+
+
+def cmd_laws(args) -> int:
+    from kepler import GROWTH_LAWS, LAWS
+
+    for name, law in LAWS.items():
+        if law.variables == ("x",):
+            default = "  (asked by default)" if name in GROWTH_LAWS else ""
+            print(f"{name:<24} y = {law.formula}{default}")
+    return 0
+
+
+def cmd_selfcheck(args) -> int:
+    from research_loop.selfcheck import load_thresholds, render_selfcheck, run_selfcheck
+
+    result = run_selfcheck(load_thresholds(args.thresholds), args.replicates, progress=_stderr)
+    text = render_selfcheck(result)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text)
+    print(text)
+    return 0 if result["passed"] else 1
+
+
+def verify_lab(directory: Path, rerun: int) -> dict:
+    """Problems and warnings for a lab directory: the ledger the discovery loop wrote, the
+    order it kept, and sample records made again."""
+    from research_loop.experiment import experimenter_for, sample
+    from research_loop.question import Question, QuestionError
+
+    ledger = Ledger(directory / "ledger.jsonl")
+    out = {
+        "lab": str(directory),
+        "entries": len(ledger),
+        "questions": len(ledger.questions()),
+        "problems": ledger.verify() + check_order(ledger, directory),
+        "warnings": [],
+        "reruns": {"checked": 0, "identical": 0},
+    }
+    for q in ledger.questions():
+        spec, records_file = q["body"].get("spec"), q["body"].get("records_file")
+        if not rerun or not spec or not records_file:
+            continue
+        where = f"question {q['seq']} ({q['body'].get('id')})"
+        if spec["experiment"]["kind"] not in ("function", "command"):
+            continue  # a table or a person: there is nothing to run again
+        if not spec.get("reproducible", True):
+            out["warnings"].append(f"{where}: not reproducible by its own account, so not rerun")
+            continue
+        try:
+            experimenter = experimenter_for(Question.from_dict(spec), directory / records_file)
+            different = 0
+            lines = record_lines(directory / records_file)
+            for _, _, line in sample(lines, rerun, q["hash"]):
+                out["reruns"]["checked"] += 1
+                same = canonical(experimenter.rerun(json.loads(line))).encode() == line
+                out["reruns"]["identical"] += same
+                different += not same
+        except (QuestionError, OSError) as exc:
+            out["warnings"].append(f"{where}: its experiment could not be run again ({exc})")
+            continue
+        if different:
+            out["problems"].append(
+                f"{where}: {different} record(s) made again differ from the stored ones. If the "
+                "experiment is not meant to repeat exactly, say `reproducible = false`"
+            )
+    return out
+
+
+def _is_lab(directory: Path) -> bool:
+    path = directory / "ledger.jsonl"
+    return path.is_file() and any("spec" in q["body"] for q in Ledger(path).questions())
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lab", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("ask", help="Run a question's experiment and analyse it.")
+    p.add_argument("question", type=Path)
+    p.add_argument("--lab", type=Path, default=None, help="where the ledger and reports go")
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--again", action="store_true", help="ask an answered question anew")
+
+    p = sub.add_parser("report", help="Rebuild a question's report from the ledger.")
+    p.add_argument("--lab", type=Path, default=None)
+    p.add_argument("--question", default=None, help="question id, entry number or hash prefix")
+
+    sub.add_parser("laws", help="The laws a question may name.")
+
+    p = sub.add_parser("selfcheck", help="Recover known laws from synthetic data.")
+    p.add_argument("--thresholds", type=Path, default=None)
+    p.add_argument("--replicates", type=int, default=None, help="fewer, for a quick look")
+    p.add_argument("--out", type=Path, default=None)
 
     p = sub.add_parser("init", help="Start a project.")
     p.add_argument("directory", type=Path)
@@ -327,6 +571,10 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     commands = {
+        "ask": cmd_ask,
+        "report": cmd_report,
+        "laws": cmd_laws,
+        "selfcheck": cmd_selfcheck,
         "init": cmd_init,
         "data": cmd_data,
         "seeds": cmd_seeds,
@@ -339,7 +587,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     try:
         return commands[args.command](args)
-    except (ProjectError, data.DataError, studies.StudyError, LedgerError) as exc:
+    except (ProjectError, data.DataError, studies.StudyError, LedgerError, ValueError) as exc:
         print(f"lab: {exc}", file=sys.stderr)
         return 2
 

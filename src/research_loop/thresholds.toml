@@ -1,0 +1,34 @@
+# Pass marks for `lab selfcheck`.
+#
+# The self-check generates synthetic measurements from every law in the growth library and runs
+# the discovery loop on them. It passes only if the loop names the true law often enough and a
+# wrong law rarely enough, and if, on thin data, it answers "inconclusive" rather than wrong.
+#
+# The first two blocks are lattice-lab's marks (committed there on 2026-10-16, before its
+# self-check first ran), carried over unchanged. The third is new here and was written on
+# 2026-11-28, before this self-check was first run. Never edit these to make a run pass: a
+# failing self-check means the loop needs work, not these numbers. A change for a reason of
+# principle is its own commit, saying why, made before the run it applies to.
+
+[selfcheck]
+replicates = 20        # synthetic questions per law
+repeats = 20           # runs per setting
+spread = 0.35          # log-normal spread of one run
+# The share of questions naming the true law, averaged over the laws.
+min_correct_rate = 0.5
+# For every law, the largest share of questions that may name a wrong law.
+max_wrong_rate = 0.05
+
+[selfcheck.thin]
+# Thin data: few runs and a wide spread. Wrong answers must stay rare; inconclusive is fine.
+repeats = 4
+spread = 0.6
+max_wrong_rate = 0.10
+
+[selfcheck.single]
+# One run per setting and no error given, as in a table of single measurements: the points'
+# scatter about each law stands for their errors. A spread of 0.08 is what the mean of twenty
+# runs at 0.35 would have, so the points are as good as the normal case's; what differs is that
+# nothing says so. Wrong answers must stay as rare as on thin data.
+spread = 0.08
+max_wrong_rate = 0.10

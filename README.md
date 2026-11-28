@@ -1,78 +1,139 @@
 # research-loop
 
-The loop lattice-lab was built with, made to start from any data.
+Run your experiment, and the loop analyses it.
 
-In lattice-lab an LLM does the research and a small amount of machinery keeps it honest: a
-first look that claims nothing, predictions written to a hash-chained ledger and pushed before
-the run that tests them, one run on data nobody has seen, and a verdict by a rule fixed
-beforehand. That loop has since been copied by hand into other projects. This package is the
-loop on its own, with nothing about lattices in it, so that a project can be started from
-whatever data it is handed.
+You say how to run an experiment and which settings it may try. The loop runs it, fits every
+candidate law, works out which further measurements would best tell the laws apart, writes down
+what each law predicts there, makes those measurements, and judges. The answer is a named law
+with its constants and error bars, a verdict from measurements the fit never saw, and a report.
+Every prediction is recorded before the run that tests it, in an append-only, hash-chained
+ledger.
 
-It has two halves:
+This is lattice-lab's law-discovery loop with the lattices taken out. There the experiment was
+a cellular automaton and the question was always how settling time grows with grid size. Here
+the experiment is whatever you can run, and the question is "how does y depend on x".
 
-- **The machinery** (`src/research_loop`, the `lab` command): the ledger, registered studies,
-  the order check and `verify`, taken from lattice-lab unchanged in format; and one new part,
-  a **data ledger**, which takes the starting data in, seals part of it before anyone looks,
-  and keeps the account of what each registered test has spent.
-- **The protocol** (`CLAUDE.md` in every project, from
-  `src/research_loop/templates/CLAUDE.md.tmpl`): how the LLM works. Intake and audit, a plan
-  the owner agrees, the instrument checked where the answer is known, a first look, sizing,
-  registration, one run, a verdict, checks, the write-up, and the next decision put to the
-  owner with a recommendation and its cost.
-
-[docs/design.md](docs/design.md) says what came from lattice-lab, what is new and why, and
-what was left behind.
-
-## Starting a project
+## Asking a question
 
 ```bash
 uv tool install --editable ~/Documents/dev/research-loop     # once: gives the `lab` command
-
-lab init ~/Documents/dev/my-question --title "What drives X?"
-cd ~/Documents/dev/my-question && uv sync
-
-lab data add trades /path/to/trades.csv \
-    --note "exported from the broker, 2019 to 2025" \
-    --seen "the owner has charted 2024; nobody has looked at the rest"
-lab data split trades --by order --heldout 0.3 --tranches 3
 ```
 
-Then open Claude Code in the project and say what you want to know. `CLAUDE.md` tells it
-the rest: audit the open part, draft the plan and bring you the decisions.
+A question is a small file, beside the experiment it asks about:
 
-## The loop, one study at a time
+```toml
+id = "exit-time"
+x = "side of the square"
+y = "steps a random walk takes to leave it"
+fit_at = [4, 6, 8, 10, 12, 16, 20]      # the settings the fit may see
+heldout_pool = [28, 40, 56, 80]          # held back; the loop chooses which to test on
+repeats = 20                             # runs at each setting
+
+[experiment]
+kind = "function"
+function = "experiment.py:run"           # run(x, seed) -> a number
+```
 
 ```bash
-lab new first-question                       # studies/first-question/{look.py, study.py}
-python studies/first-question/look.py        # exploratory, open data only
-python studies/first-question/study.py register
-git add -A && git commit -m "first-question: register the question and N predictions" && git push
-python studies/first-question/study.py run   # reads the sealed tranche, once
-lab verify                                   # the chain, the order, the data account
-lab status
+lab ask exit-time.toml --workers 4
 ```
 
-`run` refuses unless the registration is committed (and pushed, where there is a remote) and
-the tree is clean. Reading a sealed tranche before its registered run raises `Sealed`.
+```
+lab: measuring the fit settings [4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0]
+lab: round 1: best fit by BIC: power (r2=0.9861); held-out settings [40.0, 56.0, 80.0]
+lab: verdict: found (power)
+```
 
-## Where unseen data comes from
+The report (`lab/reports/exit-time-0.md`) gives the law, `y = a*x**b` with b = 1.93 ± 0.13
+from the fit settings alone, each law's predictions with the ledger entry that recorded them,
+the held-out measurements, the tests, and whether the verdict survives leaving settings out.
 
-A registered test needs data nobody has looked at. There are three places to get it, and the
-data ledger covers each:
+## Four kinds of experiment
 
-| The data | Unseen data is | How |
+| `kind` | The experiment is | You give |
 | --- | --- | --- |
-| A fixed set somebody hands over | a share sealed at intake, in tranches; each test spends one | `lab data split` |
-| Generated (a simulator, a sampler) | fresh seeds, never handed out twice | `lab seeds claim` |
-| Still arriving | whatever arrives after the registration | `lab data add`, then `split --heldout 1` |
+| `function` | a Python function `run(x, seed)` | `function = "file.py:run"` |
+| `command` | any program, in any language | `command = "./sim --size {x} --seed {seed}"`; it prints its result (a number, or JSON with `"y"`) as its last line |
+| `table` | measurements already made | `table = "data.csv"`, `x_column`, `y_column`, optionally `y_err_column` |
+| `manual` | something a person does | nothing: the loop says what to measure and waits |
 
-A fixed set is the hard case, and the one lattice-lab never met: the sealed share is finite,
-so how many tranches to cut it into is decided at intake, and a tranche once spent is never
-unseen again.
+A **manual** experiment is the same loop at a person's pace. `lab ask` prints what to measure
+and stops; you add the results to a CSV and ask again; it fits, writes its predictions to the
+ledger, and tells you which further settings to measure; you measure those and ask once more
+for the verdict. The predictions are on the record before you go back to the bench.
 
-The seal guards against accident and leaves a record. It is not a lock: the files are on the
-disk. See [docs/design.md](docs/design.md#what-the-seal-is-worth).
+A **table** can be asked without saying which settings to hold out: the largest quarter of its
+x values and every fourth of the rest are held back. The table was on the disk throughout, so
+the ledger shows the order the loop kept and cannot show that nobody had looked.
+
+An experiment returns a number, `None` for a run that failed, a pair (y, its standard error),
+or a dict with `"y"`. A setting where a run failed is reported and left out of every fit and
+test: it never counts for or against a law.
+
+## The verdict
+
+| Verdict | Meaning |
+| --- | --- |
+| found | One law passed its held-out test, no rival as simple is within 6 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
+| fragile | A law passed, but the verdict changes when some fitted setting is left out |
+| inconclusive | Laws that passed are too close to call, or nothing could be tested |
+| none fits | Every candidate's held-out predictions were rejected, or none fits the data at all |
+| awaiting | Not a verdict: the loop is waiting for measurements. Ask again when they are in |
+
+Inconclusive is the common answer on hard cases, and is meant to be. `lab laws` lists the laws
+a question may name; `laws = [...]` in the question chooses among them.
+
+A question that stops part-way (a killed process, a manual experiment) carries on from the
+ledger when asked again. A question that has been answered is not run again; `--again` asks it
+anew, and the ledger counts every question asked, since asking many turns up chance fits.
+
+```bash
+lab verify lab      # no entry edited; predictions before runs; sample records made again
+lab report          # rebuild the last report from the ledger alone
+lab selfcheck       # the loop against laws it was not told
+```
+
+## How far the verdicts can be trusted
+
+The self-check puts synthetic data from known laws through the whole loop and counts how often
+it names the right law, a wrong one, or neither. Its pass marks were fixed before it ran.
+[docs/selfcheck.md](docs/selfcheck.md) is the latest run and
+[docs/selfcheck-history.md](docs/selfcheck-history.md) every run, failures included.
+
+**The first run failed one of its four marks**, and that stands on the record. With 20 runs per
+setting the loop named no wrong law in 120 questions, and none in 120 with a single run per
+setting. With 4 runs per setting and a wide spread it named a wrong law for 3 of 20 linear
+questions, where the mark allows 2. On 960 further questions of that kind from other random
+streams it was wrong 12 times (1.3%), and lattice-lab's own code 7 times in 240 (2.9%), so the
+miss looks like the draw and not the port; but a mark fixed in advance is not moved for that.
+What to do about it is a decision in [docs/design.md](docs/design.md).
+
+The practical reading: with few runs per setting, treat a "found" as provisional, and prefer
+more repeats to more settings.
+
+## What it does not do yet
+
+- One x and one y. A law of several variables is not asked (Kepler can fit them).
+- The laws come from Kepler's library. Nothing proposes a new form.
+- It assumes the runs at one setting scatter about a centre. Counts, probabilities and times
+  that are only bounds have likelihoods of their own in Kepler that the loop does not use yet.
+- The report is text and tables, with no plot.
+
+## Research that is not "y against x"
+
+The package also keeps the other half of how lattice-lab was worked: registered studies, where
+the predictions are written by hand (or by an LLM) from a first look, and a data ledger that
+seals part of a dataset before anyone looks so that there is something unseen to test on.
+`lab init` sets up a project with both, and a `CLAUDE.md` that tells an LLM how to work in it.
+
+```bash
+lab init ~/Documents/dev/my-question --title "What drives X?"
+lab data add trades /path/to/trades.csv --note "..." --seen "..."
+lab data split trades --by order --heldout 0.3 --tranches 3
+lab new first-study && python studies/first-study/study.py register   # then commit, push, run
+```
+
+[docs/design.md](docs/design.md) describes both halves and what came from where.
 
 ## Developing
 
@@ -81,4 +142,5 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e . pyt
 .venv/bin/python -m pytest -q
 ```
 
-No dependencies beyond Python 3.12. A ledger written by lattice-lab verifies here.
+Python 3.12. Depends on [Kepler](https://github.com/PolyLabs-research/kepler) (pinned to a git
+commit), numpy and scipy. A ledger written by lattice-lab verifies here.

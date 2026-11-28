@@ -1,110 +1,112 @@
 # Design: what came from lattice-lab, what is new, what was left behind
 
-Written 2026-11-28, with the first version.
+Written 2026-11-28. The first version of this package ported only lattice-lab's registered
+studies; the owner then said the loop he meant was the automatic one ("a framework where
+people can run their experiments and auto analyse the results"), and that is now the centre
+of it.
 
-## What "the loop" is taken to be
+## Two loops
 
-lattice-lab holds two loops. One is code: `lattice-lab ask`, which fits Kepler's laws to
-LatticeLife's settling times, picks held-out sizes and judges. The other is the way of working
-that nearly all of lattice-lab's findings came from: an LLM takes a first look, writes
-predictions to a ledger, pushes them, runs once on data nobody has seen, judges by a rule fixed
-beforehand, writes it up, and puts the next decision to the owner. That second loop is the one
-made generic here. It was already being copied by hand (protocell, cmb_analysis), each time
-with the same parts rebuilt: a preregistration, a seed ledger, a decisions log.
+lattice-lab holds two, and both are here.
 
-The first loop is not here, and the reason is in the data. It works by asking for a new
-measurement wherever its candidate laws disagree, which needs an experiment that can be run on
-demand. A project that starts from a fixed set of data cannot do that. Where a project *can*
-generate data, Kepler already fits any (x, y), and a study can call it.
+1. **The discovery loop** (`lab ask`): given an experiment and the settings it may try, fit
+   every candidate law, choose the held-out settings where the laws disagree most, record each
+   law's predictions, measure there, judge. No one writes the predictions; the laws do. This
+   is the framework people run their experiments in.
+2. **Registered studies** (`lab register`, `lab run`): the predictions are written by a person
+   or an LLM after a first look, then tested once on data nobody has seen. For questions that
+   are not "how does y depend on x". With it comes the data ledger, which seals part of a
+   dataset before anyone looks.
 
-## The parts
+## The discovery loop, part by part
 
 | Part | In lattice-lab | Here |
 | --- | --- | --- |
-| Hash-chained ledger, order check | `ledger.py` | `ledger.py`: the same format, so lattice-lab's ledgers verify here (46 ledgers, 2,552 entries, checked on 2026-11-28). numpy is no longer needed. Kinds can be set, so the data ledger is the same kind of file |
-| Registered studies | `study.py`: question, predictions, execute, decide, rerun; register, run, resume | `study.py`: the same, plus `uses` (the sealed tranches the run reads) and a refusal to run from a tree with uncommitted changes |
-| Provenance | commits of lattice-lab, LatticeLife, Kepler | the project's commit and dirty flag, research-loop's, and the version of every package imported when the entry was written |
-| Verify | chain, order, records rerun | the same, plus: the sources are still the files that were taken in, and every tranche a study read was sealed until that study claimed it and was spent by its run alone |
-| Predictions | free-form bodies; the later studies converged on "a number inside a bound: held, failed, not tested" | that form as `claims.claim` and `claims.judge`. Free-form bodies still work |
-| Where unseen data comes from | fresh seeds, tracked by hand ("starts used up to 20904") | **the data ledger**, new: `data.py` |
-| How the LLM works | nowhere in one place: in the plans, the study docstrings and the owner's habits | `templates/CLAUDE.md.tmpl`, written into every project |
-| Plan, decisions log, status, findings table | grown by hand in `docs/` and the README | templates, written by `lab init` |
+| The question | one rule on one lattice; x is the torus size, y the settling time | any x and y: `fit_at`, `heldout_pool`, `repeats`, and an `[experiment]` (`question.py`) |
+| The experiment | LatticeLife sweeps | anything with `offset()` and `measure(settings, since)`. Four come with it: a Python function, any program, a table, a person (`experiment.py`) |
+| One setting's value | the median settling time over seeds, from LatticeLife's observables | the median (or mean) of the runs, with a robust scatter (`observe`) |
+| What cannot be measured | seeds that never settle within the cap: the size is left out | a run that returns nothing: the setting is left out. The caps and reruns went with the lattices |
+| Cost | cells × generations | runs of the experiment (`max_runs`); a table costs nothing |
+| Fit, rank, predict | Kepler | Kepler, unchanged, at the commit lattice-lab pins |
+| Planner | sizes where contenders disagree most; with one contender, the largest sizes | the same; with one contender, the settings furthest from anything fitted (`planner.py`) |
+| Judge, decide, fragility | joint chi-square, Occam window, equivalence, leave-out variants | the same code, with one addition below (`analysis.py`) |
+| Report | Markdown from the ledger | the same (`report.py`) |
+| Self-check | six laws, normal and thin data, marks fixed first | the same laws, settings and marks, plus a third part for the addition below (`selfcheck.py`) |
+| Ledger, order check, verify | | unchanged in format: lattice-lab's 46 ledgers verify here |
 
-## The data ledger
+### Two things that are new
 
-This is the one new piece of machinery, and it exists because of the words "any starting
-data". In lattice-lab unseen data was free: run another seed. Handed a table, there is no
-other seed. Whatever is to test a prediction has to be set aside before anyone looks, and
-there is only so much of it.
+**Carrying on.** lattice-lab's `ask` ran from start to finish in one call. Here every step
+first looks in the ledger for its own entry and makes it only if it is missing. So a question
+can stop and be asked again: after a crash, or because the experiment is a person at a bench.
+That is what makes the `manual` kind possible, and it is the honest form of the loop for
+slow experiments: the predictions sit in the ledger, committed and pushed if you like, while
+the held-out measurements are made.
 
-So intake does three things, each an entry in `data/ledger.jsonl`:
+**Points with no error bars.** lattice-lab always had 20 seeds per size, so every median had a
+measured error. A table of single measurements has none. For those the fit is unweighted, each
+law's residual scatter about its own fit is recorded with its prediction, and the held-out
+test uses that scatter with an F distribution in place of chi-square (it is an estimate from
+a few points). The self-check's third part tests this path. An experiment may also report its
+own standard error (`y_err`), which is used as given.
 
-1. **`source`**: every file's size and sha256, a note on where it came from, and what was
-   already known of its contents. The last matters most and is easiest to leave out. An owner
-   who has charted the data for a year has, in effect, already looked at the held-out part.
-2. **`split`**: a rule, made once, that puts each unit in the open part or in one of several
-   sealed tranches. By row, by a key (so that one patient's rows stay together), by file, or
-   by order (so that the test is later than the look). The rule is a hash of a recorded salt
-   and the unit's name, or a cut in the order, so anyone can recompute it.
-3. **`claim`** and **`spend`**: a registration claims a tranche; its run spends it. A tranche
-   can be claimed once. After its run it is open to everyone and never counts as unseen again.
+### What the loop does not do
 
-Several tranches, because a programme of work is several registered tests, and because the
-owner's rule for a run that misses for a diagnosable reason is to amend and repeat once on
-fresh data. With one tranche there is no repeat.
+One x, one y. Laws from Kepler's library only. Gaussian scatter about a centre: Kepler's
+binomial, Poisson and censored likelihoods are not used. No plot in the report.
 
-Generated data keeps lattice-lab's way: `seeds` entries hand out ranges that never overlap.
+## The self-check failed one mark
 
-### What the seal is worth
+See [selfcheck-history.md](selfcheck-history.md). In short: normal data and single-run data
+passed with no wrong law named; thin data (4 runs per setting) named a wrong law for 3 of 20
+linear questions against a limit of 2. On 960 other questions of that kind it is wrong 1.3% of
+the time, and lattice-lab's own code 2.9%, so this looks like the fixed stream's draw. The
+marks are not changed and the run is recorded as failed.
 
-Reading a sealed tranche through `research_loop.data` raises `Sealed`. That stops the mistake
-that is otherwise nearly certain over a long project: a look that quietly loads everything.
-It does not stop anything that opens the file directly, and `verify` cannot know that
-happened. So the seal is a guard against accident and a record of what was meant, held up by
-a rule in the protocol (data is read only through the module).
+## Registered studies and the data ledger
 
-Two things would make it a lock, neither built:
+Kept from the first version, unchanged.
 
-- the owner keeps the sealed rows somewhere the LLM's session cannot read, and hands a
-  tranche over when its registration is pushed;
-- the sealed rows are encrypted at intake with a key the owner holds.
+- `study.py`: lattice-lab's harness (question, predictions, execute, decide, rerun; register,
+  run, resume), plus `uses` (the sealed tranches the run reads) and a refusal to run from a
+  tree with uncommitted changes.
+- `claims.py`: the form the later lattice-lab studies converged on, a number inside a bound,
+  judged held, failed or not tested.
+- `data.py`: takes starting data in (sizes, hashes, what was already known of it), splits it
+  once into an open part and sealed tranches (by row, by key, by file, or by order), and
+  records which registered study claimed and spent each tranche. Reading a sealed tranche
+  through the module raises `Sealed`. This guards against accident and leaves a record; it is
+  not a lock, since the files are on the disk.
+- `templates/`: `lab init` writes a project with a `CLAUDE.md` (how an LLM works in it), a
+  plan, a decisions log, a status file and an example question.
 
-Either is a small addition to `split` and `spend`. Whether it is wanted is the owner's call
-(decision 3 below).
+The two loops share the ledger format and `lab verify`. They do not yet share the data ledger:
+a `table` question reads its file directly, without the seal.
 
-## Left behind, on purpose
+## Left behind
 
-- **The law-fitting loop** (`loop.py`, `planner.py`, `analysis.py`, `question.py`) and the
-  **self-check** against synthetic laws. Both are about fitting laws to a sweep. The
-  principle of the self-check is kept as step 3 of the protocol: check the instrument where
-  the answer is known, with pass marks written first.
-- **Consultations** (`consult.py`: a question put to other models, answers kept verbatim).
-  Generic already, and worth bringing over next; left out of the first version to keep it to
-  what could be tested end to end here without calling an API.
-- **The LLM pilots** (a fresh agent given a problem card, judged by Lean). A way of working
-  for mathematics, not for data in general.
-- **Pods.** Each project's heavy runs have had their own launcher. The protocol says only
-  that the cost is agreed before each launch.
-- **The website.**
-
-lattice-lab itself is untouched. It could later import `research_loop.ledger` and
-`research_loop.study` in place of its own copies; nothing requires it.
+Consultations (`consult.py`), the LLM pilots, the Lean proofs, pod launchers, the website.
+lattice-lab itself is untouched.
 
 ## Not yet tried
 
-The machinery is tested (28 tests) and has run a generated project from `lab init` to a
-verified verdict. The protocol has not yet been followed by an LLM on a real question with
-real data. That first project is the real test of `CLAUDE.md.tmpl`, and it will change it.
+- No real experiment of yours has been through `lab ask`. The examples are a random walk, an
+  exponential and a straight line with known answers.
+- The `manual` kind is tested by a script playing the person, not by a person.
+- The project protocol (`CLAUDE.md.tmpl`) has not been followed by an LLM on a real question.
 
 ## Decisions for you
 
-1. **A first real project.** Which data should it be tried on first? The protocol is the
-   half that matters and it is untested. I recommend something small you have already,
-   where you do not know the answer, so the first project costs an afternoon.
-2. **The name and where it lives.** It is `research-loop`, local only, at
-   `~/Documents/dev/research-loop`, committed on `main` and not pushed. A GitHub repository
-   (PolyLabs-research, private or public) is yours to make or to ask for.
-3. **How strong the seal should be** (above): a guard and a record, as built, or a lock.
-   I recommend leaving it as built until the first project shows whether it is ever tested.
-4. **Consultations**: bring `consult.py` over now, or when a project first wants one. I
-   recommend when one wants it.
+1. **The failed mark.** (a) Leave it failed and on the record, with the caution in the README
+   about few repeats; (b) correct the small-sample scatter estimate (the likely cause of true
+   laws being rejected too often at 4 runs), test it on other random streams, then run the
+   self-check once more. I recommend (b): it is a real weakness that lattice-lab shares, and
+   people's own experiments will often have few repeats. An hour or so, nothing to spend.
+2. **A first real experiment.** Which of yours should go through it first? That will show
+   what the question file and the report are missing faster than anything I can build blind.
+3. **What comes next in the loop.** In the order I would take them: a plot in the report;
+   counts, probabilities and bounded times (Kepler has the likelihoods); a `table` question
+   that reads through the data ledger's seal; laws of two variables.
+4. **The name and where it lives.** `research-loop`, local only, at
+   `~/Documents/dev/research-loop`, on `main`, not pushed. A GitHub repository is yours to
+   make or to ask for.

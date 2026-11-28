@@ -1,0 +1,201 @@
+"""The discovery loop end to end, through each kind of experiment: the ledger it writes, the
+order it keeps, carrying on after a stop, and the report."""
+
+import json
+import math
+import sys
+
+import pytest
+
+from research_loop import cli
+from research_loop.experiment import observe
+from research_loop.ledger import Ledger, check_order
+from research_loop.question import Question, QuestionError, split_table
+
+EXPERIMENT = '''
+import math, random
+
+def run(x, seed):
+    """An exponential, with a few percent of scatter that depends only on x and the seed."""
+    return 20.0 * math.exp(0.05 * x) * math.exp(0.03 * random.Random(f"{x}:{seed}").gauss(0, 1))
+
+def flaky(x, seed):
+    return None if (x == 40 and seed == 1) else run(x, seed)
+'''
+
+QUESTION = """
+id = "growth"
+x = "size"
+y = "time"
+fit_at = [8, 10, 12, 16, 20, 24, 32]
+heldout_pool = [40, 48, 64, 96]
+repeats = 6
+{extra}
+[experiment]
+{experiment}
+"""
+
+
+def _question(tmp_path, experiment: str, extra: str = "", name: str = "growth.toml"):
+    (tmp_path / "experiment.py").write_text(EXPERIMENT)
+    path = tmp_path / name
+    path.write_text(QUESTION.format(experiment=experiment, extra=extra))
+    return path
+
+
+def _ask(path, capsys, *more):
+    capsys.readouterr()
+    assert cli.main(["ask", str(path), *more]) == 0
+    return json.loads(capsys.readouterr().out)
+
+
+def test_a_function_experiment_is_run_analysed_and_reported(tmp_path, capsys):
+    path = _question(tmp_path, 'kind = "function"\nfunction = "experiment.py:run"')
+    summary = _ask(path, capsys, "--workers", "2")
+    assert (summary["verdict"], summary["law"], summary["rounds"]) == ("found", "exponential", 1)
+    lab = tmp_path / "lab"
+    ledger = Ledger(lab / "ledger.jsonl")
+    kinds = [e["kind"] for e in ledger.entries]
+    assert kinds[:4] == ["question", "run_started", "observations", "plan"]
+    assert kinds[-3:] == ["run_started", "observations", "verdict"]
+    assert ledger.verify() == [] and check_order(ledger, lab) == []
+    # every prediction was written before the held-out settings were measured
+    held_run = ledger.of("run_started")[-1]
+    assert all(p["seq"] < held_run["seq"] for p in ledger.of("prediction"))
+    assert set(held_run["body"]["labels"]) <= {40.0, 48.0, 64.0, 96.0}
+    verdict = ledger.of("verdict")[-1]["body"]
+    assert verdict["final"] and all(v["agrees"] for v in verdict["robustness"])
+    assert summary["runs"] == 6 * (7 + len(held_run["body"]["labels"]))
+    report = (lab / "reports" / "growth-0.md").read_text()
+    assert "**Verdict: found**: exponential" in report and "recorded before the run" in report
+    # the records are made again and come out the same
+    result = cli.verify_lab(lab, rerun=5)
+    assert result["problems"] == [] and result["reruns"] == {"checked": 5, "identical": 5}
+    # asked again, an answered question is not run again
+    again = _ask(path, capsys)
+    assert again["verdict"] == "found" and len(Ledger(lab / "ledger.jsonl")) == len(ledger)
+
+
+def test_a_changed_record_fails_verify(tmp_path, capsys):
+    path = _question(tmp_path, 'kind = "function"\nfunction = "experiment.py:run"')
+    _ask(path, capsys)
+    records = tmp_path / "lab" / "records" / "growth-0.jsonl"
+    lines = records.read_text().splitlines()
+    first = json.loads(lines[0])
+    first["y"] *= 1.5
+    records.write_text("\n".join([json.dumps(first), *lines[1:]]) + "\n")
+    capsys.readouterr()
+    assert cli.main(["verify", str(tmp_path / "lab")]) == 1
+
+
+def test_a_run_that_fails_leaves_its_setting_out(tmp_path, capsys):
+    path = _question(tmp_path, 'kind = "function"\nfunction = "experiment.py:flaky"')
+    summary = _ask(path, capsys)
+    ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
+    held = ledger.of("observations")[-1]["body"]
+    if any(row["x"] == 40 for row in held["rows"]):
+        row = next(r for r in held["rows"] if r["x"] == 40)
+        assert not row["complete"] and row["failed"] == 1
+        tests = ledger.of("verdict")[-1]["body"]["tests"]
+        assert all(40.0 in t["skipped"] for t in tests)
+    assert summary["verdict"] in ("found", "inconclusive", "fragile")
+
+
+def test_any_program_can_be_the_experiment(tmp_path, capsys):
+    program = tmp_path / "sim.py"
+    program.write_text(
+        "import sys, json, math\n"
+        "x, seed = float(sys.argv[1]), int(sys.argv[2])\n"
+        "print('working...')\n"
+        "print(json.dumps({'y': 3.0 * x + 5.0 + 0.02 * ((seed * 7919) % 11 - 5), 'seed': seed}))\n"
+    )
+    path = _question(
+        tmp_path,
+        f'kind = "command"\ncommand = "{sys.executable} sim.py {{x}} {{seed}}"',
+        extra='laws = ["constant", "linear", "exponential"]',
+    )
+    summary = _ask(path, capsys, "--workers", "4")
+    assert (summary["verdict"], summary["law"]) == ("found", "linear")
+    assert cli.verify_lab(tmp_path / "lab", rerun=3)["reruns"]["identical"] == 3
+
+
+def test_a_table_with_one_row_per_setting_is_judged_by_its_scatter(tmp_path, capsys):
+    xs = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 96]
+    rows = ["x,y"] + [f"{x},{27.0 * x**0.5 * (1 + 0.01 * ((x * 37) % 7 - 3)):.6f}" for x in xs]
+    (tmp_path / "measured.csv").write_text("\n".join(rows) + "\n")
+    path = tmp_path / "table.toml"
+    path.write_text('id = "table"\n[experiment]\nkind = "table"\ntable = "measured.csv"\n')
+    question = Question.from_toml(path)
+    fit, held = split_table(xs)
+    assert (list(question.fit_at), list(question.heldout_pool)) == (fit, held)
+    assert max(xs) in held and len(fit) >= 4
+    summary = _ask(path, capsys)
+    assert (summary["verdict"], summary["law"], summary["runs"]) == ("found", "power", 0)
+    verdict = Ledger(tmp_path / "lab" / "ledger.jsonl").of("verdict")[-1]["body"]
+    assert all(t["errors"] == "scatter" for t in verdict["tests"] if t["status"] != "untested")
+    assert "tested against the scatter" in (tmp_path / "lab/reports/table-0.md").read_text()
+
+
+def test_an_experiment_run_by_hand_waits_and_carries_on(tmp_path, capsys):
+    path = _question(tmp_path, 'kind = "manual"')
+    path.write_text(path.read_text().replace("repeats = 6", "repeats = 2"))
+    lab = tmp_path / "lab"
+    results = lab / "results" / "growth.csv"
+
+    def measure(xs):
+        with results.open("a") as f:
+            for x in xs:
+                for k in (1, 2):
+                    f.write(f"{x},{20.0 * math.exp(0.05 * x) * (1 + 0.01 * k)}\n")
+
+    first = _ask(path, capsys)
+    assert first["verdict"] == "awaiting" and "size = 8: 2 more" in first["note"]
+    assert results.read_text() == "x,y\n"
+    kinds = [e["kind"] for e in Ledger(lab / "ledger.jsonl").entries]
+    assert kinds == ["question", "run_started"]
+
+    measure([8, 10, 12, 16, 20, 24])
+    assert "size = 32: 2 more" in _ask(path, capsys)["note"]  # one setting still to do
+    measure([32])
+    second = _ask(path, capsys)
+    assert second["verdict"] == "awaiting" and second["rounds"] == 1
+    ledger = Ledger(lab / "ledger.jsonl")
+    assert len(ledger.questions()) == 1  # the same question, carried on
+    wanted = ledger.of("plan")[0]["body"]["chosen"]
+    assert ledger.of("prediction") and not ledger.of("verdict")  # predictions wait in the ledger
+
+    measure(wanted)
+    done = _ask(path, capsys)
+    assert (done["verdict"], done["law"]) == ("found", "exponential")
+    ledger = Ledger(lab / "ledger.jsonl")
+    assert ledger.verify() == [] and check_order(ledger, lab) == []
+
+
+def test_an_unfinished_question_cannot_be_changed_under_its_id(tmp_path, capsys):
+    path = _question(tmp_path, 'kind = "manual"')
+    assert _ask(path, capsys)["verdict"] == "awaiting"
+    path.write_text(path.read_text().replace("repeats = 6", "repeats = 3"))
+    capsys.readouterr()
+    assert cli.main(["ask", str(path)]) == 2
+    assert "has changed" in capsys.readouterr().err
+    assert _ask(path, capsys, "--again")["verdict"] == "awaiting"
+    assert len(Ledger(tmp_path / "lab" / "ledger.jsonl").questions()) == 2
+
+
+def test_questions_are_checked_before_anything_runs(tmp_path):
+    with pytest.raises(QuestionError, match="both fitted and held out"):
+        Question(id="q", fit_at=(1, 2, 3, 4), heldout_pool=(4, 5), experiment={"kind": "manual"})
+    with pytest.raises(QuestionError, match="min_points"):
+        Question(id="q", fit_at=(1, 2), heldout_pool=(5,), experiment={"kind": "manual"})
+    with pytest.raises(QuestionError, match="needs `command`"):
+        Question(id="q", fit_at=(1, 2, 3, 4), heldout_pool=(5,), experiment={"kind": "command"})
+
+
+def test_observe_summarises_runs_and_marks_failures():
+    full = observe(4, [{"x": 4, "seed": s, "y": y} for s, y in enumerate([9.0, 10.0, 11.0, 30.0])])
+    assert (full.y, full.n, full.failed, full.complete) == (10.5, 4, 0, True)
+    assert full.spread < 5 and full.low <= full.y <= full.high  # the outlier does not set it
+    part = observe(4, [{"x": 4, "seed": 1, "y": 9.0}, {"x": 4, "seed": 2, "y": None}])
+    assert (part.n, part.failed, part.complete) == (1, 1, False)
+    one = observe(4, [{"x": 4, "seed": 1, "y": 9.0, "y_err": 0.5}])
+    assert (one.se, one.spread, one.complete) == (0.5, None, True)

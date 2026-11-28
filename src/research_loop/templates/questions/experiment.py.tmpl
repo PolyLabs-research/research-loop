@@ -1,0 +1,22 @@
+"""An example experiment for questions/example.toml: replace it with your own.
+
+An experiment is a function of a setting x and a seed that returns what was measured: a
+number, None for a run that failed, a pair (y, its standard error), or a dict with "y" and
+anything else worth keeping. The same x and seed must give the same result, so that
+`lab verify` can make records again (if yours cannot, say `reproducible = false` in the
+question).
+"""
+
+import random
+
+
+def run(x: float, seed: int) -> float:
+    """The steps a random walk from the middle of an x-by-x square takes to leave it."""
+    rng = random.Random(f"{x}:{seed}")
+    half = x / 2
+    px = py = 0.0
+    steps = 0
+    while abs(px) < half and abs(py) < half:
+        dx, dy = rng.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
+        px, py, steps = px + dx, py + dy, steps + 1
+    return steps

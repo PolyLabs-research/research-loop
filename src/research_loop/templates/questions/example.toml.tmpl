@@ -1,0 +1,28 @@
+# A question for the discovery loop: how does y depend on x?
+#
+#     lab ask questions/example.toml
+#
+# runs the experiment at `fit_at`, fits every candidate law, chooses the held-out settings
+# where the laws disagree most, writes each law's predictions to the ledger, measures there,
+# and judges. The report lands in lab/reports/. Copy this file to ask something of your own.
+
+id = "example"
+x = "side of the square"
+y = "steps a random walk takes to leave it"
+fit_at = [4, 6, 8, 10, 12, 16, 20]
+heldout_pool = [28, 40, 56, 80]
+repeats = 20                     # runs at each setting
+
+[experiment]
+kind = "function"                # function | command | table | manual
+function = "experiment.py:run"   # run(x, seed) -> a number, or None for a run that failed
+
+# The other kinds:
+#
+#   kind = "command"             any program; it prints its result as its last line
+#   command = "python sim.py --size {x} --seed {seed}"
+#
+#   kind = "table"               measurements already made
+#   table = "measurements.csv"   with x_column = "x", y_column = "y" (and y_err_column)
+#
+#   kind = "manual"              you run it; the loop says what to measure, and waits

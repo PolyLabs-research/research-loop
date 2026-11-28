@@ -1,0 +1,324 @@
+"""The discovery loop: propose, fit, rank, pre-register, choose the next experiment, run, judge,
+record.
+
+    ask(question, experimenter, ledger)
+
+1. Record the question, with the code that answers it (`question` entry).
+2. Measure the fit settings (`run_started`, `observations`). A setting where a run failed is
+   kept in the record and left out of every fit.
+3. Each round:
+   a. Propose and fit: every law in the question's library, fitted to the complete settings.
+   b. Rank by BIC with an Occam window. No eligible law: the verdict is "none fits".
+   c. Choose the held-out settings where the laws still in play disagree most, within the
+      runs allowed (`plan`).
+   d. Pre-register: every eligible law's predictions at those settings, with bands and their
+      covariance, one `prediction` entry each, before anything is measured there.
+   e. Measure the held-out settings (`run_started`, `observations`).
+   f. Judge the recorded predictions against the measurements; for a law found, check it is
+      not fragile (`verdict`, citing every prediction, the run and the observations).
+   g. A law found, or every law rejected, ends the question. Otherwise the held-out settings
+      join the fit and, if rounds and runs remain, another round starts.
+
+This is lattice-lab's loop with one change in how it is driven. There it ran from start to
+finish in one call. Here every step first looks in the ledger for its own entry and makes it
+only if it is missing, so `ask` can be called again on a question that stopped part-way: a
+process that was killed, or an experiment a person has to go and do (`Pending`). A question
+waiting on measurements returns an `Outcome` whose verdict is "awaiting" and whose note says
+what to measure; nothing is written for that, and asking again carries on from the same place.
+
+`Outcome` is the last verdict, with what is needed to report it. Every number in it is also in
+the ledger, so a report can be rebuilt from the ledger alone (`report.render`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from kepler import rank
+
+from research_loop.analysis import choose_space, decide, fit_laws, fragility, prediction_body
+from research_loop.experiment import Experimenter, Observation, Pending
+from research_loop.ledger import Ledger
+from research_loop.planner import plan_heldout
+from research_loop.question import Question, xkey
+
+FINAL = ("found", "none fits")
+AWAITING = "awaiting"
+
+
+@dataclass
+class Outcome:
+    question: Question
+    question_hash: str
+    verdict: str
+    law: str | None
+    note: str
+    rounds: int
+    runs: int
+    verdict_hash: str | None
+
+
+def ask(
+    question: Question,
+    experimenter: Experimenter,
+    ledger: Ledger,
+    *,
+    provenance: dict | None = None,
+    records_file: str | None = None,
+    log: Callable[[str], None] | None = None,
+    resume: dict | None = None,
+) -> Outcome:
+    """`resume`: the question entry of an earlier call to carry on from (module docstring)."""
+    log = log or (lambda message: None)
+    if resume is None:
+        resume = ledger.append(
+            "question",
+            {
+                "id": question.id,
+                "title": question.heading(),
+                "spec": question.to_dict(),
+                "provenance": provenance or {},
+                "records_file": records_file,
+                "questions_asked_before": len(ledger.questions()),
+            },
+        )
+    qh = resume["hash"]
+    records_file = resume["body"].get("records_file")
+
+    def mine(kind: str, **match) -> list[dict]:
+        return [
+            e
+            for e in ledger.of(kind)
+            if e["body"].get("question") == qh
+            and all(e["body"].get(k) == v for k, v in match.items())
+        ]
+
+    def record(kind: str, body: dict) -> dict:
+        return ledger.append(kind, {"question": qh, **body})
+
+    def spent() -> int:
+        return sum(e["body"].get("runs", 0) for e in mine("observations"))
+
+    def outcome_of(entry: dict) -> Outcome:
+        body = entry["body"]
+        return Outcome(
+            question, qh, body["verdict"], body.get("law"), body["note"], body["round"],
+            spent(), entry["hash"],
+        )  # fmt: skip
+
+    def finish(round_no: int, verdict: str, note: str, **body) -> Outcome:
+        body.setdefault("final", True)
+        entry = record(
+            "verdict",
+            {
+                "round": round_no,
+                "verdict": verdict,
+                "note": note,
+                "law": body.pop("law", None),
+                "runs": spent(),
+                **body,
+            },
+        )
+        log(f"verdict: {verdict}" + (f" ({entry['body']['law']})" if entry["body"]["law"] else ""))
+        return outcome_of(entry)
+
+    def awaiting(round_no: int, pending: Pending) -> Outcome:
+        log("waiting for measurements")
+        return Outcome(question, qh, AWAITING, None, pending.request, round_no, spent(), None)
+
+    def measured(round_no: int, role: str, labels: list[float]) -> tuple[dict, dict]:
+        """The run and observations entries for these settings, made if they are not there."""
+        found = mine("run_started", round=round_no, role=role)
+        run = found[0] if found else record(
+            "run_started",
+            {
+                "round": round_no,
+                "role": role,
+                "labels": labels,
+                "records_file": records_file,
+                "records_offset": experimenter.offset(),
+            },
+        )  # fmt: skip
+        seen = mine("observations", run=run["hash"])
+        if seen:
+            return run, seen[0]
+        result = experimenter.measure(run["body"]["labels"], run["body"]["records_offset"])
+        return run, record(
+            "observations",
+            {
+                "round": round_no,
+                "role": role,
+                "run": run["hash"],
+                "rows": [o.to_json() for o in result.observations],
+                "records": result.records,
+                "runs": result.runs,
+                "notes": result.notes,
+            },
+        )
+
+    def rows(entry: dict) -> list[Observation]:
+        return [Observation.from_json(r) for r in entry["body"]["rows"]]
+
+    for verdict in mine("verdict", final=True):
+        return outcome_of(verdict)
+
+    if not mine("run_started", round=0) and question.cost(question.fit_at) > question.max_runs:
+        return finish(0, "inconclusive", "max_runs does not cover one measurement of fit_at")
+
+    # The fit settings.
+    log(f"measuring the fit settings {list(question.fit_at)}")
+    try:
+        _, fit_entry = measured(0, "fit", list(question.fit_at))
+    except Pending as pending:
+        return awaiting(0, pending)
+    fit_obs = [o for o in rows(fit_entry) if o.complete]
+    fit_entries = [fit_entry["hash"]]
+    pool = list(question.heldout_pool)
+    space = choose_space(question, fit_obs)
+
+    def absorb(held_entry: dict) -> None:
+        """A round that settled nothing: its held-out settings join the fit."""
+        nonlocal fit_obs, pool
+        heldout = rows(held_entry)
+        fit_obs = fit_obs + [o for o in heldout if o.complete and (space != "log" or o.y > 0)]
+        fit_entries.append(held_entry["hash"])
+        done = {xkey(o.label) for o in heldout}
+        pool = [label for label in pool if xkey(label) not in done]
+
+    outcome = None
+    for round_no in range(1, question.max_rounds + 1):
+        earlier = mine("verdict", round=round_no)
+        if earlier:  # this round was judged in an earlier call, and was not the last
+            outcome = outcome_of(earlier[0])
+            absorb(ledger.get(earlier[0]["body"]["cites"]["heldout_observations"]))
+            continue
+        if len(fit_obs) < question.min_points:
+            return finish(
+                round_no,
+                "inconclusive",
+                f"only {len(fit_obs)} settings were measured completely; {question.min_points} "
+                "are needed to fit",
+                cites={"fit_observations": fit_entries},
+            )
+
+        plans = mine("plan", round=round_no)
+        if not mine("run_started", round=round_no, role="heldout"):
+            # Propose, fit, rank.
+            fits = fit_laws(question, question.laws, fit_obs, space)
+            ranking = rank(fits)
+            fits_json = {f.name: f.to_dict() for f in fits}
+            if ranking.best is None:
+                return finish(
+                    round_no,
+                    "none fits",
+                    ranking.note,
+                    ranking=ranking.to_dict(),
+                    fits=fits_json,
+                    cites={"fit_observations": fit_entries},
+                )
+            # Choose the next experiment.
+            if not plans:
+                plan = plan_heldout(
+                    question, ranking, fit_obs, pool, space, question.max_runs - spent()
+                )
+                plans = [
+                    record(
+                        "plan",
+                        {
+                            "round": round_no,
+                            "space": space,
+                            "fit_labels": [o.label for o in fit_obs],
+                            "ranking": ranking.to_dict(),
+                            "fits": fits_json,
+                            **plan,
+                        },
+                    )
+                ]
+            labels = plans[0]["body"]["chosen"]
+            log(f"round {round_no}: {ranking.note}; held-out settings {labels}")
+            if not labels:
+                return finish(
+                    round_no,
+                    "inconclusive",
+                    "no held-out setting is left in the pool, or none fits within max_runs",
+                    ranking=ranking.to_dict(),
+                    cites={"fit_observations": fit_entries, "plan": plans[0]["hash"]},
+                )
+            # Pre-register.
+            written = {e["body"]["law"] for e in mine("prediction", round=round_no)}
+            for entry in ranking.entries:
+                if entry.eligible and entry.name not in written:
+                    record(
+                        "prediction",
+                        {
+                            "round": round_no,
+                            "plan": plans[0]["hash"],
+                            **prediction_body(entry.fit, labels, fit_obs, space),
+                        },
+                    )
+        plan_entry = plans[0]
+        labels = plan_entry["body"]["chosen"]
+        registered = mine("prediction", round=round_no)
+        predictions = {e["body"]["law"]: e["body"] for e in registered}
+
+        # Run.
+        try:
+            run, held_entry = measured(round_no, "heldout", labels)
+        except Pending as pending:
+            return awaiting(round_no, pending)
+        heldout = rows(held_entry)
+
+        # Judge.
+        decision = decide(question, fit_obs, heldout, predictions, space)
+        verdict, note = decision["verdict"], decision["note"]
+        # For readers only: every law, rejected or not, refitted to every setting. It shows
+        # whether a rejection rests on the law's shape or only on its reach beyond the fit.
+        everything = [
+            *fit_obs,
+            *(o for o in heldout if o.complete and (space != "log" or o.y > 0)),
+        ]
+        context_fits = fit_laws(question, question.laws, everything, space)
+        context = rank(context_fits)
+        variants = []
+        if verdict == "found":
+            variants = fragility(question, fit_obs, heldout, decision, space)
+            flips = [v for v in variants if not v["agrees"]]
+            if flips:
+                verdict = "fragile"
+                note = (
+                    f"{decision['law']} passed, but the verdict flips "
+                    f"{'; '.join(v['variant'] + ' (' + str(v['leading']) + ')' for v in flips)}"
+                )
+        last_round = round_no == question.max_rounds or verdict in FINAL
+        outcome = finish(
+            round_no,
+            verdict,
+            note,
+            law=decision["law"] if verdict == "found" else None,
+            leading=decision["leading"],
+            tests=decision["tests"],
+            survivors=decision["survivors"],
+            rivals=decision["rivals"],
+            combined_ranking=decision["combined_ranking"],
+            combined_fits=decision["combined_fits"],
+            all_data_ranking=context.to_dict(),
+            all_data_fits={f.name: f.to_dict() for f in context_fits},
+            fit_ranking=plan_entry["body"]["ranking"],
+            fits=plan_entry["body"]["fits"],
+            robustness=variants,
+            space=space,
+            final=last_round,
+            cites={
+                "predictions": [e["hash"] for e in registered],
+                "run_started": run["hash"],
+                "heldout_observations": held_entry["hash"],
+                "fit_observations": list(fit_entries),
+                "plan": plan_entry["hash"],
+            },
+        )
+        if last_round:
+            return outcome
+        # Not settled: the held-out settings join the fit, and the next round looks further.
+        absorb(held_entry)
+    return outcome

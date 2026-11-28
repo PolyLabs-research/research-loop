@@ -1,0 +1,260 @@
+"""A question the loop answers: "how does y depend on x", for an experiment somebody can run.
+
+A question file names the experiment, the settings x the fit may see, and the pool that
+held-out settings are chosen from:
+
+    id = "boil-time"
+    x = "volume (ml)"                # names, for the report
+    y = "time to boil (s)"
+    fit_at = [100, 150, 200, 300, 400, 500, 700]
+    heldout_pool = [1000, 1500, 2000, 3000]
+    repeats = 5                      # runs at each x
+
+    [experiment]
+    kind = "function"                # function | command | table | manual
+    function = "experiment.py:run"   # run(x, seed) -> a number
+
+The four kinds of experiment (`research_loop.experiment`):
+
+    function   a Python function `run(x, seed)` in a file beside the question
+    command    any program: `command = "python sim.py --size {x} --seed {seed}"`, which prints
+               the number (or a JSON object with "y") as its last line
+    table      measurements already made: `table = "data.csv"`, `x_column`, `y_column`, and
+               optionally `y_err_column`. Without `fit_at`, the largest quarter of the x
+               values and every fourth of the rest are held out
+    manual     a person runs it. The loop says what to measure and waits; results go into a
+               CSV, and asking again carries on
+
+Everything else has a default (see `Question`). Paths are taken from the question file's own
+directory.
+"""
+
+from __future__ import annotations
+
+import csv
+import math
+import re
+import tomllib
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+from kepler import GROWTH_LAWS, LAWS
+
+KINDS = ("function", "command", "table", "manual")
+SPACES = ("auto", "linear", "log")
+STATISTICS = ("median", "mean")
+
+
+class QuestionError(ValueError):
+    """A question file that cannot be asked as written."""
+
+
+def xkey(value) -> str:
+    """One name for a setting however it was written: 40, 40.0 and "40" are the same x."""
+    return repr(float(value))
+
+
+def table_rows(path: Path, x_column: str, y_column: str, err_column: str | None) -> list[dict]:
+    """The rows of a table experiment: {"x", "y", "y_err"}, in file order. A row whose y is
+    empty or not a number is kept with y None (a measurement that failed)."""
+    delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
+    rows = []
+    with path.open(newline="") as f:
+        reader = csv.DictReader(f, delimiter=delimiter)
+        missing = [c for c in (x_column, y_column, err_column) if c and c not in reader.fieldnames]
+        if missing:
+            raise QuestionError(f"{path.name} has no column {', '.join(missing)}")
+        for row in reader:
+            try:
+                x = float(row[x_column])
+            except (TypeError, ValueError):
+                continue
+            rows.append(
+                {"x": x, "y": _number(row[y_column]), "y_err": _number(row.get(err_column))}
+            )
+    return rows
+
+
+def _number(text) -> float | None:
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def split_table(xs: list[float]) -> tuple[list[float], list[float]]:
+    """The default division of a table's x values: the largest quarter is held out (the
+    longest extrapolation, so the hardest test), and every fourth of the rest."""
+    xs = sorted(set(xs))
+    top = max(1, len(xs) // 4)
+    low, high = xs[:-top], xs[-top:]
+    inside = [x for i, x in enumerate(low) if i % 4 == 2]
+    return [x for x in low if x not in inside], inside + high
+
+
+@dataclass(frozen=True)
+class Question:
+    id: str
+    fit_at: tuple[float, ...]
+    heldout_pool: tuple[float, ...]
+    experiment: dict
+    title: str = ""
+    x: str = "x"
+    y: str = "y"
+    repeats: int = 5  # runs at each x (a table has as many as it has rows)
+    statistic: str = "median"  # what stands for the runs at one x: not moved by a few outliers
+    heldout_per_round: int = 3
+    laws: tuple[str, ...] = GROWTH_LAWS
+    space: str = "auto"  # fit space: log when every value is positive, else linear
+    max_rounds: int = 2
+    max_runs: float = math.inf  # runs of the experiment the whole question may spend
+    # A candidate whose held-out test has p below this is rejected. 0.01, not 0.05: each round
+    # tests every law again, and a true law wrongly rejected leaves room for a wrong one.
+    alpha: float = 0.01
+    decisive_bic: float = 6.0  # a law is named only when no rival as simple is this close
+    equivalence: float = 0.5  # a richer rival within +-50% of it everywhere does not block it
+    contender_window: float = 10.0  # laws this close to the best BIC steer the planner
+    min_points: int = 4  # settings needed before anything is fitted
+    error_floor: float = 0.01  # no one value is trusted to better than this share of itself
+    reproducible: bool = True  # the same x and seed give the same y: verify may run it again
+    note: str = ""
+    extra: dict = field(default_factory=dict)  # unknown keys, kept for the record
+
+    def __post_init__(self) -> None:
+        problems = self.problems()
+        if problems:
+            raise QuestionError("; ".join(problems))
+
+    def problems(self) -> list[str]:
+        out: list[str] = []
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", self.id or ""):
+            out.append(f"id {self.id!r} must be letters, digits, '.', '_' or '-'")
+        kind = self.experiment.get("kind")
+        if kind not in KINDS:
+            out.append(f"[experiment] kind must be one of {KINDS} (got {kind!r})")
+        needs = {"function": "function", "command": "command", "table": "table"}.get(kind)
+        if needs and not self.experiment.get(needs):
+            out.append(f"a {kind} experiment needs `{needs}`")
+        if kind == "function" and ":" not in str(self.experiment.get("function", ":")):
+            out.append("function is written 'file.py:name'")
+        for name in ("repeats", "heldout_per_round", "max_rounds", "min_points"):
+            if getattr(self, name) < 1:
+                out.append(f"{name} must be at least 1")
+        if self.space not in SPACES:
+            out.append(f"space must be one of {SPACES} (got {self.space!r})")
+        if self.statistic not in STATISTICS:
+            out.append(f"statistic must be one of {STATISTICS} (got {self.statistic!r})")
+        unknown = [law for law in self.laws if law not in LAWS]
+        if unknown:
+            out.append(f"unknown laws {unknown}; known: {', '.join(LAWS)}")
+        several = [law for law in self.laws if law in LAWS and LAWS[law].variables != ("x",)]
+        if several:
+            out.append(f"laws {several} take several variables; a question asks about one")
+        if not self.laws:
+            out.append("laws is empty")
+        if not 0 < self.alpha < 1:
+            out.append("alpha must be between 0 and 1")
+        if not self.equivalence > 0:
+            out.append("equivalence must be positive")
+        if not self.error_floor >= 0:
+            out.append("error_floor cannot be negative")
+        keys = [xkey(v) for v in self.fit_at]
+        if len(set(keys)) != len(keys):
+            out.append("fit_at repeats a value")
+        if set(keys) & {xkey(v) for v in self.heldout_pool}:
+            out.append("a value cannot be both fitted and held out")
+        if len(self.fit_at) < self.min_points:
+            out.append(f"fit_at needs at least min_points = {self.min_points} values")
+        if not self.heldout_pool:
+            out.append("heldout_pool is empty")
+        if not self.max_runs > 0:
+            out.append("max_runs must be positive")
+        return out
+
+    @property
+    def kind(self) -> str:
+        return self.experiment["kind"]
+
+    def heading(self) -> str:
+        return self.title or f"How does {self.y} depend on {self.x}?"
+
+    def cost(self, values) -> float:
+        """Runs of the experiment that measuring these settings takes. A table costs nothing:
+        its measurements are already made."""
+        return 0.0 if self.kind == "table" else float(self.repeats * len(list(values)))
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["fit_at"] = list(self.fit_at)
+        data["heldout_pool"] = list(self.heldout_pool)
+        data["laws"] = list(self.laws)
+        data["max_runs"] = None if math.isinf(self.max_runs) else self.max_runs
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict, base: Path | None = None) -> Question:
+        """`base`: the directory the experiment's paths are taken from. They are stored
+        resolved, so a question means the same thing wherever it is asked from."""
+        known = {f.name for f in fields(cls)} - {"extra"}
+        experiment = dict(data.get("experiment") or {})
+        if "id" not in data or not experiment:
+            raise QuestionError("a question needs an id and an [experiment] table")
+        values = {k: v for k, v in data.items() if k in known}
+        values["extra"] = {
+            **(data.get("extra") or {}),
+            **{k: v for k, v in data.items() if k not in known and k != "extra"},
+        }
+        if base is not None:
+            for key in ("table", "results", "cwd"):
+                if experiment.get(key):
+                    experiment[key] = str((base / experiment[key]).resolve())
+            if experiment.get("function") and ":" in experiment["function"]:
+                file, _, name = experiment["function"].rpartition(":")
+                experiment["function"] = f"{(base / file).resolve()}:{name}"
+            if experiment.get("kind") == "command":
+                experiment.setdefault("cwd", str(base.resolve()))
+        values["experiment"] = experiment
+        if experiment.get("kind") == "table" and experiment.get("table"):
+            experiment.setdefault("x_column", "x")
+            experiment.setdefault("y_column", "y")
+            path = Path(experiment["table"])
+            if not path.is_file():
+                raise QuestionError(f"no table at {path}")
+            rows = table_rows(
+                path, experiment["x_column"], experiment["y_column"], experiment.get("y_err_column")
+            )
+            have = {xkey(r["x"]) for r in rows}
+            if "fit_at" not in data:
+                fit, held = split_table([r["x"] for r in rows])
+                values["fit_at"] = fit
+                values.setdefault("heldout_pool", held)
+            wanted = [*values.get("fit_at", []), *values.get("heldout_pool", [])]
+            absent = [v for v in wanted if xkey(v) not in have]
+            if absent:
+                raise QuestionError(f"{path.name} has no rows at x = {absent}")
+        missing = [k for k in ("fit_at", "heldout_pool") if k not in values]
+        if missing:
+            raise QuestionError(f"missing {', '.join(missing)}")
+        try:
+            values["fit_at"] = tuple(sorted(float(v) for v in values["fit_at"]))
+            values["heldout_pool"] = tuple(sorted(float(v) for v in values["heldout_pool"]))
+        except (TypeError, ValueError):
+            raise QuestionError("fit_at and heldout_pool are lists of numbers") from None
+        if "laws" in values:
+            values["laws"] = tuple(values["laws"])
+        if values.get("max_runs") is None:
+            values.pop("max_runs", None)
+        for name in ("alpha", "decisive_bic", "equivalence", "contender_window", "error_floor"):
+            if name in values:
+                values[name] = float(values[name])
+        return cls(**values)
+
+    @classmethod
+    def from_toml(cls, path: str | Path) -> Question:
+        path = Path(path)
+        try:
+            data = tomllib.loads(path.read_text())
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            raise QuestionError(f"{path}: {exc}") from None
+        return cls.from_dict(data, base=path.resolve().parent)

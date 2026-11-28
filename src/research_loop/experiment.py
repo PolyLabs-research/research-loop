@@ -1,0 +1,434 @@
+"""Running an experiment and turning its records into observations.
+
+The loop asks an experimenter to `measure` some settings x and gets back one `Observation` per
+setting: what stands for the runs there (their median, or mean), how far the runs scatter, and
+whether every run gave a number. A setting where a run failed is reported as incomplete and
+never counts for or against a law: a run that fails is often a run that would have been
+extreme, and leaving it out quietly would tilt the rest.
+
+Every run is one line of the question's records file, `{"x", "seed", "y", ...}`, appended as it
+finishes, so an interrupted measurement carries on where it stopped and the ledger can point at
+each record by its offset and hash.
+
+What the loop needs from an experimenter is small (`offset`, `measure`), so anything that can
+produce numbers can be one. Four come with the package, chosen by a question's
+`[experiment] kind`:
+
+    FunctionExperimenter   run(x, seed) in a Python file
+    CommandExperimenter    any program that prints its result
+    TableExperimenter      measurements already made, in a CSV
+    ManualExperimenter     a person: the loop says what to measure and waits (`Pending`)
+
+An experiment's result is a number, None (the run failed), a pair (y, its standard error), or a
+dict with "y" and anything else worth keeping in the record.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import importlib.util
+import json
+import math
+import shlex
+import subprocess
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+
+from research_loop.ledger import canonical, clean, record_lines
+from research_loop.question import Question, QuestionError, table_rows, xkey
+
+BOOTSTRAP = 400
+
+
+@dataclass(frozen=True)
+class Observation:
+    """What was measured at one setting."""
+
+    label: float  # the setting, as the question names it
+    x: float
+    y: float | None  # the median (or mean) of the runs that gave a number
+    low: float | None  # a bootstrap 95% interval of it, from two runs up
+    high: float | None
+    n: int  # runs that gave a number
+    failed: int  # runs that did not
+    complete: bool  # every run gave a number
+    note: str = ""
+    spread_log: float | None = None  # scatter of log y over the runs, when every y is positive
+    spread: float | None = None  # scatter of y over the runs
+    se: float | None = None  # the standard error the experiment itself reported (one run)
+
+    def to_json(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_json(cls, data: dict) -> Observation:
+        return cls(**{k: data[k] for k in cls.__dataclass_fields__ if k in data})
+
+
+def robust_sd(values) -> float:
+    """1.4826 x the median absolute deviation: the standard deviation for normal data, and
+    not moved by a few runs that came out far from the rest."""
+    v = np.asarray(values, dtype=float)
+    return float(1.4826 * np.median(np.abs(v - np.median(v)))) if v.size >= 2 else 0.0
+
+
+def _scatter(values: np.ndarray, statistic: str) -> float:
+    return robust_sd(values) if statistic == "median" else float(np.std(values, ddof=1))
+
+
+def observe(label: float, records: list[dict], statistic: str = "median") -> Observation:
+    """One setting's records as an observation."""
+    values = np.array([r["y"] for r in records if r.get("y") is not None], dtype=float)
+    failed = len(records) - values.size
+    note = f"{failed} of {len(records)} runs gave no number" if failed else ""
+    if values.size == 0:
+        return Observation(label, float(label), None, None, None, 0, failed, False, note)
+    centre = np.median if statistic == "median" else np.mean
+    low = high = spread = spread_log = se = None
+    if values.size >= 2:
+        seed = int(hashlib.sha256(xkey(label).encode()).hexdigest()[:8], 16)
+        draws = np.random.default_rng(seed).choice(values, size=(BOOTSTRAP, values.size))
+        low, high = (float(v) for v in np.percentile(centre(draws, axis=1), [2.5, 97.5]))
+        spread = _scatter(values, statistic)
+        if np.all(values > 0):
+            spread_log = _scatter(np.log(values), statistic)
+    else:
+        se = next((r.get("y_err") for r in records if r.get("y") is not None), None)
+    return Observation(
+        label=label,
+        x=float(label),
+        y=float(centre(values)),
+        low=low,
+        high=high,
+        n=int(values.size),
+        failed=failed,
+        complete=failed == 0,
+        note=note,
+        spread_log=spread_log,
+        spread=spread,
+        se=se,
+    )
+
+
+@dataclass
+class Measurement:
+    observations: list[Observation]
+    records: list[dict] = field(default_factory=list)  # {"offset", "sha256", "x", "seed"}
+    runs: int = 0  # runs of the experiment this measurement took
+    notes: list[str] = field(default_factory=list)
+
+
+class Pending(Exception):
+    """The measurements are not in yet: somebody has to make them. `request` says which."""
+
+    def __init__(self, request: str) -> None:
+        super().__init__(request)
+        self.request = request
+
+
+class Experimenter(Protocol):
+    def offset(self) -> int: ...
+
+    def measure(self, labels: list[float], since: int) -> Measurement: ...
+
+
+def result(value) -> dict:
+    """An experiment's return value as the fields of a record (see the module docstring)."""
+    if isinstance(value, dict):
+        if "y" not in value:
+            raise QuestionError("an experiment that returns a dict must give it a 'y'")
+        out = clean(value)
+    elif isinstance(value, tuple | list) and len(value) == 2:
+        out = {"y": clean(value[0]), "y_err": clean(value[1])}
+    else:
+        out = {"y": clean(value)}
+    y = out["y"]
+    if isinstance(y, bool) or not (y is None or isinstance(y, int | float)):
+        raise QuestionError(f"an experiment's y is a number or None, not {y!r}")
+    out["y"] = None if y is None or not math.isfinite(y) else float(y)
+    return out
+
+
+class RecordsExperimenter:
+    """An experimenter whose runs are records in a file. A subclass says how one run is made
+    (`run_one`), or overrides `tasks` and `produce` when runs do not come one at a time."""
+
+    costs_runs = True  # a record made here is a run of the experiment
+
+    def __init__(
+        self,
+        question: Question,
+        records_path: str | Path,
+        workers: int = 1,
+        progress: Callable[[str], None] | None = None,
+    ) -> None:
+        self.question = question
+        self.records_path = Path(records_path)
+        self.workers = max(1, workers)
+        self.progress = progress or (lambda message: None)
+
+    def offset(self) -> int:
+        """Where the records file ends now: records written later lie past this byte."""
+        return self.records_path.stat().st_size if self.records_path.is_file() else 0
+
+    def _since(self, since: int) -> list[tuple[int, str, dict]]:
+        return [
+            (offset, digest, json.loads(line))
+            for offset, digest, line in record_lines(self.records_path)
+            if offset >= since
+        ]
+
+    def tasks(self, labels: list[float], done: set[tuple[str, int]]) -> list[tuple[float, int]]:
+        """The runs still to make: (x, seed), seeds 1 to `repeats` at each setting."""
+        return [
+            (x, seed)
+            for x in labels
+            for seed in range(1, self.question.repeats + 1)
+            if (xkey(x), seed) not in done
+        ]
+
+    def run_one(self, x: float, seed: int) -> dict:
+        raise NotImplementedError
+
+    def produce(self, tasks: list[tuple[float, int]]) -> Iterator[dict]:
+        for x, seed in tasks:
+            yield {"x": x, "seed": seed, **self.run_one(x, seed)}
+
+    def measure(self, labels: list[float], since: int) -> Measurement:
+        labels = [float(v) for v in labels]
+        wanted = {xkey(v) for v in labels}
+        done = {(xkey(r["x"]), r["seed"]) for _, _, r in self._since(since)}
+        todo = self.tasks(labels, done)
+        made = 0
+        if todo:
+            self.progress(f"{len(todo)} runs at x = {sorted({x for x, _ in todo})}")
+            self.records_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.records_path.open("a") as out:
+                for record in self.produce(todo):
+                    out.write(canonical(record) + "\n")
+                    out.flush()
+                    made += self.costs_runs
+        by_x: dict[str, list[dict]] = {}
+        refs = []
+        for offset, digest, record in self._since(since):
+            key = xkey(record["x"])
+            if key in wanted:
+                by_x.setdefault(key, []).append(record)
+                refs.append(
+                    {"offset": offset, "sha256": digest, "x": record["x"], "seed": record["seed"]}
+                )
+        observations = [
+            observe(x, by_x.get(xkey(x), []), self.question.statistic) for x in sorted(labels)
+        ]
+        notes = [f"x = {o.label:g}: {o.note}" for o in observations if o.note]
+        return Measurement(observations, refs, made, notes)
+
+    def rerun(self, record: dict) -> dict | None:
+        """One stored record made again, or None when this kind of experiment cannot."""
+        return None
+
+
+def load_function(spec: str) -> Callable:
+    """The function a question names as 'path/to/file.py:name'."""
+    file, _, name = spec.rpartition(":")
+    path = Path(file)
+    if not path.is_file():
+        raise QuestionError(f"no experiment at {path}")
+    key = "research_loop_experiment_" + hashlib.sha256(str(path).encode()).hexdigest()[:16]
+    module_spec = importlib.util.spec_from_file_location(key, path)
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
+    function = getattr(module, name, None)
+    if not callable(function):
+        raise QuestionError(f"{path.name} defines no function {name}")
+    return function
+
+
+def _call(spec: str, x: float, seed: int) -> dict:
+    """One run, in whichever process: the function is loaded there by its file."""
+    return result(load_function(spec)(_plain(x), seed))
+
+
+def _plain(x: float) -> int | float:
+    """40.0 as 40: a setting is handed to the experiment the way a person would write it."""
+    return int(x) if float(x).is_integer() else float(x)
+
+
+class FunctionExperimenter(RecordsExperimenter):
+    """`run(x, seed)` in a Python file. With several workers the runs are made in separate
+    processes; their records are written in the same order either way."""
+
+    def run_one(self, x: float, seed: int) -> dict:
+        return _call(self.question.experiment["function"], x, seed)
+
+    def produce(self, tasks):
+        if self.workers == 1 or len(tasks) < 2:
+            yield from super().produce(tasks)
+            return
+        spec = self.question.experiment["function"]
+        with ProcessPoolExecutor(self.workers) as pool:
+            xs, seeds = zip(*tasks, strict=True)
+            made = pool.map(_call, [spec] * len(tasks), xs, seeds)
+            for (x, seed), fields in zip(tasks, made, strict=True):
+                yield {"x": x, "seed": seed, **fields}
+
+    def rerun(self, record: dict) -> dict:
+        return {
+            "x": record["x"],
+            "seed": record["seed"],
+            **self.run_one(record["x"], record["seed"]),
+        }
+
+
+class CommandExperimenter(RecordsExperimenter):
+    """Any program. `command` is a line with {x} and {seed} in it; the program prints its
+    result as the last line of its output: a number, or a JSON object with "y". A program that
+    exits with an error, or runs past `timeout` seconds, is a run that failed."""
+
+    def run_one(self, x: float, seed: int) -> dict:
+        spec = self.question.experiment
+        argv = shlex.split(spec["command"].format(x=_plain(x), seed=seed))
+        try:
+            done = subprocess.run(
+                argv,
+                cwd=spec.get("cwd"),
+                capture_output=True,
+                text=True,
+                timeout=spec.get("timeout"),
+            )
+        except subprocess.TimeoutExpired:
+            return {"y": None, "note": f"ran past {spec.get('timeout')} s"}
+        except OSError as exc:
+            raise QuestionError(f"the command could not be run: {exc}") from None
+        lines = [line for line in done.stdout.splitlines() if line.strip()]
+        if done.returncode != 0 or not lines:
+            tail = (done.stderr.strip().splitlines() or ["no output"])[-1]
+            return {"y": None, "note": f"exit {done.returncode}: {tail}"[:200]}
+        try:
+            return result(json.loads(lines[-1]))
+        except (json.JSONDecodeError, QuestionError):
+            return {"y": None, "note": f"its last line was not a number: {lines[-1]}"[:200]}
+
+    def produce(self, tasks):
+        with ThreadPoolExecutor(self.workers) as pool:
+            made = pool.map(lambda task: self.run_one(*task), tasks)
+            for (x, seed), fields in zip(tasks, made, strict=True):
+                yield {"x": x, "seed": seed, **fields}
+
+    def rerun(self, record: dict) -> dict:
+        return {
+            "x": record["x"],
+            "seed": record["seed"],
+            **self.run_one(record["x"], record["seed"]),
+        }
+
+
+class RowsExperimenter(RecordsExperimenter):
+    """Measurements that come as rows of a file: every row at a setting is one run."""
+
+    def rows(self) -> list[dict]:
+        raise NotImplementedError
+
+    def tasks(self, labels, done):
+        have = {key for key, _ in done}
+        return [(x, 0) for x in labels if xkey(x) not in have]
+
+    def produce(self, tasks):
+        wanted = [xkey(x) for x, _ in tasks]
+        seeds = dict.fromkeys(wanted, 0)
+        for row in self.rows():
+            key = xkey(row["x"])
+            if key in seeds:
+                seeds[key] += 1
+                extra = {"y_err": row["y_err"]} if row.get("y_err") is not None else {}
+                yield {"x": row["x"], "seed": seeds[key], "y": row["y"], **extra}
+
+
+class TableExperimenter(RowsExperimenter):
+    """Measurements already made. "Measuring" a setting reads its rows, and the loop reads a
+    held-out setting's rows only after its predictions are in the ledger. The table itself was
+    on the disk throughout: the ledger shows the order the loop kept, and cannot show that
+    nobody had looked."""
+
+    costs_runs = False  # its measurements were made before the question was asked
+
+    def rows(self) -> list[dict]:
+        spec = self.question.experiment
+        return table_rows(
+            Path(spec["table"]), spec["x_column"], spec["y_column"], spec.get("y_err_column")
+        )
+
+
+class ManualExperimenter(RowsExperimenter):
+    """A person runs the experiment. Results go into a CSV with columns x and y, one row per
+    run; until every setting asked for has `repeats` rows, `measure` raises `Pending` with what
+    is still needed."""
+
+    def __init__(self, question, records_path, workers=1, progress=None, results=None) -> None:
+        super().__init__(question, records_path, workers, progress)
+        self.results = Path(question.experiment.get("results") or results)
+
+    def rows(self) -> list[dict]:
+        if not self.results.is_file():
+            return []
+        return table_rows(self.results, "x", "y", None)
+
+    def tasks(self, labels, done):
+        todo = super().tasks(labels, done)
+        counts: dict[str, int] = {}
+        for row in self.rows():
+            counts[xkey(row["x"])] = counts.get(xkey(row["x"]), 0) + 1
+        short = [
+            (x, self.question.repeats - counts.get(xkey(x), 0))
+            for x, _ in todo
+            if counts.get(xkey(x), 0) < self.question.repeats
+        ]
+        if short:
+            if not self.results.is_file():
+                self.results.parent.mkdir(parents=True, exist_ok=True)
+                with self.results.open("w", newline="") as f:
+                    csv.writer(f).writerow(["x", "y"])
+            q = self.question
+            needed = "\n".join(f"    {q.x} = {x:g}: {n} more" for x, n in short)
+            raise Pending(
+                f"Measure {q.y} at these settings, one row per run (leave y empty for a run "
+                f"that failed):\n{needed}\nAdd the rows to {self.results} (columns x, y), "
+                "then ask again."
+            )
+        return todo
+
+
+EXPERIMENTERS = {
+    "function": FunctionExperimenter,
+    "command": CommandExperimenter,
+    "table": TableExperimenter,
+    "manual": ManualExperimenter,
+}
+
+
+def experimenter_for(
+    question: Question,
+    records_path: Path,
+    workers: int = 1,
+    progress: Callable[[str], None] | None = None,
+    results: Path | None = None,
+) -> RecordsExperimenter:
+    """The experimenter a question's `[experiment]` names. `results`: where a manual
+    experiment's CSV goes when the question does not say."""
+    if question.kind == "manual":
+        return ManualExperimenter(question, records_path, workers, progress, results)
+    return EXPERIMENTERS[question.kind](question, records_path, workers, progress)
+
+
+def sample(lines: Iterable, count: int, seed: str) -> list:
+    """A fixed sample of a question's records, for making again."""
+    import random
+
+    lines = list(lines)
+    return random.Random(seed).sample(lines, min(count, len(lines)))
