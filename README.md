@@ -84,8 +84,8 @@ the rate, fitted by binomial or Poisson likelihood, with the extra variation bet
 that each have a rate of their own, batches of mixed quality) estimated from the runs. Each
 held-out test finds its p by simulating the held-out tallies under the law, which stays honest
 where few events are expected, as near a probability of 0 or 1. Taken as plain values instead,
-counts made a true law fail its held-out test at the 1% level 12% to 19% of the time in Kepler's
-benchmark, and proportions never let it fail at all; as tallies, about 1%. A table gives them with
+counts made a true law fail its held-out test at the 1% level 12% to 18% of the time in Kepler's
+benchmark (a registered run), and proportions never let it fail at all; as tallies, 0.3% to 1.35%. A table gives them with
 `trials_column` or `exposure_column`.
 
 ### Runs that go wild

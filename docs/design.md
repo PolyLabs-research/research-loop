@@ -131,7 +131,7 @@ the log-likelihood divided by it); each prediction records its centre and covari
 logit or log scale, the dispersion and the fit settings' design; and the held-out test is
 `kepler.tally_heldout_statistic`, whose p comes from simulating the held-out tallies under the
 law. Kepler's `benchmark/tallies.py` measured it (HISTORY.md there): treated as values, counts
-made a true law fail at the 1% level 12% to 19% of the time; as tallies, 0.5% to 1.4% wherever
-the dispersion is one number for every setting. Where the variance grows faster than the mean the
-tests run hot (7.6% to 9.5% in the third look), and that is left for a variance that follows the
+made a true law fail at the 1% level 12% to 18% of the time; as tallies, 0.3% to 1.35% wherever
+the dispersion is one number for every setting (the registered run). Where the variance grows
+faster than the mean the tests run hot (7.3% to 11.5% in the registered run), and that is left for a variance that follows the
 mean, the same question as scatter that changes with x for values.
