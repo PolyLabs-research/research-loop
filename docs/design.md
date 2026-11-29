@@ -119,6 +119,12 @@ lattice-lab itself is untouched.
 4. **The name and where it lives.** `research-loop`, local only, at
    `~/Documents/dev/research-loop`, on `main`, not pushed. A GitHub repository is yours to
    make or to ask for.
+5. **Whether `scatter = "varying"` should be the default** (2026-11-29). It cost nothing in
+   Kepler's benchmark where the runs scatter alike and is the difference between a true law
+   found and a true law rejected where they do not, and nobody knows which their experiment is
+   before running it. Against: it does not go with `robust`, it changes what every existing
+   question does, and the self-check has only been run with pooled errors. I recommend making
+   it the default after one self-check run with it, marks unchanged.
 
 
 ## Counts and successes (2026-11-29)
@@ -133,8 +139,18 @@ logit or log scale, the dispersion and the fit settings' design; and the held-ou
 law. Kepler's `benchmark/tallies.py` measured it (HISTORY.md there): treated as values, counts
 made a true law fail at the 1% level 12% to 18% of the time; as tallies, 0.3% to 1.35% wherever
 the dispersion is one number for every setting (the registered run). Where the variance grows
-faster than the mean the tests run hot (7.3% to 11.5% in the registered run), and that is left for a variance that follows the
-mean, the same question as scatter that changes with x for values.
+faster than the mean the tests ran hot (7.3% to 11.5% in the registered run).
+
+Since 2026-11-29 the dispersion of counts may grow with the count (Kepler's `fit_tally`, D(m) =
+phi + psi m for a run's expected count m), which is what runs that each have a rate of their own
+give. Nothing in a question changes. Each prediction records the `parts` that rebuild its
+covariance under any dispersion, which the held-out test needs, and a fitted dispersion of 0 at
+the origin is no longer read as missing. Kepler's second registered run for counts passed every
+mark: counts whose variance grows with the square of the mean fail a true law 1.1% to 1.9% of
+the time at the 1% level (7.0% to 11.0% with one dispersion), and all eighteen situations of
+counts and successes 0.2% to 1.9%. Poisson counts pay a little for the second number (0.8% to
+1.7%, against 0.3% to 0.9%). A ledger written before the change is judged as it was: its
+predictions carry no `parts`, and the test then uses the one dispersion they recorded.
 
 
 ## Runs that do not scatter alike (2026-11-29)
