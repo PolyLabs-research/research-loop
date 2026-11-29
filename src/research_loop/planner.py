@@ -55,6 +55,21 @@ def _one_setting(question: Question, law_fit, rows, space: str) -> float | None:
     return noise if law_fit.noise_unit == "setting" else noise / runs
 
 
+def _tally_variance(question: Question, law_fit, rows, x: float) -> float:
+    """The expected variance, on the logit (log) scale, of a new setting's tally: phi over its
+    expected binomial (Poisson) information, with the trials (exposure) a setting has had."""
+    each = float(np.median([o.size / o.n for o in rows if o.size and o.n])) if rows else 1.0
+    size = each * (question.repeats if question.kind != "table" else 1)
+    centre, _ = predict_covariance(law_fit, [x])
+    phi = law_fit.noise_variance or 1.0
+    if law_fit.likelihood == "binomial":
+        mu = 1.0 / (1.0 + math.exp(-float(centre[0])))
+        information = size * mu * (1.0 - mu)
+    else:
+        information = size * math.exp(float(centre[0]))
+    return phi / information if information > 0 and math.isfinite(information) else 0.0
+
+
 def design_check(question: Question, entries, fit_obs, chosen, space: str) -> dict | None:
     """Whether the fitted settings plus `chosen` can separate the two leading contenders
     (module docstring). None when there are fewer than two named contenders, nothing to add, or
@@ -63,6 +78,8 @@ def design_check(question: Question, entries, fit_obs, chosen, space: str) -> di
     rows = usable(fit_obs, space)
     if len(named) < 2 or not chosen or not rows:
         return None
+    if getattr(named[0].fit, "likelihood", "gaussian") != "gaussian":
+        return None  # counts and successes: not yet designed for
     a, b = named[0], named[1]
     new = _one_setting(question, a.fit, rows, space)
     if new is None:
@@ -118,8 +135,13 @@ def plan_heldout(
     """The held-out settings for the next round, with every setting's score and cost."""
     entries = contenders(question, ranking)
     rows = usable(fit_obs, space)
-    var_obs = (_one_setting(question, entries[0].fit, rows, space) if entries else None) or 0.0
-    source = {"one_setting_variance": var_obs}
+    tallied = bool(entries) and getattr(entries[0].fit, "likelihood", "gaussian") != "gaussian"
+    var_obs = 0.0
+    if entries and not tallied:
+        var_obs = _one_setting(question, entries[0].fit, rows, space) or 0.0
+    source = {
+        "one_setting_variance": var_obs if not tallied else "from each setting's predicted tally"
+    }
 
     candidates = []
     for label in pool:
@@ -132,6 +154,8 @@ def plan_heldout(
         if not predicted:
             continue
         values = [math.exp(c) if space == "log" else c for c, _ in predicted.values()]
+        if tallied:
+            var_obs = _tally_variance(question, entries[0].fit, rows, x)
         if len(predicted) >= 2:
             score = 0.0
             for (ci, vi), (cj, vj) in itertools.combinations(predicted.values(), 2):

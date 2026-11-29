@@ -63,7 +63,9 @@ def _experiment(spec: dict) -> str:
         "manual": "measured by hand",
     }[kind]
     runs = "every row at each setting" if kind == "table" else f"{spec['repeats']} runs per setting"
-    return f"{what}; {runs}"
+    data = spec.get("data", "values")
+    kind_of = "" if data == "values" else f"; each run a tally of {data}"
+    return f"{what}; {runs}{kind_of}"
 
 
 def entries_for(ledger: Ledger, question_hash: str) -> list[dict]:
@@ -169,6 +171,22 @@ def _answer(body: dict, law: str) -> list[str]:
 
 
 def _data_table(body: dict, spec: dict) -> list[str]:
+    if spec.get("data", "values") != "values":
+        what, size = (
+            ("successes", "trials") if spec["data"] == "successes" else ("counts", "exposure")
+        )
+        lines = [
+            f"| {spec['x']} | Runs | {what.capitalize()} | {size.capitalize()} | Proportion "
+            "| Failed | Note |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for row in body["rows"]:
+            lines.append(
+                f"| {_fmt(row['x'])} | {row['n']} | {_fmt(row.get('total'))} | "
+                f"{_fmt(row.get('size'))} | {_fmt(row['y'])} | {row['failed']} | "
+                f"{row['note'] or ''} |"
+            )
+        return [*lines, ""]
     lines = [
         f"| {spec['x']} | Runs | {spec['y']} (mean) | Scatter of the runs (sd) | Failed | Note |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -290,6 +308,12 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             lines.append(
                 "\nThe measurements carry no errors of their own (one run per setting), so each "
                 "law was tested against the scatter of the fitted points about it."
+            )
+        if "tallies" in source:
+            lines.append(
+                "\nEach run is a tally: the laws were fitted by binomial or Poisson likelihood, "
+                "with the extra variation between runs estimated from the runs, and each test's p "
+                "found by simulating the held-out tallies under the law."
             )
         if "given" in source:
             lines.append("\nThe errors are the ones each measurement reported, taken as exact.")

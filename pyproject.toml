@@ -21,13 +21,13 @@ dev = [
     "ruff>=0.6",
 ]
 
-# Kepler fits, ranks and predicts the laws, and since 2026-11-28 makes the error bars from the
-# runs (kepler.runs, robust summaries, errors in x), which is on Kepler's branch error-bars-and-benchmark. Pinned to a commit
-# until Kepler makes releases; every question's ledger entry records the commit installed and
-# whether it had uncommitted changes. To work against a local checkout instead:
-# uv pip install -e ../kepler-experimentation
+# Kepler fits, ranks and predicts the laws, makes the error bars from the runs (kepler.runs) and,
+# for counts and successes, fits them by binomial or Poisson likelihood (kepler.tallies), which is
+# on Kepler's local branch counts-and-probabilities, not yet pushed: the source is its worktree
+# until it is, then a git commit goes back here. Every question's ledger entry records the commit
+# installed and whether it had uncommitted changes.
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "eea8edb6ee2fd63bebb8db69840f9c00369068b5" }
+kepler = { path = "../kepler-experimentation", editable = true }
 
 [build-system]
 requires = ["hatchling"]

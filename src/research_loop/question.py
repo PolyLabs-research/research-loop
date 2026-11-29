@@ -26,6 +26,14 @@ The four kinds of experiment (`research_loop.experiment`):
     manual     a person runs it. The loop says what to measure and waits; results go into a
                CSV, and asking again carries on
 
+`data` says what a run gives. "values" (the default): a number. "successes": successes out of
+trials, the experiment returning True or False (one trial) or {"y": successes, "trials": n};
+the laws are then for the probability of a success (Kepler's probability laws by default).
+"counts": events over an exposure, the experiment returning a count or {"y": count,
+"exposure": e} (1 by default); the laws are for the rate. Counts and successes are fitted by
+binomial or Poisson likelihood, with the extra variation between runs estimated from the runs
+(kepler.tallies). A table gives them with `trials_column` or `exposure_column`.
+
 `robust = true` makes each setting's value a Huber location with one scale shared by every
 setting (kepler.runs), so that a run that goes wild does not drag its setting's value or
 inflate the errors. It needs repeated runs.
@@ -43,10 +51,11 @@ import tomllib
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from kepler import GROWTH_LAWS, LAWS
+from kepler import GROWTH_LAWS, LAWS, PROBABILITY_LAWS
 
 KINDS = ("function", "command", "table", "manual")
 SPACES = ("auto", "linear", "log")
+DATA = ("values", "successes", "counts")
 
 
 class QuestionError(ValueError):
@@ -64,6 +73,8 @@ def table_rows(
     y_column: str,
     err_column: str | None,
     x_err_column: str | None = None,
+    trials_column: str | None = None,
+    exposure_column: str | None = None,
 ) -> list[dict]:
     """The rows of a table experiment: {"x", "y", "y_err", "x_err"}, in file order. A row whose y is
     empty or not a number is kept with y None (a measurement that failed)."""
@@ -71,7 +82,7 @@ def table_rows(
     rows = []
     with path.open(newline="") as f:
         reader = csv.DictReader(f, delimiter=delimiter)
-        wanted = (x_column, y_column, err_column, x_err_column)
+        wanted = (x_column, y_column, err_column, x_err_column, trials_column, exposure_column)
         missing = [c for c in wanted if c and c not in reader.fieldnames]
         if missing:
             raise QuestionError(f"{path.name} has no column {', '.join(missing)}")
@@ -86,6 +97,8 @@ def table_rows(
                     "y": _number(row[y_column]),
                     "y_err": _number(row.get(err_column)),
                     "x_err": _number(row.get(x_err_column)),
+                    "trials": _number(row.get(trials_column)),
+                    "exposure": _number(row.get(exposure_column)),
                 }
             )
     return rows
@@ -120,7 +133,7 @@ class Question:
     y: str = "y"
     repeats: int = 5  # runs at each x (a table has as many as it has rows)
     heldout_per_round: int = 3
-    laws: tuple[str, ...] = GROWTH_LAWS
+    laws: tuple[str, ...] | None = None  # None: the library for the data (below)
     space: str = "auto"  # fit space: log when every value is positive, else linear
     max_rounds: int = 2
     max_runs: float = math.inf  # runs of the experiment the whole question may spend
@@ -138,10 +151,16 @@ class Question:
     min_points: int = 4  # settings needed before anything is fitted
     reproducible: bool = True  # the same x and seed give the same y: verify may run it again
     robust: bool = False  # Huber locations with a shared scale: for runs that can go wild
+    # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
+    # is one trial) or "counts" (events over an exposure per run): see the module docstring
+    data: str = "values"
     note: str = ""
     extra: dict = field(default_factory=dict)  # unknown keys, kept for the record
 
     def __post_init__(self) -> None:
+        if self.laws is None:
+            library = PROBABILITY_LAWS if self.data == "successes" else GROWTH_LAWS
+            object.__setattr__(self, "laws", tuple(library))
         problems = self.problems()
         if problems:
             raise QuestionError("; ".join(problems))
@@ -163,6 +182,12 @@ class Question:
                 out.append(f"{name} must be at least 1")
         if self.space not in SPACES:
             out.append(f"space must be one of {SPACES} (got {self.space!r})")
+        if self.data not in DATA:
+            out.append(f"data must be one of {DATA} (got {self.data!r})")
+        if self.data != "values" and self.robust:
+            out.append(
+                "robust summaries are for values; counts and successes have their own errors"
+            )
         unknown = [law for law in self.laws if law not in LAWS]
         if unknown:
             out.append(f"unknown laws {unknown}; known: {', '.join(LAWS)}")
@@ -243,6 +268,8 @@ class Question:
                 experiment["y_column"],
                 experiment.get("y_err_column"),
                 experiment.get("x_err_column"),
+                experiment.get("trials_column"),
+                experiment.get("exposure_column"),
             )
             have = {xkey(r["x"]) for r in rows}
             if "fit_at" not in data:

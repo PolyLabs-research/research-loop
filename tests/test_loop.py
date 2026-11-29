@@ -23,6 +23,19 @@ def run(x, seed):
 def flaky(x, seed):
     return None if (x == 40 and seed == 1) else run(x, seed)
 
+def survive(x, seed):
+    """Yes or no, with probability 1 / (1 + e^(-0.5 (x - 10)))."""
+    return random.Random(f"survive:{x}:{seed}").random() < 1 / (1 + math.exp(-0.5 * (x - 10)))
+
+def events(x, seed):
+    """A Poisson count with rate 3 x^0.7."""
+    rng = random.Random(f"events:{x}:{seed}")
+    rate, k, total = 3.0 * x ** 0.7, 0, rng.expovariate(1.0)
+    while total < rate:
+        k += 1
+        total += rng.expovariate(1.0)
+    return k
+
 def wild(x, seed):
     """The exponential, but about one run in ten comes out three times too large."""
     rng = random.Random(f"wild:{x}:{seed}")
@@ -251,3 +264,41 @@ def test_a_table_with_errors_in_x_carries_them_into_the_fit_and_the_test(tmp_pat
     linear = next(p for p in ledger.of("prediction") if p["body"]["law"] == "linear")
     assert linear["body"]["slopes"] == pytest.approx([linear["body"]["params"]["a"]] * 3, rel=1e-4)
     assert (summary["verdict"], summary["law"]) == ("found", "linear")
+
+
+def test_a_question_about_successes_fits_a_probability_and_judges_by_simulation(tmp_path, capsys):
+    (tmp_path / "experiment.py").write_text(EXPERIMENT)
+    path = tmp_path / "survival.toml"
+    path.write_text(
+        'id = "survival"\ndata = "successes"\nfit_at = [4, 6, 8, 10, 12, 14, 16]\n'
+        "heldout_pool = [2, 18, 20]\nrepeats = 80\n"
+        '[experiment]\nkind = "function"\nfunction = "experiment.py:survive"\n'
+    )
+    summary = _ask(path, capsys)
+    ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
+    spec = ledger.questions()[0]["body"]["spec"]
+    assert spec["laws"] == ["constant", "logistic_p", "window"]  # the probability laws
+    rows = ledger.of("observations")[0]["body"]["rows"]
+    assert all(r["size"] == 80 and r["total"] == round(r["y"] * 80) for r in rows)
+    verdict = ledger.of("verdict")[-1]["body"]
+    assert all(t["reference"].startswith("simulated") for t in verdict["tests"] if t.get("p"))
+    assert (summary["verdict"], summary["law"]) == ("found", "logistic_p")
+    assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []
+
+
+def test_a_question_about_counts_fits_a_rate(tmp_path, capsys):
+    (tmp_path / "experiment.py").write_text(EXPERIMENT)
+    path = tmp_path / "events.toml"
+    path.write_text(
+        'id = "events"\ndata = "counts"\nfit_at = [1, 2, 3, 4, 6, 8, 11]\n'
+        "heldout_pool = [20, 40, 80]\nrepeats = 30\n"
+        'laws = ["constant", "linear", "power", "exponential"]\n'
+        '[experiment]\nkind = "function"\nfunction = "experiment.py:events"\n'
+    )
+    summary = _ask(path, capsys)
+    ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
+    power = next(p for p in ledger.of("prediction") if p["body"]["law"] == "power")
+    assert power["body"]["likelihood"] == "poisson"
+    assert (summary["verdict"], summary["law"]) == ("found", "power")
+    report = (tmp_path / "lab" / "reports" / "events-0.md").read_text()
+    assert "| Counts | Exposure |" in report and "Each run is a tally" in report

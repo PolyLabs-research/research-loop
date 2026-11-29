@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
+from kepler import tally
 
 from research_loop.ledger import canonical, clean, record_lines
 from research_loop.question import Question, QuestionError, table_rows, xkey
@@ -64,6 +65,12 @@ class Observation:
     x_se: float | None = None  # the error of x it reported, if any
     note: str = ""
     values: list[float] | None = None  # every run's y, for robust summaries
+    # counts and successes (kepler.tallies): the setting's total, its trials or exposure, and the
+    # Pearson chi-square of its runs about its pooled proportion, where that tells anything
+    total: float | None = None
+    size: float | None = None
+    pearson: float | None = None
+    informative: bool | None = None
 
     def centre(self, space: str) -> float | None:
         """The mean on a fit scale: of y, or of log y."""
@@ -84,13 +91,27 @@ class Observation:
         return cls(**{k: data[k] for k in cls.__dataclass_fields__ if k in data})
 
 
-def observe(label: float, records: list[dict]) -> Observation:
-    """One setting's records as an observation."""
+def observe(label: float, records: list[dict], data: str = "values") -> Observation:
+    """One setting's records as an observation. For counts and successes, the setting's
+    tally: its total over its trials (exposure), and the scatter of its runs about it."""
     values = np.array([r["y"] for r in records if r.get("y") is not None], dtype=float)
     failed = len(records) - values.size
     note = f"{failed} of {len(records)} runs gave no number" if failed else ""
     if values.size == 0:
         return Observation(label, float(label), None, 0, failed, False, note=note)
+    if data in ("successes", "counts"):
+        key = "trials" if data == "successes" else "exposure"
+        sizes = [r.get(key) or 1.0 for r in records if r.get("y") is not None]
+        try:
+            one = tally([label] * len(values), values, data, **{key: sizes})
+        except ValueError as exc:
+            raise QuestionError(f"x = {label:g}: {exc}") from None
+        return Observation(
+            label=label, x=float(label), y=float(one.proportion[0]), n=int(values.size),
+            failed=failed, complete=failed == 0, note=note, values=[float(v) for v in values],
+            total=float(one.total[0]), size=float(one.size[0]), pearson=float(one.pearson[0]),
+            informative=bool(one.informative[0]),
+        )  # fmt: skip
     mean = float(np.mean(values))
     log_mean = log_within = None
     if np.all(values > 0):
@@ -151,7 +172,9 @@ def result(value) -> dict:
     else:
         out = {"y": clean(value)}
     y = out["y"]
-    if isinstance(y, bool) or not (y is None or isinstance(y, int | float)):
+    if isinstance(y, bool):  # a yes/no outcome: one trial
+        y = out["y"] = float(y)
+    if not (y is None or isinstance(y, int | float)):
         raise QuestionError(f"an experiment's y is a number or None, not {y!r}")
     out["y"] = None if y is None or not math.isfinite(y) else float(y)
     return out
@@ -225,7 +248,9 @@ class RecordsExperimenter:
                 refs.append(
                     {"offset": offset, "sha256": digest, "x": record["x"], "seed": record["seed"]}
                 )
-        observations = [observe(x, by_x.get(xkey(x), [])) for x in sorted(labels)]
+        observations = [
+            observe(x, by_x.get(xkey(x), []), self.question.data) for x in sorted(labels)
+        ]
         notes = [f"x = {o.label:g}: {o.note}" for o in observations if o.note]
         return Measurement(observations, refs, made, notes)
 
@@ -346,7 +371,8 @@ class RowsExperimenter(RecordsExperimenter):
             key = xkey(row["x"])
             if key in seeds:
                 seeds[key] += 1
-                extra = {k: row[k] for k in ("y_err", "x_err") if row.get(k) is not None}
+                keys = ("y_err", "x_err", "trials", "exposure")
+                extra = {k: row[k] for k in keys if row.get(k) is not None}
                 yield {"x": row["x"], "seed": seeds[key], "y": row["y"], **extra}
 
 
@@ -366,6 +392,8 @@ class TableExperimenter(RowsExperimenter):
             spec["y_column"],
             spec.get("y_err_column"),
             spec.get("x_err_column"),
+            spec.get("trials_column"),
+            spec.get("exposure_column"),
         )
 
 

@@ -59,14 +59,17 @@ import numpy as np
 from kepler import (
     Fit,
     Runs,
+    Tallies,
     fit,
     fit_runs,
+    fit_tally,
     heldout_statistic,
     intervals,
     predict,
     predict_covariance,
     rank,
     summarise,
+    tally_heldout_statistic,
 )
 from scipy import stats
 
@@ -77,7 +80,10 @@ Z95 = 1.959963984540054
 
 
 def choose_space(question: Question, observations: Sequence[Observation]) -> str:
-    """The question's space, or log when every run of every complete setting is positive."""
+    """The question's space, or log when every run of every complete setting is positive.
+    Counts and successes have their own scale (their likelihood's), and are linear here."""
+    if question.data != "values":
+        return "linear"
     if question.space != "auto":
         return question.space
     usable = [o for o in observations if o.complete]
@@ -113,6 +119,21 @@ def runs_of(observations: Sequence[Observation], space: str, robust: bool = Fals
     )
 
 
+def tallies_of(observations: Sequence[Observation], kind: str) -> Tallies:
+    """Each complete setting's tally (kepler.tallies), from its observation."""
+    rows = [o for o in observations if o.complete and o.total is not None]
+    if not rows:
+        raise ValueError("no complete setting to fit")
+    return Tallies.from_summaries(
+        kind, [o.x for o in rows], [o.n for o in rows], [o.total for o in rows],
+        [o.size for o in rows], [o.pearson for o in rows], [bool(o.informative) for o in rows],
+    )  # fmt: skip
+
+
+def is_tally(law_fit) -> bool:
+    return getattr(law_fit, "likelihood", "gaussian") in ("binomial", "poisson")
+
+
 def given_errors(observations: Sequence[Observation]) -> bool:
     """One run at every setting, each with a standard error the experiment reported."""
     rows = [o for o in observations if o.complete]
@@ -120,7 +141,9 @@ def given_errors(observations: Sequence[Observation]) -> bool:
 
 
 def errors_from(law_fit: Fit) -> str:
-    """Where a fit's error came from: "given", "runs" or "scatter" (module docstring)."""
+    """Where a fit's error came from: "given", "runs", "scatter" or "tallies"."""
+    if is_tally(law_fit):
+        return "tallies"
     if law_fit.error_dof is not None and math.isinf(law_fit.error_dof):
         return "given"
     return "runs" if law_fit.weighted else "scatter"
@@ -129,6 +152,9 @@ def errors_from(law_fit: Fit) -> str:
 def fit_laws(
     question: Question, laws: Sequence[str], observations: Sequence[Observation], space: str
 ) -> list[Fit]:
+    if question.data != "values":
+        tallies = tallies_of(observations, question.data)
+        return [fit_tally(law, tallies) for law in laws]
     rows = usable(observations, space)
     if given_errors(rows):
         x = np.array([o.x for o in rows])
@@ -185,6 +211,8 @@ def prediction_body(
         "noise_unit": law_fit.noise_unit,
         "robust_scale": getattr(law_fit, "robust_scale", None),
         "slopes": slopes,
+        "likelihood": getattr(law_fit, "likelihood", "gaussian"),
+        "dispersion_design": getattr(law_fit, "dispersion_design", None),
     }
 
 
@@ -192,6 +220,8 @@ def judge_prediction(
     question: Question, prediction: dict, heldout: Sequence[Observation], space: str
 ) -> dict:
     """The joint held-out test of one recorded prediction (see the module docstring)."""
+    if prediction.get("likelihood") in ("binomial", "poisson"):
+        return _judge_tallies(question, prediction, heldout)
     index = {xkey(label): i for i, label in enumerate(prediction["labels"])}
     rows = [o for o in usable(heldout, space) if xkey(o.label) in index]
     skipped = [o.label for o in heldout if not o.complete]
@@ -265,6 +295,48 @@ def judge_prediction(
         "inside": int(inside.sum()),
         "points": points,
     }
+
+
+def _judge_tallies(question: Question, prediction: dict, heldout: Sequence[Observation]) -> dict:
+    """The held-out test of a law for a probability or a rate, from the recorded prediction
+    (its centre and covariance on the logit or log scale, the dispersion and its degrees of
+    freedom) and the held-out settings' tallies (kepler.tallies)."""
+    kind = "successes" if prediction["likelihood"] == "binomial" else "counts"
+    index = {xkey(label): i for i, label in enumerate(prediction["labels"])}
+    rows = [o for o in heldout if o.complete and o.total is not None and xkey(o.label) in index]
+    skipped = [o.label for o in heldout if not o.complete]
+    result = {"law": prediction["law"], "m": len(rows), "skipped": skipped}
+    untested = {**result, "status": "untested", "d2": None, "p": None, "inside": 0, "points": []}
+    if not rows:
+        return untested
+    at = [index[xkey(o.label)] for o in rows]
+    centre = np.array([prediction["centre"][i] for i in at], dtype=float)
+    cov = np.array([[prediction["cov"][i][j] for j in at] for i in at], dtype=float)
+    new = tallies_of(rows, kind)
+    error_dof = prediction.get("error_dof")
+    test = tally_heldout_statistic(
+        kind, centre, cov, new, prediction.get("noise_variance") or 1.0,
+        math.inf if error_dof is None else error_dof,
+        design=prediction.get("dispersion_design"),
+    )  # fmt: skip
+    if not test.tested:
+        return {**untested, "note": test.note}
+    points = []
+    for k, o in enumerate(rows):
+        i = at[k]
+        point = test.points[k] if k < len(test.points) else {}
+        points.append({
+            "label": o.label, "observed": o.y, "predicted": prediction["y"][i],
+            "band_low": prediction["low"][i], "band_high": prediction["high"][i],
+            "z": point.get("z"), "inside": bool(point.get("inside", False)),
+        })  # fmt: skip
+    return {
+        **result,
+        "status": "consistent" if test.p >= question.alpha else "rejected",
+        "d2": test.d2, "p": test.p, "reference": test.reference, "errors": "tallies",
+        "inside": sum(p["inside"] for p in points), "points": points,
+        **({"note": test.note} if test.note else {}),
+    }  # fmt: skip
 
 
 def decide(
@@ -373,6 +445,18 @@ def equivalent(
     c_r, cov_r = predict_covariance(richer, xs)
     c_s, cov_s = predict_covariance(simpler, xs)
     sd = np.sqrt(np.maximum(np.diag(cov_r) + np.diag(cov_s), 0.0))
+    if is_tally(richer):  # compare the probabilities (rates) themselves, not their logits
+        if richer.likelihood == "binomial":
+            to = lambda c: 1.0 / (1.0 + np.exp(-c))  # noqa: E731
+            slope = lambda m: m * (1.0 - m)  # noqa: E731
+        else:
+            to, slope = np.exp, (lambda m: m)
+        m_r, m_s = to(c_r), to(c_s)
+        sd_r = slope(m_r) * np.sqrt(np.maximum(np.diag(cov_r), 0.0))
+        sd_s = slope(m_s) * np.sqrt(np.maximum(np.diag(cov_s), 0.0))
+        with np.errstate(all="ignore"):
+            worst = (np.abs(m_r - m_s) + Z95 * np.hypot(sd_r, sd_s)) / np.abs(m_s)
+        return bool(np.all(np.isfinite(worst)) and np.all(worst <= tolerance))
     if space == "log":
         diff, bound = c_r - c_s, math.log1p(tolerance)
     else:
