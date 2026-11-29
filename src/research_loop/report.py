@@ -219,10 +219,11 @@ def _scatter_note(scatter: dict) -> list[str]:
         return [f"Scatter of the runs: {seen}. The errors let the variance follow the mean.", ""]
     if p < 0.01:
         return [
-            f"**The runs do not scatter alike at every setting**: {seen}. The errors here pool "
-            "one variance over every setting, which is then too long where the runs agree "
-            "closely and too short where they do not, and a true law can fail its held-out test "
-            'at the noisy end. `scatter = "varying"` in the question allows for it.',
+            f"**The runs do not scatter alike at every setting**: {seen}. The question asked "
+            'for pooled errors (`scatter = "pooled"`), one variance over every setting, which is '
+            "then too long where the runs agree closely and too short where they do not, and a "
+            "true law can fail its held-out test at the noisy end. Leaving `scatter` out lets "
+            "the variance follow the mean.",
             "",
         ]
     return [f"Scatter of the runs: {seen}.", ""]

@@ -342,8 +342,9 @@ def test_counts_whose_scatter_grows_are_judged_as_kepler_judges_them():
 
 def test_scatter_that_follows_the_mean_is_a_question_setting(tmp_path, capsys):
     """Constant absolute noise on a decaying signal, fitted in log space: with one variance for
-    every setting the true law fails its held-out test where the signal has sunk into the
-    noise; with scatter = "varying" it is found. The report says which was done."""
+    every setting (scatter = "pooled") the true law fails its held-out test where the signal
+    has sunk into the noise; with a variance that follows the mean, the default, it is found.
+    The report says which was done."""
     (tmp_path / "experiment.py").write_text(EXPERIMENT)
     text = (
         'id = "{id}"\nfit_at = [8, 10, 12, 16, 20, 24, 32]\nheldout_pool = [40, 48, 56]\n'
@@ -351,8 +352,8 @@ def test_scatter_that_follows_the_mean_is_a_question_setting(tmp_path, capsys):
         '[experiment]\nkind = "function"\nfunction = "experiment.py:sinking"\n'
     )
     pooled, varying = tmp_path / "pooled.toml", tmp_path / "varying.toml"
-    pooled.write_text(text.format(id="pooled", extra=""))
-    varying.write_text(text.format(id="varying", extra='scatter = "varying"\n'))
+    pooled.write_text(text.format(id="pooled", extra='scatter = "pooled"\n'))
+    varying.write_text(text.format(id="varying", extra=""))  # varying is the default for values
     first = _ask(pooled, capsys)
     second = _ask(varying, capsys)
     ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
@@ -369,12 +370,19 @@ def test_scatter_that_follows_the_mean_is_a_question_setting(tmp_path, capsys):
     assert prediction["dispersion_design"]["b"] == pytest.approx(-2.0, abs=1.5)
     reports = tmp_path / "lab" / "reports"
     warned = next(reports.glob("pooled-*.md")).read_text()
-    assert "do not scatter alike" in warned and 'scatter = "varying"' in warned
+    assert "do not scatter alike" in warned and "asked for pooled errors" in warned
     told = next(reports.glob("varying-*.md")).read_text()
     assert "let the variance follow the mean" in told and "simulating the whole procedure" in told
     after = ledger.of("verdict")[-1]["body"]["scatter"]
     assert after["settings"] == 10 and after["power"] == pytest.approx(-2.0, abs=0.8)
     assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []
+    # left out, scatter is "varying" for values, and "pooled" where varying does not apply
+    base = {"id": "q", "fit_at": [1, 2, 3, 4], "heldout_pool": [5],
+            "experiment": {"kind": "function", "function": "e.py:f"}}  # fmt: skip
+    assert Question.from_dict(base).scatter == "varying"
+    assert Question.from_dict({**base, "robust": True}).scatter == "pooled"
+    assert Question.from_dict({**base, "data": "counts"}).scatter == "pooled"
+    assert Question.from_dict(Question.from_dict(base).to_dict()).scatter == "varying"
     with pytest.raises(QuestionError, match="does not go with robust"):
         Question.from_dict(
             {"id": "q", "fit_at": [1, 2], "heldout_pool": [3], "scatter": "varying", "robust": True,

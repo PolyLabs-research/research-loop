@@ -125,6 +125,8 @@ lattice-lab itself is untouched.
    before running it. Against: it does not go with `robust`, it changes what every existing
    question does, and the self-check has only been run with pooled errors. I recommend making
    it the default after one self-check run with it, marks unchanged.
+   **Decided 2026-11-29: yes.** It is the default for values that are not summarised robustly;
+   the self-check run with it is run 4 in [selfcheck-history.md](selfcheck-history.md).
 
 
 ## Counts and successes (2026-11-29)
@@ -155,7 +157,9 @@ predictions carry no `parts`, and the test then uses the one dispersion they rec
 
 ## Runs that do not scatter alike (2026-11-29)
 
-`scatter = "varying"` on a question (the default stays "pooled"). The laws are fitted with
+`scatter = "varying"` on a question; the default for values since the same day, with
+`scatter = "pooled"` for the one variance of before (decision 5 above, and self-check run 4).
+The laws are fitted with
 `kepler.fit_runs(..., varying=True)`: a run's variance on the fit scale is a power of its
 setting's mean, fitted to the settings' own variance estimates; the constants are the pooled
 fit's, their covariance and the BIC use each setting's variance. Each prediction records, beside
@@ -179,6 +183,7 @@ them; varying, 0.6% to 1.8% in all fifteen cells, with each constant's 95% inter
 truth 93% to 96% of the time (pooled: down to 85%). Where the runs do scatter alike the two
 gave the same false rejections and the same power.
 
-It does not go with `robust` (Kepler has no robust form of it), and it is for values: counts
-and successes have their own errors, below.
+It does not go with `robust` (Kepler has no robust form of it: a question with `robust = true`
+is pooled unless it says otherwise, and asking for both is an error), and it is for values:
+counts and successes have their own errors, above.
 

@@ -38,12 +38,13 @@ binomial or Poisson likelihood, with the extra variation between runs estimated 
 setting (kepler.runs), so that a run that goes wild does not drag its setting's value or
 inflate the errors. It needs repeated runs.
 
-`scatter = "varying"` lets the runs scatter differently from setting to setting: a run's variance
-is then a power of its setting's mean, fitted to the runs (kepler.runs, `varying`), where the
-default, "pooled", takes one variance for every setting on the fit scale. Pooled errors are too
-long where the runs agree closely and too short where they do not, and a true law then fails its
-held-out test at the noisy end; the report says when the runs do not scatter alike. It needs
-repeated runs, and does not go with `robust`.
+`scatter` says how the runs are taken to scatter. "varying", the default for values, lets them
+scatter differently from setting to setting: a run's variance is a power of its setting's mean,
+fitted to the runs (kepler.runs, `varying`). "pooled" takes one variance for every setting on
+the fit scale; its errors are too long where the runs agree closely and too short where they do
+not, and a true law then fails its held-out test at the noisy end. The report says after every
+round whether the runs scatter alike. Robust summaries are pooled (Kepler has no varying form
+of them), so `robust = true` makes "pooled" the default, and asking for both is an error.
 
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
@@ -159,9 +160,10 @@ class Question:
     min_points: int = 4  # settings needed before anything is fitted
     reproducible: bool = True  # the same x and seed give the same y: verify may run it again
     robust: bool = False  # Huber locations with a shared scale: for runs that can go wild
-    # "pooled": one variance for every setting on the fit scale; "varying": a variance that
-    # follows the setting's mean, for runs that do not scatter alike everywhere
-    scatter: str = "pooled"
+    # "varying": a run's variance follows its setting's mean; "pooled": one variance for every
+    # setting on the fit scale. Left out, it is "varying" for values that are not summarised
+    # robustly and "pooled" otherwise (see the module docstring)
+    scatter: str | None = None
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
@@ -172,6 +174,9 @@ class Question:
         if self.laws is None:
             library = PROBABILITY_LAWS if self.data == "successes" else GROWTH_LAWS
             object.__setattr__(self, "laws", tuple(library))
+        if self.scatter is None:
+            varying = self.data == "values" and not self.robust
+            object.__setattr__(self, "scatter", "varying" if varying else "pooled")
         problems = self.problems()
         if problems:
             raise QuestionError("; ".join(problems))

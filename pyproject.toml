@@ -26,12 +26,11 @@ dev = [
 # Pinned to a commit until Kepler makes releases; every question's ledger entry records the
 # commit installed and whether it had uncommitted changes.
 #
-# For now it points at the local worktree: this version needs Kepler's branch
-# variance-follows-mean (scatter that follows the mean, counts whose dispersion grows), which
-# is not pushed yet. Once it is, this goes back to a pinned commit:
-#   kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "<commit>" }
+# The pin is the head of Kepler's branch variance-follows-mean (PR #12: scatter that follows the
+# mean, counts whose dispersion grows). To work against a local checkout instead:
+#   uv pip install -e ../kepler-experimentation
 [tool.uv.sources]
-kepler = { path = "../kepler-experimentation", editable = true }
+kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "b78b5696f554023985b7b16ce2ebf7ab168b7cd1" }
 
 [build-system]
 requires = ["hatchling"]
