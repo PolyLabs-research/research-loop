@@ -154,7 +154,8 @@ it names the right law, a wrong one, or neither. Its pass marks were fixed befor
 [docs/selfcheck-history.md](docs/selfcheck-history.md) every run, failures included.
 
 **The first run failed one of its four marks; the second passed, at its mark; the third passed
-with no wrong answers.** Between runs 1 and 2 the error bars changed: they are now made by Kepler
+with no wrong answers; the fourth, with a variance that follows the mean as the default, passed
+with one wrong answer on thin data (the mark allows two in twenty).** Between runs 1 and 2 the error bars changed: they are now made by Kepler
 from the runs (`kepler.runs`: the scatter of the runs about their own setting's mean, pooled over
 the settings, with the held-out test against F on its degrees of freedom). Kepler's calibration
 benchmark measured the old way making a true law fail its held-out test at the 1% level 16% of

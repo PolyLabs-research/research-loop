@@ -106,3 +106,39 @@ times instead of 7; with one run per setting, for a logarithm 50 instead of 120,
 answers 1 instead of 5. The constant and both exponentials are found as often as before. The
 loop now says "inconclusive" where the evidence is a margin of 6 to 10 BIC points, which is where
 its wrong answers came from.
+
+## Run 4, 2026-11-29: PASSED, one wrong answer on thin data
+
+A variance that follows the mean made the default for values (research-loop 17ee371, committed
+before the run; Kepler b78b569). Same stream and marks as runs 1 to 3, run once. Full result in
+[selfcheck.md](selfcheck.md).
+
+| Check | Value | Pass mark | |
+| --- | --- | --- | --- |
+| mean_correct_rate | 0.567 | >= 0.5 | pass (run 3: 0.567) |
+| max_wrong_rate | 0.000 | <= 0.05 | pass (run 3: 0.000) |
+| thin_max_wrong_rate | 0.050 | <= 0.1 | pass (run 3: 0.000) |
+| single_max_wrong_rate | 0.000 | <= 0.1 | pass (run 3: 0.000) |
+
+With 20 runs per setting every count in the table is the same as in run 3: the self-check's runs
+scatter alike on the log scale, and with that many of them a variance free to follow the mean
+comes out as one variance. With one run per setting nothing changed, as there is no scatter to
+follow. With 4 runs per setting and a wide spread, where a variance function rests on three
+degrees of freedom a setting, eight of the 120 questions came out differently:
+
+| True law | Run 3 | Run 4 |
+| --- | --- | --- |
+| constant | 20 inconclusive | 1 right, 1 fragile, 18 inconclusive |
+| logarithmic | 20 inconclusive | 1 right, 19 inconclusive |
+| linear | 20 inconclusive | **1 wrong (a logarithm named)**, 19 inconclusive |
+| power | 19 inconclusive, 1 none fits | 20 inconclusive |
+| exponential | 18 right, 2 inconclusive | 18 right, 1 inconclusive, 1 none fits |
+| exponential_area | 18 right, 1 fragile, 1 inconclusive | 19 right, 1 inconclusive |
+
+Three more right answers and one wrong one. One wrong answer in 20 is inside the mark (two), and
+one in 120 thin questions is no more than runs 2 and 3 gave on other streams (up to 2 in 240);
+it is still a wrong answer that pooled errors did not give on this stream, and the self-check's
+data are the case where pooling is right. What the new default buys is not measured here: no
+question in the self-check has runs that scatter differently from setting to setting. That is
+Kepler's `benchmark/scatter.py`.
+
