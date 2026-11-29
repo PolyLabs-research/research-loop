@@ -114,8 +114,24 @@ lattice-lab itself is untouched.
 2. **A first real experiment.** Which of yours should go through it first? That will show
    what the question file and the report are missing faster than anything I can build blind.
 3. **What comes next in the loop.** In the order I would take them: a plot in the report;
-   counts, probabilities and bounded times (Kepler has the likelihoods); a `table` question
+   bounded times (Kepler has the likelihood; counts and successes are done, below); a `table` question
    that reads through the data ledger's seal; laws of two variables.
 4. **The name and where it lives.** `research-loop`, local only, at
    `~/Documents/dev/research-loop`, on `main`, not pushed. A GitHub repository is yours to
    make or to ask for.
+
+
+## Counts and successes (2026-11-29)
+
+`data = "counts" | "successes"` on a question. Each setting's observation keeps its tally (the
+total, the trials or exposure, and the Pearson chi-square of its runs about their pooled
+proportion); laws are fitted with `kepler.fit_tally` (binomial or Poisson maximum likelihood on
+the totals, the dispersion from the runs where they tell anything, the covariance multiplied and
+the log-likelihood divided by it); each prediction records its centre and covariance on the
+logit or log scale, the dispersion and the fit settings' design; and the held-out test is
+`kepler.tally_heldout_statistic`, whose p comes from simulating the held-out tallies under the
+law. Kepler's `benchmark/tallies.py` measured it (HISTORY.md there): treated as values, counts
+made a true law fail at the 1% level 12% to 19% of the time; as tallies, 0.5% to 1.4% wherever
+the dispersion is one number for every setting. Where the variance grows faster than the mean the
+tests run hot (7.6% to 9.5% in the third look), and that is left for a variance that follows the
+mean, the same question as scatter that changes with x for values.

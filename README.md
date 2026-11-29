@@ -70,6 +70,24 @@ An experiment returns a number, `None` for a run that failed, a pair (y, its sta
 or a dict with `"y"`. A setting where a run failed is reported and left out of every fit and
 test: it never counts for or against a law.
 
+### Counts and successes
+
+When each run gives a count or a yes/no outcome, say so with `data`:
+
+```toml
+data = "successes"   # run(x, seed) returns True/False, or {"y": successes, "trials": n}
+data = "counts"      # run(x, seed) returns a count, or {"y": count, "exposure": e}
+```
+
+The laws are then for the probability of a success (Kepler's probability laws by default) or for
+the rate, fitted by binomial or Poisson likelihood, with the extra variation between runs (seeds
+that each have a rate of their own, batches of mixed quality) estimated from the runs. Each
+held-out test finds its p by simulating the held-out tallies under the law, which stays honest
+where few events are expected, as near a probability of 0 or 1. Taken as plain values instead,
+counts made a true law fail its held-out test at the 1% level 12% to 19% of the time in Kepler's
+benchmark, and proportions never let it fail at all; as tallies, about 1%. A table gives them with
+`trials_column` or `exposure_column`.
+
 ### Runs that go wild
 
 If a run can go wild (a mis-set instrument, a simulation that crashed but still printed a
@@ -146,8 +164,10 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - Errors in x are used when a table reports them with each single measurement (`x_err_column`,
   with `y_err_column`); not yet with repeated runs.
 - The laws come from Kepler's library. Nothing proposes a new form.
-- It assumes the runs at one setting scatter about a centre. Counts, probabilities and times
-  that are only bounds have likelihoods of their own in Kepler that the loop does not use yet.
+- Counts and successes are handled (`data = "counts"` or `"successes"`), with one dispersion
+  for every setting. Counts whose variance grows faster than their mean (each run with a rate of
+  its own) are not modelled, and their tests run hot. Times that are only bounds (a run stopped
+  before its event) are not yet used.
 - The report is text and tables, with no plot.
 
 ## Research that is not "y against x"
