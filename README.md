@@ -100,6 +100,25 @@ and robust summaries 1.1% to 1.9%, with intervals 0.48 to 0.83 as wide (a regist
 with clean runs both are at the nominal rate and robust intervals are 3% to 5% wider. It
 needs repeated runs.
 
+### Runs that do not scatter alike
+
+By default the errors pool one variance over every setting, on the scale the laws are fitted on
+(the log of y when every value is positive). That is a statement about your experiment, and
+often a wrong one: an instrument with constant absolute noise scatters more, in proportion,
+wherever the signal is small; counting noise goes as the square root of the signal. Pooled
+errors are then too long where the runs agree closely and too short where they do not, and a
+true law fails its held-out test whenever the new settings lie at the noisy end. Add
+`scatter = "varying"` to the question and a run's variance is a power of its setting's mean,
+fitted to the runs; the laws' constants do not change, their errors and the tests do. Kepler's
+benchmark measured it (a registered run): where the scatter grew toward the held-out settings,
+pooled errors made a true law fail at the 1% level 43% to 78% of the time, and varying ones
+0.6% to 1.3%; where the settings do scatter alike the two gave the same results.
+
+The report tells you when to use it. After each round it gives the power of the mean the runs'
+variance follows, with its error and a test that it is 0, first over the fit settings and again
+with the held-out ones, and says so in bold when the runs do not scatter alike and the question
+pooled them. It needs repeated runs, and does not go with `robust`.
+
 ## The verdict
 
 | Verdict | Meaning |

@@ -203,6 +203,31 @@ def _data_table(body: dict, spec: dict) -> list[str]:
     return [*lines, ""]
 
 
+def _scatter_note(scatter: dict) -> list[str]:
+    """Whether the runs' scatter follows the setting's mean, and what was done about it."""
+    p, power = scatter.get("trend_p"), scatter.get("power")
+    if p is None or power is None:
+        return []
+    ratio = scatter.get("sd_ratio")
+    spread = f"; largest standard deviation {_fmt(ratio, 2)} times the smallest" if ratio else ""
+    seen = (
+        f"over {scatter.get('settings', '?')} settings a run's variance goes as its setting's "
+        f"mean to the power {_fmt(power, 2)} ± {_fmt(scatter.get('power_se'), 2)} (0: the "
+        f"settings scatter alike on the fit scale; p = {_fmt(p, 2)} for that){spread}"
+    )
+    if scatter.get("mode") == "varying":
+        return [f"Scatter of the runs: {seen}. The errors let the variance follow the mean.", ""]
+    if p < 0.01:
+        return [
+            f"**The runs do not scatter alike at every setting**: {seen}. The errors here pool "
+            "one variance over every setting, which is then too long where the runs agree "
+            "closely and too short where they do not, and a true law can fail its held-out test "
+            'at the noisy end. `scatter = "varying"` in the question allows for it.',
+            "",
+        ]
+    return [f"Scatter of the runs: {seen}.", ""]
+
+
 def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
     body = verdict["body"]
     round_no = body["round"]
@@ -230,6 +255,7 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
                 f"{_fmt(entry['r2'], 4)} | {eligible} |"
             )
         lines.append("")
+        lines += _scatter_note((plan["body"].get("scatter") if plan else None) or {})
     if plan and plan["body"].get("chosen"):
         chosen = ", ".join(_fmt(float(c)) for c in plan["body"]["chosen"])
         names = plan["body"]["contenders"]
@@ -304,6 +330,13 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
                 "pooled over the fit settings, and each test allows for how few runs that is "
                 f"({', '.join(reference)})."
             )
+        if "varying" in source:
+            lines.append(
+                "\nThe errors come from the scatter of the runs about their own setting's mean, "
+                "with a variance that follows the setting's mean (fitted to the fit settings' "
+                "runs and the held-out settings' runs together), and each test's p was found by "
+                "simulating the whole procedure under the law."
+            )
         if "scatter" in source:
             lines.append(
                 "\nThe measurements carry no errors of their own (one run per setting), so each "
@@ -317,6 +350,9 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             )
         if "given" in source:
             lines.append("\nThe errors are the ones each measurement reported, taken as exact.")
+        after = _scatter_note(body.get("scatter") or {})  # with the held-out settings' runs
+        if after:
+            lines += ["", *after[:-1]]
         skipped = sorted({_fmt(float(s)) for t in tests for s in t.get("skipped", [])})
         if skipped:
             lines.append(f"\nNot tested (a run failed there): {spec['x']} = {', '.join(skipped)}.")

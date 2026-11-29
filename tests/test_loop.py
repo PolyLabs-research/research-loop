@@ -36,6 +36,11 @@ def events(x, seed):
         total += rng.expovariate(1.0)
     return k
 
+def sinking(x, seed):
+    """A decaying signal read with constant absolute noise: it scatters more, in proportion,
+    the smaller it gets."""
+    return 100.0 * math.exp(-0.05 * x) + 1.2 * random.Random(f"sinking:{x}:{seed}").gauss(0, 1)
+
 def wild(x, seed):
     """The exponential, but about one run in ten comes out three times too large."""
     rng = random.Random(f"wild:{x}:{seed}")
@@ -302,3 +307,76 @@ def test_a_question_about_counts_fits_a_rate(tmp_path, capsys):
     assert (summary["verdict"], summary["law"]) == ("found", "power")
     report = (tmp_path / "lab" / "reports" / "events-0.md").read_text()
     assert "| Counts | Exposure |" in report and "Each run is a tally" in report
+
+
+def test_counts_whose_scatter_grows_are_judged_as_kepler_judges_them():
+    """The recorded prediction carries what the held-out test needs for a dispersion that grows
+    with the count, and the loop's test from the ledger is Kepler's own, whichever of the
+    predicted settings came back."""
+    from kepler import fit_tally, heldout_test, tally
+
+    from research_loop.analysis import _judge_tallies, prediction_body, tallies_of
+
+    rng = np.random.default_rng(5)
+    law = lambda v: 4.0 * np.asarray(v, dtype=float) ** 0.8  # noqa: E731
+    draw = lambda v: rng.negative_binomial(3.0, 3.0 / (3.0 + law(v)))  # noqa: E731
+    fit_at, held = [1.0, 2, 3, 4, 6, 8, 11], [14.0, 18, 24]
+    seen = [observe(x, [{"y": float(c)} for c in draw([x] * 6)], "counts") for x in fit_at]
+    new = [observe(x, [{"y": float(c)} for c in draw([x] * 6)], "counts") for x in held]
+    f = fit_tally("power", tallies_of(seen, "counts"))
+    assert f.dispersion_design["growing"] and f.dispersion_design["psi"] > 0
+    body = prediction_body(f, held, seen, "linear")
+    prediction = json.loads(json.dumps(body, default=np.ndarray.tolist))
+    assert np.shape(prediction["parts"]) == (7, 3)
+    question = Question.from_dict(
+        {"id": "q", "data": "counts", "fit_at": fit_at, "heldout_pool": held,
+         "experiment": {"kind": "function", "function": "e.py:f"}}
+    )  # fmt: skip
+    for rows in (new, new[1:]):  # every predicted setting, and two of the three
+        mine = _judge_tallies(question, prediction, rows)
+        runs = np.concatenate([o.values for o in rows])
+        theirs = heldout_test(f, tally(np.repeat([o.x for o in rows], 6), runs, "counts"))
+        assert mine["p"] == pytest.approx(theirs.p) and mine["d2"] == pytest.approx(theirs.d2)
+        assert mine["reference"].startswith("simulated")
+
+
+def test_scatter_that_follows_the_mean_is_a_question_setting(tmp_path, capsys):
+    """Constant absolute noise on a decaying signal, fitted in log space: with one variance for
+    every setting the true law fails its held-out test where the signal has sunk into the
+    noise; with scatter = "varying" it is found. The report says which was done."""
+    (tmp_path / "experiment.py").write_text(EXPERIMENT)
+    text = (
+        'id = "{id}"\nfit_at = [8, 10, 12, 16, 20, 24, 32]\nheldout_pool = [40, 48, 56]\n'
+        'repeats = 5\nlaws = ["power", "exponential", "logarithmic"]\nspace = "log"\n{extra}'
+        '[experiment]\nkind = "function"\nfunction = "experiment.py:sinking"\n'
+    )
+    pooled, varying = tmp_path / "pooled.toml", tmp_path / "varying.toml"
+    pooled.write_text(text.format(id="pooled", extra=""))
+    varying.write_text(text.format(id="varying", extra='scatter = "varying"\n'))
+    first = _ask(pooled, capsys)
+    second = _ask(varying, capsys)
+    ledger = Ledger(tmp_path / "lab" / "ledger.jsonl")
+    assert (second["verdict"], second["law"]) == ("found", "exponential")
+    assert first["verdict"] != "found"
+    tests = ledger.of("verdict")[-1]["body"]["tests"]
+    exponential = next(t for t in tests if t["law"] == "exponential")
+    assert exponential["errors"] == "varying" and exponential["reference"].startswith("simulated")
+    prediction = next(
+        p["body"] for p in ledger.of("prediction")
+        if p["body"]["law"] == "exponential" and p["body"]["errors"] == "varying"
+    )  # fmt: skip
+    assert np.shape(prediction["parts"]) == (7, 3)
+    assert prediction["dispersion_design"]["b"] == pytest.approx(-2.0, abs=1.5)
+    reports = tmp_path / "lab" / "reports"
+    warned = next(reports.glob("pooled-*.md")).read_text()
+    assert "do not scatter alike" in warned and 'scatter = "varying"' in warned
+    told = next(reports.glob("varying-*.md")).read_text()
+    assert "let the variance follow the mean" in told and "simulating the whole procedure" in told
+    after = ledger.of("verdict")[-1]["body"]["scatter"]
+    assert after["settings"] == 10 and after["power"] == pytest.approx(-2.0, abs=0.8)
+    assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []
+    with pytest.raises(QuestionError, match="does not go with robust"):
+        Question.from_dict(
+            {"id": "q", "fit_at": [1, 2], "heldout_pool": [3], "scatter": "varying", "robust": True,
+             "experiment": {"kind": "function", "function": "e.py:f"}}
+        )  # fmt: skip

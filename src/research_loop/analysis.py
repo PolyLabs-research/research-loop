@@ -60,6 +60,7 @@ from kepler import (
     Fit,
     Runs,
     Tallies,
+    covariance_parts,
     fit,
     fit_runs,
     fit_tally,
@@ -70,6 +71,7 @@ from kepler import (
     rank,
     summarise,
     tally_heldout_statistic,
+    varying_heldout_statistic,
 )
 from scipy import stats
 
@@ -141,9 +143,12 @@ def given_errors(observations: Sequence[Observation]) -> bool:
 
 
 def errors_from(law_fit: Fit) -> str:
-    """Where a fit's error came from: "given", "runs", "scatter" or "tallies"."""
+    """Where a fit's error came from: "given", "runs" (pooled over the settings), "varying"
+    (runs, with a variance that follows the setting's mean), "scatter" or "tallies"."""
     if is_tally(law_fit):
         return "tallies"
+    if (getattr(law_fit, "dispersion_design", None) or {}).get("kind") == "values":
+        return "varying"
     if law_fit.error_dof is not None and math.isinf(law_fit.error_dof):
         return "given"
     return "runs" if law_fit.weighted else "scatter"
@@ -171,7 +176,30 @@ def fit_laws(
             for law in laws
         ]
     runs = runs_of(rows, space, robust=question.robust)
-    return [fit_runs(law, runs) for law in laws]
+    return [fit_runs(law, runs, varying=question.scatter == "varying") for law in laws]
+
+
+def scatter_summary(question: Question, observations: Sequence[Observation], space: str) -> dict:
+    """How these settings' runs scatter on the fit scale, for the plan, the verdict and the
+    report: whether a run's variance follows its setting's mean (the fitted power, and the
+    chance of one this far from 0 if the settings scatter alike: kepler's `scatter_trend`),
+    and the largest standard deviation over the smallest, beside the question's `scatter`.
+    Empty where it does not apply."""
+    if question.data != "values" or question.robust:
+        return {}
+    rows = usable(observations, space)
+    if not rows or given_errors(rows):
+        return {}
+    runs = runs_of(rows, space)
+    trend, alike = runs.scatter_trend(), runs.homogeneity()
+    return {
+        "mode": question.scatter,
+        "settings": runs.settings,
+        "power": None if trend is None else trend.power,
+        "power_se": None if trend is None else trend.stderr,
+        "trend_p": None if trend is None else trend.p,
+        "sd_ratio": None if alike is None else alike.ratio,
+    }
 
 
 def prediction_body(
@@ -187,6 +215,10 @@ def prediction_body(
     up, _ = predict_covariance(law_fit, [x + h for x, h in zip(xs, steps, strict=True)])
     down, _ = predict_covariance(law_fit, [x - h for x, h in zip(xs, steps, strict=True)])
     slopes = [(u - d) / (2 * h) for u, d, h in zip(up, down, steps, strict=True)]
+    # for counts whose dispersion may grow, and values whose scatter follows the mean: what
+    # recomputes the predictions' covariance under any dispersion or variances (a row per fit
+    # setting, a column per label); None for every other fit
+    parts = covariance_parts(law_fit, xs)
     return {
         "law": law_fit.name,
         "formula": law_fit.formula,
@@ -213,6 +245,7 @@ def prediction_body(
         "slopes": slopes,
         "likelihood": getattr(law_fit, "likelihood", "gaussian"),
         "dispersion_design": getattr(law_fit, "dispersion_design", None),
+        "parts": None if parts is None else np.asarray(parts).tolist(),
     }
 
 
@@ -223,7 +256,7 @@ def judge_prediction(
     if prediction.get("likelihood") in ("binomial", "poisson"):
         return _judge_tallies(question, prediction, heldout)
     index = {xkey(label): i for i, label in enumerate(prediction["labels"])}
-    rows = [o for o in usable(heldout, space) if xkey(o.label) in index]
+    rows = sorted((o for o in usable(heldout, space) if xkey(o.label) in index), key=lambda o: o.x)
     skipped = [o.label for o in heldout if not o.complete]
     result = {"law": prediction["law"], "m": len(rows), "skipped": skipped}
     untested = {**result, "status": "untested", "d2": None, "p": None, "inside": 0, "points": []}
@@ -256,6 +289,18 @@ def judge_prediction(
         d2 = float(r @ np.linalg.lstsq(total, r, rcond=None)[0])
         p, q, reference = float(stats.chi2.sf(d2, len(r))), Z95, "chi2"
         sd = np.sqrt(np.diag(total))
+    elif errors == "varying":
+        # a variance that follows the setting's mean: fitted again to the fit settings' runs
+        # (recorded with the prediction) and these, and the p by simulation (kepler.runs)
+        parts = np.asarray(prediction["parts"], dtype=float)[:, at]
+        test = varying_heldout_statistic(
+            centre, parts, runs_of(rows, space), prediction["dispersion_design"]
+        )
+        if not test.tested:
+            return {**untested, "note": test.note}
+        d2, p, reference = test.d2, test.p, test.reference
+        z = np.array([np.nan if pt["z"] is None else pt["z"] for pt in test.points], dtype=float)
+        inside = np.array([pt["inside"] for pt in test.points], dtype=bool)
     else:
         unit = prediction.get("noise_unit")
         counts = [o.n for o in rows] if unit != "setting" else [1] * len(rows)
@@ -270,7 +315,10 @@ def judge_prediction(
         variance = prediction["noise_variance"]
         sd = np.sqrt(np.diag(cov) + variance / np.asarray(counts, dtype=float))
         q = float(stats.t.ppf(0.975, prediction["error_dof"]))
-    inside = np.abs(r) <= q * sd
+    if errors != "varying":
+        inside = np.abs(r) <= q * sd
+        with np.errstate(all="ignore"):
+            z = np.where(sd > 0, r / sd, np.nan)
     points = []
     for k, o in enumerate(rows):
         i = at[k]
@@ -281,7 +329,7 @@ def judge_prediction(
                 "predicted": prediction["y"][i],
                 "band_low": prediction["low"][i],
                 "band_high": prediction["high"][i],
-                "z": float(r[k] / sd[k]) if sd[k] > 0 else None,
+                "z": float(z[k]) if np.isfinite(z[k]) else None,
                 "inside": bool(inside[k]),
             }
         )
@@ -303,7 +351,10 @@ def _judge_tallies(question: Question, prediction: dict, heldout: Sequence[Obser
     freedom) and the held-out settings' tallies (kepler.tallies)."""
     kind = "successes" if prediction["likelihood"] == "binomial" else "counts"
     index = {xkey(label): i for i, label in enumerate(prediction["labels"])}
-    rows = [o for o in heldout if o.complete and o.total is not None and xkey(o.label) in index]
+    rows = sorted(
+        (o for o in heldout if o.complete and o.total is not None and xkey(o.label) in index),
+        key=lambda o: o.x,
+    )  # in the order kepler's summaries keep
     skipped = [o.label for o in heldout if not o.complete]
     result = {"law": prediction["law"], "m": len(rows), "skipped": skipped}
     untested = {**result, "status": "untested", "d2": None, "p": None, "inside": 0, "points": []}
@@ -314,10 +365,13 @@ def _judge_tallies(question: Question, prediction: dict, heldout: Sequence[Obser
     cov = np.array([[prediction["cov"][i][j] for j in at] for i in at], dtype=float)
     new = tallies_of(rows, kind)
     error_dof = prediction.get("error_dof")
+    dispersion = prediction.get("noise_variance")  # 0 is a value (a dispersion through the origin)
+    parts = prediction.get("parts")
     test = tally_heldout_statistic(
-        kind, centre, cov, new, prediction.get("noise_variance") or 1.0,
+        kind, centre, cov, new, 1.0 if dispersion is None else dispersion,
         math.inf if error_dof is None else error_dof,
         design=prediction.get("dispersion_design"),
+        parts=None if parts is None else np.asarray(parts, dtype=float)[:, at],
     )  # fmt: skip
     if not test.tested:
         return {**untested, "note": test.note}

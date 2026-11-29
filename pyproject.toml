@@ -22,12 +22,16 @@ dev = [
 ]
 
 # Kepler fits, ranks and predicts the laws, makes the error bars from the runs (kepler.runs) and,
-# for counts and successes, fits them by binomial or Poisson likelihood (kepler.tallies, on
-# Kepler's branch counts-and-probabilities). Pinned to a commit until Kepler makes releases;
-# every question's ledger entry records the commit installed and whether it had uncommitted
-# changes. To work against a local checkout instead: uv pip install -e ../kepler-experimentation
+# for counts and successes, fits them by binomial or Poisson likelihood (kepler.tallies).
+# Pinned to a commit until Kepler makes releases; every question's ledger entry records the
+# commit installed and whether it had uncommitted changes.
+#
+# For now it points at the local worktree: this version needs Kepler's branch
+# variance-follows-mean (scatter that follows the mean, counts whose dispersion grows), which
+# is not pushed yet. Once it is, this goes back to a pinned commit:
+#   kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "<commit>" }
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "7a84849140b965f67978a2b65ae8bf52f2d58484" }
+kepler = { path = "../kepler-experimentation", editable = true }
 
 [build-system]
 requires = ["hatchling"]

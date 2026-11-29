@@ -38,6 +38,13 @@ binomial or Poisson likelihood, with the extra variation between runs estimated 
 setting (kepler.runs), so that a run that goes wild does not drag its setting's value or
 inflate the errors. It needs repeated runs.
 
+`scatter = "varying"` lets the runs scatter differently from setting to setting: a run's variance
+is then a power of its setting's mean, fitted to the runs (kepler.runs, `varying`), where the
+default, "pooled", takes one variance for every setting on the fit scale. Pooled errors are too
+long where the runs agree closely and too short where they do not, and a true law then fails its
+held-out test at the noisy end; the report says when the runs do not scatter alike. It needs
+repeated runs, and does not go with `robust`.
+
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
 """
@@ -56,6 +63,7 @@ from kepler import GROWTH_LAWS, LAWS, PROBABILITY_LAWS
 KINDS = ("function", "command", "table", "manual")
 SPACES = ("auto", "linear", "log")
 DATA = ("values", "successes", "counts")
+SCATTER = ("pooled", "varying")
 
 
 class QuestionError(ValueError):
@@ -151,6 +159,9 @@ class Question:
     min_points: int = 4  # settings needed before anything is fitted
     reproducible: bool = True  # the same x and seed give the same y: verify may run it again
     robust: bool = False  # Huber locations with a shared scale: for runs that can go wild
+    # "pooled": one variance for every setting on the fit scale; "varying": a variance that
+    # follows the setting's mean, for runs that do not scatter alike everywhere
+    scatter: str = "pooled"
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
@@ -188,6 +199,12 @@ class Question:
             out.append(
                 "robust summaries are for values; counts and successes have their own errors"
             )
+        if self.scatter not in SCATTER:
+            out.append(f"scatter must be one of {SCATTER} (got {self.scatter!r})")
+        elif self.scatter == "varying" and self.data != "values":
+            out.append("scatter is for values; counts and successes have their own errors")
+        elif self.scatter == "varying" and self.robust:
+            out.append('scatter = "varying" does not go with robust = true')
         unknown = [law for law in self.laws if law not in LAWS]
         if unknown:
             out.append(f"unknown laws {unknown}; known: {', '.join(LAWS)}")

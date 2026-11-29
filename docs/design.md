@@ -135,3 +135,34 @@ made a true law fail at the 1% level 12% to 18% of the time; as tallies, 0.3% to
 the dispersion is one number for every setting (the registered run). Where the variance grows
 faster than the mean the tests run hot (7.3% to 11.5% in the registered run), and that is left for a variance that follows the
 mean, the same question as scatter that changes with x for values.
+
+
+## Runs that do not scatter alike (2026-11-29)
+
+`scatter = "varying"` on a question (the default stays "pooled"). The laws are fitted with
+`kepler.fit_runs(..., varying=True)`: a run's variance on the fit scale is a power of its
+setting's mean, fitted to the settings' own variance estimates; the constants are the pooled
+fit's, their covariance and the BIC use each setting's variance. Each prediction records, beside
+its centre, the fit settings' design (their variance estimates and how the constants move with
+each setting's mean) and the `parts` that rebuild the predictions' covariance under any
+variances, so the held-out test is still made from the ledger alone:
+`kepler.varying_heldout_statistic` fits the variance function again to the fit settings' runs
+and the held-out settings' runs together and finds its p by simulating the whole procedure.
+
+Every plan and every verdict records how the runs scatter (`scatter_summary`: the fitted power,
+its error, and kepler's `scatter_trend` test that it is 0), the plan over the fit settings and
+the verdict over all of them, and the report says in bold when the runs do not scatter alike
+and the question pooled them. The plan's look is often blind (five runs at seven settings of a
+signal that sinks by a factor of three: the trend is seen 77% of the time at the 5% level, and
+by Bartlett's test 56%); the verdict's, with the held-out settings, rarely is.
+
+Kepler's `benchmark/scatter.py` measured it (HISTORY.md there; a registered run that passed
+every mark). Pooled, a true law failed its held-out test at the 1% level 43% to 78% of the time
+where the scatter grew toward the held-out settings, and 0.0% to 0.2% where it shrank toward
+them; varying, 0.6% to 1.8% in all fifteen cells, with each constant's 95% interval holding the
+truth 93% to 96% of the time (pooled: down to 85%). Where the runs do scatter alike the two
+gave the same false rejections and the same power.
+
+It does not go with `robust` (Kepler has no robust form of it), and it is for values: counts
+and successes have their own errors, below.
+

@@ -37,7 +37,14 @@ from dataclasses import dataclass
 
 from kepler import rank
 
-from research_loop.analysis import choose_space, decide, fit_laws, fragility, prediction_body
+from research_loop.analysis import (
+    choose_space,
+    decide,
+    fit_laws,
+    fragility,
+    prediction_body,
+    scatter_summary,
+)
 from research_loop.experiment import Experimenter, Observation, Pending
 from research_loop.ledger import Ledger
 from research_loop.planner import plan_heldout
@@ -229,6 +236,7 @@ def ask(
                             "round": round_no,
                             "space": space,
                             "fit_labels": [o.label for o in fit_obs],
+                            "scatter": scatter_summary(question, fit_obs, space),
                             "ranking": ranking.to_dict(),
                             "fits": fits_json,
                             **plan,
@@ -308,6 +316,7 @@ def ask(
             fits=plan_entry["body"]["fits"],
             robustness=variants,
             space=space,
+            scatter=scatter_summary(question, everything, space),
             final=last_round,
             cites={
                 "predictions": [e["hash"] for e in registered],
