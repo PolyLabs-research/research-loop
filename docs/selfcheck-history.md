@@ -135,10 +135,19 @@ degrees of freedom a setting, eight of the 120 questions came out differently:
 | exponential | 18 right, 2 inconclusive | 18 right, 1 inconclusive, 1 none fits |
 | exponential_area | 18 right, 1 fragile, 1 inconclusive | 19 right, 1 inconclusive |
 
-Three more right answers and one wrong one. One wrong answer in 20 is inside the mark (two), and
-one in 120 thin questions is no more than runs 2 and 3 gave on other streams (up to 2 in 240);
-it is still a wrong answer that pooled errors did not give on this stream, and the self-check's
-data are the case where pooling is right. What the new default buys is not measured here: no
-question in the self-check has runs that scatter differently from setting to setting. That is
-Kepler's `benchmark/scatter.py`.
+Three more right answers and one wrong one. One wrong answer in 20 is inside the mark (two). It
+is still a wrong answer that pooled errors did not give on this stream, and the self-check's
+data are the case where pooling is right; twenty questions a law cannot say whether the new
+default names wrong laws more often on thin data. What the new default buys is not measured
+here: no question in the self-check has runs that scatter differently from setting to setting.
+That is Kepler's `benchmark/scatter.py`.
+
+Measured after the run, on the development streams of the decision-rule study (salts 7 to 12,
+240 thin questions a law, each put through the loop pooled and varying on the same draws;
+`scripts/scatter_default.py`, [scatter-default.md](scatter-default.md)). A measurement with no
+marks: the default was already decided. Over the 1,440 questions, pooled / varying: the right
+law named 455 / 451 times, a wrong one 1 / 2 times, fragile 7 / 8, inconclusive 958 / 966, none
+fits 19 / 13. No law's wrong answers differ by more than one in 240. So on thin data that
+scatter alike, where varying has only something to lose, it loses nothing that 1,440 questions
+can show, and the wrong answer in run 4 is the draw.
 

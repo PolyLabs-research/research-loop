@@ -1,0 +1,133 @@
+{
+ "regimes": {
+  "thin": {
+   "constant": {
+    "pooled": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 4,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "varying": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 238,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "logarithmic": {
+    "pooled": {
+     "correct": 1,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 236,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "varying": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 236,
+     "none_fits": 4,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "linear": {
+    "pooled": {
+     "correct": 0,
+     "wrong": 1,
+     "fragile": 1,
+     "inconclusive": 234,
+     "none_fits": 4,
+     "wrong_laws": {
+      "exponential": 1
+     },
+     "questions": 240
+    },
+    "varying": {
+     "correct": 0,
+     "wrong": 1,
+     "fragile": 1,
+     "inconclusive": 236,
+     "none_fits": 2,
+     "wrong_laws": {
+      "exponential": 1
+     },
+     "questions": 240
+    }
+   },
+   "power": {
+    "pooled": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 237,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "varying": {
+     "correct": 0,
+     "wrong": 0,
+     "fragile": 0,
+     "inconclusive": 239,
+     "none_fits": 1,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   },
+   "exponential": {
+    "pooled": {
+     "correct": 224,
+     "wrong": 0,
+     "fragile": 2,
+     "inconclusive": 11,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "varying": {
+     "correct": 223,
+     "wrong": 1,
+     "fragile": 3,
+     "inconclusive": 11,
+     "none_fits": 2,
+     "wrong_laws": {
+      "exponential_area": 1
+     },
+     "questions": 240
+    }
+   },
+   "exponential_area": {
+    "pooled": {
+     "correct": 229,
+     "wrong": 0,
+     "fragile": 3,
+     "inconclusive": 6,
+     "none_fits": 2,
+     "wrong_laws": {},
+     "questions": 240
+    },
+    "varying": {
+     "correct": 227,
+     "wrong": 0,
+     "fragile": 4,
+     "inconclusive": 6,
+     "none_fits": 3,
+     "wrong_laws": {},
+     "questions": 240
+    }
+   }
+  }
+ },
+ "seconds": 781.4298243522644
+}
