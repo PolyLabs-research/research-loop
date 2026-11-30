@@ -56,7 +56,9 @@ that the groups' evidence adds up (`research_loop.joint`). `pool_groups = false`
 group as a question of its own instead, `<id>.<group>`. Either way, with one law for every
 group, the law is then fitted across the groups with each pattern of shared constants and the
 ties are tested (kepler.groups; `research_loop.groups`). Pooled, `max_runs` is for all the
-groups together.
+groups together. For that comparison the law is written about a point inside the data, the
+middle of the settings unless `compare_at` names another, so that the groups' level is compared
+where they were measured and not at x = 1 or x = 0.
 
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
@@ -192,6 +194,9 @@ class Question:
     # with groups: find the law from all the groups at once (research_loop.joint), each group
     # keeping constants of its own; false asks each group on its own (research_loop.groups)
     pool_groups: bool = True
+    # with groups: the x at which the groups' level is compared (the law is written about it,
+    # so that its amplitude or offset is its value there); left out, the middle of the settings
+    compare_at: float | None = None
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
@@ -378,8 +383,8 @@ class Question:
             values["groups"] = tuple(str(g) for g in values["groups"])
         if values.get("max_runs") is None:
             values.pop("max_runs", None)
-        for name in ("alpha", "decisive_bic", "equivalence", "contender_window"):
-            if name in values:
+        for name in ("alpha", "decisive_bic", "equivalence", "contender_window", "compare_at"):
+            if values.get(name) is not None:
                 values[name] = float(values[name])
         return cls(**values)
 

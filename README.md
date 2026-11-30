@@ -161,12 +161,20 @@ that is not rejected shows nothing, so the groups are called "not distinguished"
 never "the same" in it:
 
 ```
-the groups differ in a and are not distinguished in b (p = 0.387 for that tie; tying any more
-was rejected)
+the groups differ in the level at size = 24 (a) and are not distinguished in b (p = 0.387 for
+that tie; tying any more was rejected)
 ```
 
-When the data allow more than one account (the groups differ, but in the amplitude or in the
-exponent?), it says so and names neither. Kepler's benchmark measured why this needs care (a
+The groups' level is compared inside the data. A power law's amplitude is its value at x = 1
+and an exponential's its value at x = 0, usually far from anything measured, and out there an
+amplitude and an exponent trade off: "one exponent, an amplitude for each group" cannot be told
+from "one amplitude, an exponent for each". So the law is written about the middle of the
+settings (`a*(x/24)**b` for `a*x**b`; `compare_at` names another point), and its first constant
+is the law's value there. The fit is the same; the question is now whether the groups are
+level with each other where they were measured.
+
+When the data still allow more than one account, the report says so and names neither. Kepler's
+benchmark measured why all this needs care (a
 registered run): with each setting's own error from three runs taken as exact, groups that
 share an exponent were said to differ 32% to 36% of the time at the 1% level; with the errors
 used here, 0.6% to 1.35%, and the verdict claimed a difference that was not there at most 1.5%

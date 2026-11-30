@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import sympy
-from kepler import LAWS
+from kepler import LAWS, anchored_law
 
 from research_loop.experiment import Measurement, observe
 from research_loop.ledger import Ledger
@@ -169,6 +169,17 @@ def grade_sharing(shared, truth) -> str:
     return "false" if set(truth) - set(shared) else "hidden"
 
 
+def shared_in_truth(law: str) -> tuple[str, ...]:
+    """The constants the synthetic groups share, as the comparison writes the law: about a point
+    inside the data, so that one constant is the law's level there (research_loop.analysis's
+    sharing_body). The groups differ in `a`, and so in their level; for a power law or an
+    exponential the level is `a` itself and the rest is shared, and for a line or a logarithm,
+    where the level is the other constant, nothing is."""
+    _, anchor = anchored_law(law, 16.0)
+    differ = {"a"} | ({anchor["constant"]} if anchor else set())
+    return tuple(p for p in LAWS[law].params if p not in differ)
+
+
 def run_law_groups(
     law: str, replicates: int, repeats: int, spread: float, salt: int = 0, pool: bool = True
 ) -> dict:
@@ -179,7 +190,7 @@ def run_law_groups(
 
     result = LawResult(law, replicates, wrong_laws={})
     sharing = dict.fromkeys(SHARING, 0)
-    truth = tuple(p for p in LAWS[law].params if p != "a")
+    truth = shared_in_truth(law)
     question = replace(
         synthetic_question(law, repeats),
         id=f"selfcheck-groups-{law}",
@@ -319,10 +330,12 @@ def render_group_selfcheck(result: dict) -> str:
             )
     lines += [
         "",
-        "Constants, for the questions where the right law was named: `right`, the verdict says "
-        "the groups differ in `a` and are not distinguished in the rest; `undecided`, it names "
-        "no account; `hidden`, it does not show that `a` differs; `false`, it says the groups "
-        "differ in a constant they share.",
+        "Constants, for the questions where the right law was named, with the law written about "
+        "the middle of the settings: `right`, the verdict says the groups differ in what they "
+        "differ in (their level there; for a line or a logarithm, the slope too) and are not "
+        "distinguished in the rest; `undecided`, it names no account; `hidden`, it does not "
+        "show a difference that is there; `false`, it says the groups differ in a constant they "
+        "share.",
     ]
     return "\n".join(lines) + "\n"
 

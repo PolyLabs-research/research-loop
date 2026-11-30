@@ -114,11 +114,19 @@ def _sharing(body: dict) -> list[str]:
         None: "none of their own (one run per setting): the scatter about the law stands in, "
         "and the tests below are approximate",
     }[body.get("scatter")]
+    anchor = body.get("anchor")
+    written = f"`{body['law']}`, `{formula(body['law'])}`"
+    if anchor:
+        written += (
+            f", written as `y = {body['formula']}` so that `{anchor['constant']}` is its value "
+            f"at x = {_fmt(anchor['x'])}, inside the data,"
+        )
+    labels = body.get("labels") or {}
     lines = [
         "## Which constants the groups share",
         "",
-        f"`{body['law']}`, `{formula(body['law'])}`, fitted across the groups on {scale} to every "
-        f"complete setting of every group ({data}). Errors: {errors}.",
+        f"{written} fitted across the groups on {scale} to every complete setting of every "
+        f"group ({data}). Errors: {errors}.",
         "",
         "| Shared | Constants fitted | ΔBIC | Its ties against sharing nothing | p |",
         "| --- | --- | --- | --- | --- |",
@@ -161,8 +169,8 @@ def _sharing(body: dict) -> list[str]:
             ]  # fmt: skip
             for who, c in rows:
                 lines.append(
-                    f"| {name} | {who} | {_fmt(c['value'], 4)} | {_fmt(c['low'], 4)} to "
-                    f"{_fmt(c['high'], 4)} |"
+                    f"| {labels.get(name, name)} | {who} | {_fmt(c['value'], 4)} | "
+                    f"{_fmt(c['low'], 4)} to {_fmt(c['high'], 4)} |"
                 )
         lines.append("")
     lines += [

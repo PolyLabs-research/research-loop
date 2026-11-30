@@ -26,12 +26,13 @@ dev = [
 # Pinned to a commit until Kepler makes releases; every question's ledger entry records the
 # commit installed and whether it had uncommitted changes.
 #
-# The pin is the head of Kepler's PR #13 (kepler.groups: one law across groups from repeated
-# runs), merged into its main on 2026-11-30 with the same tree. To work against a local
-# checkout instead:
-#   uv pip install -e ../kepler-experimentation
+# For now it points at the local worktree: the groups' level is compared inside the data with
+# Kepler's branch level-at-the-data (anchored laws), which is not pushed yet. Once it is, this
+# goes back to a pinned commit:
+#   kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "<commit>" }
+# The last pinned commit was 53552e4f4b142f9676d5b375fe25ffe7c8253804 (PR #13, on Kepler's main).
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "53552e4f4b142f9676d5b375fe25ffe7c8253804" }
+kepler = { path = "../kepler-experimentation", editable = true }
 
 [build-system]
 requires = ["hatchling"]

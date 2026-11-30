@@ -61,6 +61,8 @@ from kepler import (
     Fit,
     Runs,
     Tallies,
+    anchor_point,
+    anchored_law,
     compare_sharing_runs,
     covariance_parts,
     fit,
@@ -580,11 +582,23 @@ def sharing_body(
 ) -> dict:
     """Which of `law`'s constants the groups share, from every complete setting of every group
     (kepler.groups): the patterns with their tests, what the tests support at the question's
-    alpha, and each group's constants. The ledger's `sharing` entry holds it."""
+    alpha, and each group's constants. The ledger's `sharing` entry holds it.
+
+    The law is written about a point inside the data (the question's `compare_at`, or the
+    middle of the settings), so that the constant that scales or shifts it is the law's value
+    there: the groups' level is compared where they were measured, not at x = 1 or x = 0, where
+    an amplitude and an exponent cannot be told apart."""
     runs = {g: runs_of(usable(rows, space), space) for g, rows in by_group.items()}
     names = list(LAWS[law].params)
-    sharing = compare_sharing_runs(law, runs, scatter=question.scatter)
-    verdict = sharing_verdict(sharing, names, alpha=question.alpha, margin=question.decisive_bic)
+    at = question.compare_at if question.compare_at is not None else anchor_point(runs)
+    about, anchor = anchored_law(law, at)
+    labels = {}
+    if anchor:
+        labels[anchor["constant"]] = f"the level at {question.x} = {at:g} ({anchor['constant']})"
+    sharing = compare_sharing_runs(about, runs, scatter=question.scatter)
+    verdict = sharing_verdict(
+        sharing, names, alpha=question.alpha, margin=question.decisive_bic, labels=labels
+    )
     free = sharing.entry(()).fit
     from_runs = free.dispersion_design is not None
 
@@ -608,7 +622,9 @@ def sharing_body(
     named = sharing.entry(verdict.shared).fit if verdict.shared is not None else None
     return {
         "law": law,
-        "formula": LAWS[law].formula,
+        "formula": about.formula,
+        "anchor": anchor,
+        "labels": labels,
         "space": space,
         "scatter": question.scatter if from_runs else None,
         "errors": "runs" if from_runs else "scatter",

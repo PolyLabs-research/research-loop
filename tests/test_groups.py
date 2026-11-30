@@ -86,7 +86,11 @@ def test_groups_are_asked_one_by_one_and_then_compared(tmp_path, capsys):
     assert (
         rate["shared"] and rate["low"] < 0.05 < rate["high"] and rate["high"] - rate["low"] < 0.004
     )
-    assert sharing["named"]["hexagon"]["a"]["value"] == pytest.approx(14.0, rel=0.1)
+    # the level is compared at the middle of the settings, not at the law's own origin
+    assert sharing["anchor"] == {"x": 24.0, "constant": "a", "kind": "scale"}
+    level = sharing["named"]["hexagon"]["a"]
+    assert level["value"] == pytest.approx(14.0 * math.exp(0.05 * 24.0), rel=0.02)
+    assert (level["high"] - level["low"]) / level["value"] < 0.05
     assert sharing["settings"] == {g: 10 for g in ("square", "hexagon", "triangle")}
     verdict = ledger.of("verdict")[-1]
     assert verdict["body"]["question"] == whole["hash"] and verdict["body"]["final"]
@@ -96,7 +100,9 @@ def test_groups_are_asked_one_by_one_and_then_compared(tmp_path, capsys):
     report = (tmp_path / "lab" / "reports" / f"rate-{whole['seq']}.md").read_text()
     assert "**Verdict: found**: exponential" in report and "in every group" in report
     assert "## Which constants the groups share" in report and "| b | every group |" in report
-    assert "differ in a and are not distinguished in b" in report
+    assert "differ in the level at x = 24 (a) and are not distinguished in b" in report
+    assert "so that `a` is its value at x = 24, inside the data" in report
+    assert "| the level at x = 24 (a) | hexagon |" in report
     assert "## Group hexagon" in report and "### Round 1: found" in report
     assert report.count("## Checking this report") == 1
     # asked again it is already answered, and adds nothing; verify and report see it whole
