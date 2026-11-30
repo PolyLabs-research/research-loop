@@ -70,6 +70,7 @@ from kepler import (
     fit_tally,
     heldout_statistic,
     intervals,
+    maritz_jarrett,
     predict,
     predict_covariance,
     rank,
@@ -78,6 +79,7 @@ from kepler import (
     tally_heldout_statistic,
     varying_heldout_statistic,
 )
+from kepler.runs import MEDIAN_MIN_RUNS
 from scipy import stats
 
 from research_loop.experiment import Observation
@@ -114,12 +116,20 @@ def _robust_runs(rows: Sequence[Observation], space: str, scale: float | None = 
     return summarise(x, y, space=space, robust=True, scale=scale)
 
 
-def runs_of(observations: Sequence[Observation], space: str, robust: bool = False) -> Runs:
+def runs_of(
+    observations: Sequence[Observation], space: str, robust: bool = False, summary: str = "mean"
+) -> Runs:
     rows = usable(observations, space)
     if not rows:
         raise ValueError("no complete setting to fit")
     if robust:
         return _robust_runs(rows, space)
+    if summary == "median":
+        if any(o.values is None for o in rows):
+            raise ValueError("a median needs every run's value, and these observations lack them")
+        x = [o.x for o in rows for _ in o.values]
+        y = [v for o in rows for v in o.values]
+        return summarise(x, y, space=space, summary="median")
     within = [(o.log_within if space == "log" else o.within) or 0.0 for o in rows]
     return Runs.from_summaries(
         [o.x for o in rows], [o.n for o in rows], [o.centre(space) for o in rows], within, space
@@ -154,6 +164,8 @@ def errors_from(law_fit: Fit) -> str:
         return "tallies"
     if (getattr(law_fit, "dispersion_design", None) or {}).get("kind") == "values":
         return "varying"
+    if law_fit.noise_unit == "median":
+        return "median"
     if law_fit.error_dof is not None and math.isinf(law_fit.error_dof):
         return "given"
     return "runs" if law_fit.weighted else "scatter"
@@ -180,8 +192,9 @@ def fit_laws(
             )
             for law in laws
         ]
-    runs = runs_of(rows, space, robust=question.robust)
-    return [fit_runs(law, runs, varying=question.scatter == "varying") for law in laws]
+    runs = runs_of(rows, space, robust=question.robust, summary=question.summary)
+    varying = question.scatter == "varying" and question.summary == "mean"
+    return [fit_runs(law, runs, varying=varying) for law in laws]
 
 
 def scatter_summary(question: Question, observations: Sequence[Observation], space: str) -> dict:
@@ -294,6 +307,25 @@ def judge_prediction(
         d2 = float(r @ np.linalg.lstsq(total, r, rcond=None)[0])
         p, q, reference = float(stats.chi2.sf(d2, len(r))), Z95, "chi2"
         sd = np.sqrt(np.diag(total))
+    elif errors == "median":
+        # each held-out setting's median with its own error from its runs, taken as known
+        new = runs_of(rows, space, summary="median")
+        own = np.asarray(new.own_variance, dtype=float)
+        if not np.all(np.isfinite(own)) or np.any(own <= 0):
+            return {
+                **untested,
+                "note": "a held-out setting has too few runs for its median's error",
+            }
+        observed = new.centre
+        test = heldout_statistic(
+            centre, cov, observed, [1] * len(rows), None, math.inf, variances=own
+        )
+        if not test.tested:
+            return {**untested, "note": test.note}
+        d2, p, reference = test.d2, test.p, test.reference
+        r = observed - centre
+        sd = np.sqrt(np.diag(cov) + own)
+        q = Z95
     elif errors == "varying":
         # a variance that follows the setting's mean: fitted again to the fit settings' runs
         # (recorded with the prediction) and these, and the p by simulation (kepler.runs)
@@ -401,13 +433,22 @@ def _judge_tallies(question: Question, prediction: dict, heldout: Sequence[Obser
 CLOSENESS_LEVEL = 0.95  # every held-out setting's true value inside its interval at once
 
 
-def own_interval(o: Observation, space: str) -> tuple[float, float, float] | None:
+def own_interval(
+    o: Observation, space: str, summary: str = "mean"
+) -> tuple[float, float, float] | None:
     """(the setting's value on the fit scale, its standard error from its own runs, the degrees
     of freedom of that error): its runs' scatter over the root of their number, on n - 1; or the
-    error a single run reported, taken as exact. None when neither is there."""
+    error a single run reported, taken as exact; or, for a median, the median of its runs and
+    Maritz and Jarrett's error, taken as known. None when none of these is there."""
     value = o.centre(space)
     if value is None or not o.complete:
         return None
+    if summary == "median":
+        if not o.values or o.n < MEDIAN_MIN_RUNS:
+            return None
+        values = np.log(o.values) if space == "log" else np.asarray(o.values, dtype=float)
+        se = maritz_jarrett(values)
+        return (float(np.median(values)), se, math.inf) if se > 0 else None
     if o.n >= 2:
         within = o.log_within if space == "log" else o.within
         if within is None or within <= 0:
@@ -498,7 +539,7 @@ def closeness(
         return None
     rows = []
     for o in usable(heldout, space):
-        own = own_interval(o, space)
+        own = own_interval(o, space, question.summary)
         if own is not None:
             rows.append((xkey(o.label), {"label": o.label}, *own))
     centres = {}

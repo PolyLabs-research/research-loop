@@ -60,6 +60,12 @@ groups together. For that comparison the law is written about a point inside the
 middle of the settings unless `compare_at` names another, so that the groups' level is compared
 where they were measured and not at x = 1 or x = 0.
 
+`summary = "median"` summarises each setting by the median of its runs, with its own error
+from its runs (Maritz and Jarrett), taken as known: for skewed runs, runs with a far tail, or
+whole-number outcomes such as times counted in steps. The median is the same on either scale.
+It needs 10 runs at a setting at least (Kepler's benchmark/medians.py measures how many make
+the tests honest); groups with medians are asked one by one and their constants not compared.
+
 `tolerance = 0.05` says how close is close enough. A law is named "found" only when it passes
 its held-out test exactly; with many runs a law that is right to within a few percent fails
 that test, and the verdict is "none fits". Every verdict records how close each law's recorded
@@ -90,6 +96,7 @@ KINDS = ("function", "command", "table", "manual")
 SPACES = ("auto", "linear", "log")
 DATA = ("values", "successes", "counts")
 SCATTER = ("pooled", "varying")
+SUMMARY = ("mean", "median")
 
 
 class QuestionError(ValueError):
@@ -212,6 +219,9 @@ class Question:
     # whose recorded predictions provably came this close to every held-out setting's true value
     # is named, with the verdict "approximate" (see the module docstring); None asks for exact
     tolerance: float | None = None
+    # "mean" (the default) or "median": what one setting's runs are summarised by (see the
+    # module docstring)
+    summary: str = "mean"
     # with groups: the x at which the groups' level is compared (the law is written about it,
     # so that its amplitude or offset is its value there); left out, the middle of the settings
     compare_at: float | None = None
@@ -293,6 +303,12 @@ class Question:
             out.append("own laws are for values; counts and successes use the library's laws")
         if not 0 < self.alpha < 1:
             out.append("alpha must be between 0 and 1")
+        if self.summary not in SUMMARY:
+            out.append(f"summary must be one of {SUMMARY} (got {self.summary!r})")
+        elif self.summary == "median" and (self.data != "values" or self.robust):
+            out.append("a median summary is for values, and is robust already (no robust = true)")
+        elif self.summary == "median" and self.kind != "table" and self.repeats < 10:
+            out.append("a median's error needs at least 10 runs at each setting (repeats >= 10)")
         if self.tolerance is not None and not 0 < self.tolerance < 1:
             out.append("tolerance is a share of the value, between 0 and 1 (0.05 is 5%)")
         if self.tolerance is not None and (self.data != "values" or self.robust):
