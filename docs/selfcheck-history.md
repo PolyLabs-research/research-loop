@@ -188,3 +188,31 @@ tests/test_joint.py, has one: the verdict is "none fits" and the group that disa
 the tests given group by group); more or fewer than three groups; groups with different
 numbers of runs.
 
+## The group self-check, run 2, 2026-11-30: PASSED
+
+The comparison of constants now writes the law about the middle of the settings, so that the
+groups' level is compared inside the data (research-loop 23cd5df, Kepler ff624d8; Kepler's own
+registered run of it passed, benchmark/HISTORY.md there). Finding the law is untouched, so the
+first three marks and the gain are run 1's to the digit. What a constant "shared" means changed
+with the law's writing, and the grading follows it: the synthetic groups differ in `a` and so
+in their level; for a power law or an exponential the level is `a` and the rest is shared, and
+for a line or a logarithm, where the level is the other constant, nothing is. Same stream, same
+marks, run once. Full result in [selfcheck-groups.md](selfcheck-groups.md).
+
+| Check | Value | Pass mark | |
+| --- | --- | --- | --- |
+| pooled_mean_correct_rate | 0.783 | >= 0.6 | pass |
+| pooled_max_wrong_rate | 0.000 | <= 0.05 | pass |
+| pooled_thin_max_wrong_rate | 0.000 | <= 0.1 | pass |
+| false_difference_rate | 0.000 | <= 0.05 | pass |
+| thin_false_difference_rate | 0.024 | <= 0.05 | pass |
+| gain_over_each_alone | 0.292 | >= 0.15 | pass |
+
+What the anchor changed, of the questions that named the right law. On normal data the verdict
+on the constants is no longer undecided anywhere: for the power law it is right in 8 of 8 (run
+1: 6, with 2 undecided), and overall right in 93 of 94 (run 1: 91, with 3 undecided), the other
+one a logarithm whose slopes' difference did not show. On thin data it is right in 14 of 41
+(run 1: 8) and undecided once (run 1: 8 times); in 25 it still cannot show that the levels
+differ, which with 4 runs a setting and scatter of 60% they barely do, and once it claims a
+difference in the shared rate, the same question as in run 1.
+

@@ -16,9 +16,9 @@
 | True law | Correct | Wrong | Fragile | Inconclusive | None fits | Wrong laws | Constants: right / undecided / hidden / false |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | constant | 19 | 0 | 0 | 1 | 0 |  | 19 / 0 / 0 / 0 |
-| logarithmic | 18 | 0 | 0 | 2 | 0 |  | 17 / 1 / 0 / 0 |
+| logarithmic | 18 | 0 | 0 | 2 | 0 |  | 17 / 0 / 1 / 0 |
 | linear | 9 | 0 | 0 | 11 | 0 |  | 9 / 0 / 0 / 0 |
-| power | 8 | 0 | 1 | 11 | 0 |  | 6 / 2 / 0 / 0 |
+| power | 8 | 0 | 1 | 11 | 0 |  | 8 / 0 / 0 / 0 |
 | exponential | 20 | 0 | 0 | 0 | 0 |  | 20 / 0 / 0 / 0 |
 | exponential_area | 20 | 0 | 0 | 0 | 0 |  | 20 / 0 / 0 / 0 |
 
@@ -41,7 +41,7 @@
 | logarithmic | 0 | 0 | 0 | 20 | 0 |  | 0 / 0 / 0 / 0 |
 | linear | 0 | 0 | 0 | 20 | 0 |  | 0 / 0 / 0 / 0 |
 | power | 0 | 0 | 0 | 20 | 0 |  | 0 / 0 / 0 / 0 |
-| exponential | 20 | 0 | 0 | 0 | 0 |  | 3 / 5 / 11 / 1 |
-| exponential_area | 20 | 0 | 0 | 0 | 0 |  | 5 / 3 / 12 / 0 |
+| exponential | 20 | 0 | 0 | 0 | 0 |  | 7 / 0 / 12 / 1 |
+| exponential_area | 20 | 0 | 0 | 0 | 0 |  | 7 / 1 / 12 / 0 |
 
-Constants, for the questions where the right law was named: `right`, the verdict says the groups differ in `a` and are not distinguished in the rest; `undecided`, it names no account; `hidden`, it does not show that `a` differs; `false`, it says the groups differ in a constant they share.
+Constants, for the questions where the right law was named, with the law written about the middle of the settings: `right`, the verdict says the groups differ in what they differ in (their level there; for a line or a logarithm, the slope too) and are not distinguished in the rest; `undecided`, it names no account; `hidden`, it does not show a difference that is there; `false`, it says the groups differ in a constant they share.
