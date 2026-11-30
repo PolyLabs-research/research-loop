@@ -203,9 +203,9 @@ nothing about a law you add.
 Holding a constant sharpens the others only as far as the fit's weights allow. When a
 setting's scatter changes a great deal while its value hardly moves, have the experiment
 return each setting's mean with its own standard error (a pair, with `repeats = 1`): every
-setting is then weighted by how well it is known. In the case this was built for, a limit
-approached as x**(-2/3), that took the limit's error from 0.0028 with the power fitted to
-0.0016 with it held.
+setting is then weighted by how well it is known. On made-up runs like the case this was
+built for, a limit approached as x**(-2/3) (tests/test_own_laws.py), the limit's error was
+0.0028 with the power fitted and 0.0016 with it held.
 
 ## The verdict
 
