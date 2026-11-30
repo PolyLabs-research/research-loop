@@ -27,7 +27,8 @@ dev = [
 # commit installed and whether it had uncommitted changes.
 #
 # The pin is the head of Kepler's PR #13 (kepler.groups: one law across groups from repeated
-# runs), which builds on PR #12. To work against a local checkout instead:
+# runs), merged into its main on 2026-11-30 with the same tree. To work against a local
+# checkout instead:
 #   uv pip install -e ../kepler-experimentation
 [tool.uv.sources]
 kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "53552e4f4b142f9676d5b375fe25ffe7c8253804" }
