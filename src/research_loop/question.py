@@ -50,9 +50,13 @@ of them), so `robust = true` makes "pooled" the default, and asking for both is 
 instruments) and then which of the law's constants the groups share. The experiment is told
 the group: a function is called as `run(x, seed, group)`, a command has `{group}` in it, a table
 has a `group_column`, and a person is asked for one results file per group. Each group is asked
-as a question of its own, `<id>.<group>`; if they all come out with the same law, the law is
-fitted across the groups with each pattern of shared constants and the ties are tested
-(kepler.groups; `research_loop.groups`).
+The law is found from all the groups at once: each law is fitted to every group, with
+constants of its own in each, and judged by one test over every group's held-out settings, so
+that the groups' evidence adds up (`research_loop.joint`). `pool_groups = false` asks each
+group as a question of its own instead, `<id>.<group>`. Either way, with one law for every
+group, the law is then fitted across the groups with each pattern of shared constants and the
+ties are tested (kepler.groups; `research_loop.groups`). Pooled, `max_runs` is for all the
+groups together.
 
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
@@ -185,6 +189,9 @@ class Question:
     # several groups asked the same question, and then which constants they share (see the
     # module docstring); empty for an ordinary question
     groups: tuple[str, ...] = ()
+    # with groups: find the law from all the groups at once (research_loop.joint), each group
+    # keeping constants of its own; false asks each group on its own (research_loop.groups)
+    pool_groups: bool = True
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"

@@ -246,6 +246,9 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
         if cites.get("group_verdicts"):
             problems += _group_order(ledger, verdict)
             continue
+        if cites.get("runs"):
+            problems += _pooled_order(ledger, verdict, directory)
+            continue
         if not cites.get("run_started"):
             continue  # nothing was tested: no run to order
         where = f"verdict {verdict['seq']}"
@@ -271,20 +274,68 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
                 )
         if not run["seq"] < observed["seq"] < verdict["seq"]:
             problems.append(f"{where}: run, observations and verdict are out of order")
-        if not run["body"].get("records_file"):
-            continue  # an in-memory run leaves no records file to check
-        records_file = directory / run["body"]["records_file"]
-        start = int(run["body"]["records_offset"])
-        lines = {offset: digest for offset, digest, _ in record_lines(records_file)}
-        for ref in observed["body"].get("records", []):
-            if ref["offset"] < start:
-                problems.append(
-                    f"{where}: a record (offset {ref['offset']}) predates the run's start "
-                    f"(offset {start})"
-                )
-            elif lines.get(ref["offset"]) != ref["sha256"]:
-                problems.append(
-                    f"{where}: the record at offset {ref['offset']} of {records_file.name} is "
-                    "missing or changed"
-                )
+        problems += _records_order(where, directory, run, observed)
+    return problems
+
+
+def _records_order(where: str, directory: Path, run: dict, observed: dict) -> list[str]:
+    """Every record a run's observations used lies past the end the records file had when the
+    run started, with the content its hash says."""
+    if not run["body"].get("records_file"):
+        return []  # an in-memory run leaves no records file to check
+    problems = []
+    records_file = directory / run["body"]["records_file"]
+    start = int(run["body"]["records_offset"])
+    lines = {offset: digest for offset, digest, _ in record_lines(records_file)}
+    for ref in observed["body"].get("records", []):
+        if ref["offset"] < start:
+            problems.append(
+                f"{where}: a record (offset {ref['offset']}) predates the run's start "
+                f"(offset {start})"
+            )
+        elif lines.get(ref["offset"]) != ref["sha256"]:
+            problems.append(
+                f"{where}: the record at offset {ref['offset']} of {records_file.name} is "
+                "missing or changed"
+            )
+    return problems
+
+
+def _pooled_order(ledger: Ledger, verdict: dict, directory: Path) -> list[str]:
+    """A verdict over pooled groups: its predictions were written before any group's held-out
+    run started, and every group's run, observations and records are in order."""
+    where = f"verdict {verdict['seq']}"
+    cites = verdict["body"]["cites"]
+    problems = []
+    try:
+        runs = {g: ledger.get(h) for g, h in cites["runs"].items()}
+        observed = {g: ledger.get(h) for g, h in cites["heldout"].items()}
+        predictions = [ledger.get(h) for h in cites.get("predictions", [])]
+    except (KeyError, LedgerError) as exc:
+        return [f"{where}: cites a missing entry ({exc})"]
+    if set(runs) != set(observed):
+        return [f"{where}: its runs and its observations are not of the same groups"]
+    if not predictions:
+        problems.append(f"{where}: a run was judged without any prediction")
+    first = min(run["seq"] for run in runs.values())
+    for prediction in predictions:
+        if prediction["kind"] != "prediction":
+            problems.append(f"{where}: cites entry {prediction['seq']} as a prediction")
+        elif prediction["seq"] >= first:
+            problems.append(
+                f"{where}: prediction {prediction['seq']} was written after a run it was "
+                f"tested by started (entry {first})"
+            )
+    for group, run in runs.items():
+        seen = observed[group]
+        if run["kind"] != "run_started" or seen["kind"] != "observations":
+            problems.append(f"{where}: cites entries of the wrong kind for group {group}")
+            continue
+        if seen["body"].get("run") != run["hash"]:
+            problems.append(f"{where}: group {group}'s observations are not of the run it cites")
+        if not run["seq"] < seen["seq"] < verdict["seq"]:
+            problems.append(
+                f"{where}: group {group}'s run, observations and verdict are out of order"
+            )
+        problems += _records_order(f"{where}, group {group}", directory, run, seen)
     return problems

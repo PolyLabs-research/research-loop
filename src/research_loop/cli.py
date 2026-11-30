@@ -388,6 +388,7 @@ def cmd_ask(args) -> int:
 
         outcome = ask_groups(question, make, ledger, provenance=made_by, log=_stderr, resume=resume)
         extra = {
+            "pooled": not outcome.groups,
             "groups": {g: {"verdict": o.verdict, "law": o.law} for g, o in outcome.groups.items()},
             "sharing": outcome.sharing,
         }
@@ -489,21 +490,29 @@ def verify_lab(directory: Path, rerun: int) -> dict:
         "warnings": [],
         "reruns": {"checked": 0, "identical": 0},
     }
+    asked = []  # (question entry, group or None, its records file)
     for q in ledger.questions():
-        spec, records_file = q["body"].get("spec"), q["body"].get("records_file")
+        asked.append((q, None, q["body"].get("records_file")))
+        asked += [(q, g, f) for g, f in (q["body"].get("records_files") or {}).items()]
+    for q, group, records_file in asked:
+        spec = q["body"].get("spec")
         if not rerun or not spec or not records_file:
             continue
         where = f"question {q['seq']} ({q['body'].get('id')})"
+        where += f", group {group}" if group else ""
         if spec["experiment"]["kind"] not in ("function", "command"):
             continue  # a table or a person: there is nothing to run again
         if not spec.get("reproducible", True):
             out["warnings"].append(f"{where}: not reproducible by its own account, so not rerun")
             continue
         try:
-            experimenter = experimenter_for(Question.from_dict(spec), directory / records_file)
+            question = Question.from_dict(spec)
+            if group:  # one group's records of a question whose groups were pooled
+                question = question.for_group(group)
+            experimenter = experimenter_for(question, directory / records_file)
             different = 0
             lines = record_lines(directory / records_file)
-            for _, _, line in sample(lines, rerun, q["hash"]):
+            for _, _, line in sample(lines, rerun, q["hash"] + (group or "")):
                 out["reruns"]["checked"] += 1
                 same = canonical(experimenter.rerun(json.loads(line))).encode() == line
                 out["reruns"]["identical"] += same

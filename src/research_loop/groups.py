@@ -2,6 +2,10 @@
 
     ask_groups(question, make, ledger)
 
+By default the groups are pooled to find the law (research_loop.joint, which this hands over
+to). What follows is the other way, `pool_groups = false`, and what counts and robust
+summaries get: each group asked on its own.
+
 1. Record the question (`question` entry, its spec naming the groups).
 2. Ask it of each group in turn, as a question of its own: `<id>.<group>`, the experiment told
    the group, the whole loop of `research_loop.loop` with its own held-out rounds and verdict.
@@ -51,6 +55,16 @@ class GroupOutcome:
     sharing: dict | None  # what the tests support: shared, differ, candidates, note
 
 
+def pools(question: Question) -> bool:
+    """Whether the question's groups are pooled to find the law (research_loop.joint): asked
+    for, and possible. The joint fit is for plain values with errors from repeated runs (a
+    table's runs are counted when it is read: research_loop.joint says so if it has none)."""
+    repeated = question.kind == "table" or question.repeats >= 2
+    return bool(
+        question.pool_groups and question.data == "values" and not question.robust and repeated
+    )
+
+
 def _observations(ledger: Ledger, question_hash: str) -> tuple[list[Observation], list[str]]:
     """Every complete setting a question measured, fit and held out, and the entries they are in."""
     rows, entries = [], []
@@ -74,6 +88,11 @@ def ask_groups(
     records go, given the number its question entry has or will have. `resume`: the question
     entry of an earlier call to carry on from."""
     log = log or (lambda message: None)
+    pooled = resume["body"].get("pooled") if resume else pools(question)
+    if pooled:
+        from research_loop.joint import ask_joint
+
+        return ask_joint(question, make, ledger, provenance=provenance, log=log, resume=resume)
     if resume is None:
         resume = ledger.append(
             "question",
@@ -85,6 +104,7 @@ def ask_groups(
                 "records_file": None,
                 "questions_asked_before": len(ledger.questions()),
                 "groups": list(question.groups),
+                "pooled": False,
             },
         )
     qh = resume["hash"]

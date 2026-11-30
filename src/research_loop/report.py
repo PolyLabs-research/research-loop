@@ -168,7 +168,7 @@ def _sharing(body: dict) -> list[str]:
     lines += [
         "This step is a test, not a prediction: the ties were fixed by the question before any "
         "data, every pattern is tested, and the test uses every complete setting of every "
-        "group, those each group's own question held out included.",
+        "group, the held-out settings included.",
         "",
     ]
     return lines
@@ -246,9 +246,240 @@ def render_groups(ledger: Ledger, question_hash: str) -> str:
     return "\n".join(lines)
 
 
+def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
+    """One round of a question whose groups were pooled (research_loop.joint)."""
+    body = verdict["body"]
+    cites = body.get("cites") or {}
+    groups = spec["groups"]
+    lines = [f"## Round {body['round']}: {body['verdict']}", ""]
+    plan = ledger.get(cites["plan"]) if cites.get("plan") else None
+    ranking = (plan["body"]["ranking"] if plan else body.get("ranking")) or {}
+    fits = (plan["body"]["fits"] if plan else body.get("fits")) or {}
+    if ranking:
+        space = plan["body"]["space"] if plan else body.get("space", "?")
+        lines += [
+            f"### Each law fitted to every group at once ({space} space)",
+            "",
+            f"{ranking.get('note', '')}. Every group has constants of its own; the errors are "
+            "made from all the groups' runs.",
+            "",
+            "| Law | ΔBIC | Constants fitted | R² | Eligible |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for entry in ranking.get("entries", []):
+            eligible = "yes" if entry["eligible"] else f"no: {entry['reason']}"
+            lines.append(
+                f"| {entry['name']} | {_fmt(entry['delta_bic'], 2)} | {entry['n_constants']} | "
+                f"{_fmt(entry['r2'], 4)} | {eligible} |"
+            )
+        lines.append("")
+        best = fits.get(ranking.get("best") or "") or {}
+        terms, beta = best.get("scatter_terms"), best.get("scatter_beta")
+        if terms and beta and terms[-1] == "power":
+            lines += [
+                "Scatter of the runs: a level of variance for each group, and a variance that "
+                f"goes as the setting's mean to the power {_fmt(beta[-1], 2)}.",
+                "",
+            ]
+    if plan and plan["body"].get("chosen"):
+        chosen = ", ".join(_fmt(float(c)) for c in plan["body"]["chosen"])
+        names = plan["body"]["contenders"]
+        why = (
+            f"where {', '.join(names)} disagree most over the groups"
+            if len(names) > 1
+            else f"the furthest from anything fitted ({names[0]} is the only law in play)"
+        )
+        lines += [
+            f"Held-out settings chosen, the same in every group: {spec['x']} = {chosen}, {why}.",
+            "",
+        ]
+    design = plan["body"].get("design") if plan else None
+    if design:
+        a, b = design["pair"]
+        expected = _fmt(design["expected_delta_bic"], 2)
+        can = "Yes, in expectation" if design["sufficient"] else "Not in expectation"
+        lines += [
+            f"Can these settings decide between {a} and {b}? {can}: a BIC difference of "
+            f"{expected} over every group's settings, against a margin of "
+            f"{_fmt(design['margin'])}.",
+            "",
+        ]
+    predictions = [ledger.get(h) for h in cites.get("predictions", [])]
+    runs = {g: ledger.get(h) for g, h in (cites.get("runs") or {}).items()}
+    if predictions and runs:
+        first = min(run["seq"] for run in runs.values())
+        lines += [
+            f"### Predictions, recorded before any group's run (entries from {first}) started",
+            "",
+            f"| Law | Group | {spec['x']} | Predicted | 95% band | Entry |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+        for p in predictions:
+            pb = p["body"]
+            for i, (group, x) in enumerate(pb["order"]):
+                lines.append(
+                    f"| {pb['law']} | {group} | {_fmt(float(x))} | {_fmt(pb['y'][i])} | "
+                    f"{_fmt(pb['low'][i])} to {_fmt(pb['high'][i])} | {p['seq']} "
+                    f"{_short(p['hash'])} |"
+                )
+        lines.append("")
+    held = {g: ledger.get(h) for g, h in (cites.get("heldout") or {}).items()}
+    if held:
+        lines += ["### Held-out measurements", ""]
+        for group in groups:
+            if group in held:
+                lines += [f"Group {group}:", "", *_data_table(held[group]["body"], spec)]
+    tests = body.get("tests") or []
+    if tests:
+        lines += [
+            "### Held-out tests",
+            "",
+            "| Law | Result | p (every group at once) | Inside 95% band | p, each group alone |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for t in tests:
+            inside = f"{t['inside']} of {t['m']}" if t["m"] else "-"
+            alone = ", ".join(
+                f"{g} {_fmt(t['by_group'][g]['p'], 2)}"
+                for g in groups
+                if g in t.get("by_group", {})
+            )
+            lines.append(
+                f"| {t['law']} | {t['status']} | {_fmt(t['p'], 2)} | {inside} | {alone or '-'} |"
+            )
+        reference = sorted({t.get("reference") for t in tests if t.get("reference")})
+        lines += [
+            "",
+            "Each law is judged by one test over every group's held-out settings at once "
+            f"({', '.join(reference)}), with errors made from the runs of every group. The last "
+            "column is the same test on each group alone: it is not what decides, and shows "
+            "where a law fails.",
+        ]
+        skipped = sorted({s for t in tests for s in t.get("skipped", [])})
+        if skipped:
+            lines.append(f"\nNot tested (a run failed there): {', '.join(skipped)}.")
+        lines.append("")
+    for title, key, more in (
+        ("Laws that passed, refitted to every setting of every group", "combined_ranking", ""),
+        (
+            "Context: every law refitted to every setting of every group",
+            "all_data_ranking",
+            "Not part of the verdict, which rests on the pre-registered predictions.",
+        ),
+    ):
+        table = body.get(key)
+        if not table:
+            continue
+        lines += [f"### {title}", ""] + ([more, ""] if more else [])
+        lines += ["| Law | ΔBIC | R² | Eligible |", "| --- | --- | --- | --- |"]
+        for entry in table.get("entries", []):
+            eligible = "yes" if entry["eligible"] else f"no: {entry['reason']}"
+            lines.append(
+                f"| {entry['name']} | {_fmt(entry['delta_bic'], 2)} | {_fmt(entry['r2'], 4)} | "
+                f"{eligible} |"
+            )
+        lines.append("")
+    robust = body.get("robustness") or []
+    if robust:
+        lines += [
+            "### Robustness",
+            "",
+            "The same settings left out of every group's fit.",
+            "",
+            "| Variant | Leading law | Verdict | Same law |",
+            "| --- | --- | --- | --- |",
+        ]
+        for v in robust:
+            lines.append(
+                f"| {v['variant']} | {v['leading'] or '-'} | {v['verdict']} | "
+                f"{'yes' if v['agrees'] else 'NO'} |"
+            )
+        lines.append("")
+    lines += [f"Verdict entry {verdict['seq']} {_short(verdict['hash'])}.", ""]
+    return lines
+
+
+def render_pooled(ledger: Ledger, question_hash: str) -> str:
+    """The report of a question whose groups were pooled to find the law (research_loop.joint)."""
+    entries = entries_for(ledger, question_hash)
+    question = entries[0]
+    spec = question["body"]["spec"]
+    prov = question["body"].get("provenance") or {}
+    verdicts = [e for e in entries if e["kind"] == "verdict"]
+    final = verdicts[-1] if verdicts else None
+    number = question["body"].get("questions_asked_before", 0) + 1
+    lines = [f"# {question['body']['title']}", ""]
+    if final is None:
+        lines += ["**No verdict yet**: the question has not reached its first verdict.", ""]
+    else:
+        body = final["body"]
+        law = body.get("law")
+        headline = f"**Verdict: {body['verdict']}**"
+        if law:
+            headline += f": {law}, `{formula(law)}`, in every group"
+        elif body.get("leading"):
+            headline += f" (leading: {body['leading']})"
+        lines += [headline, "", body["note"] + ".", ""]
+        test = next((t for t in body.get("tests", []) if t["law"] == law), None) if law else None
+        if test and test.get("m"):
+            lines.append(
+                f"- Held out: {test['inside']} of {test['m']} settings, over the groups, inside "
+                f"the 95% band; joint test p = {_fmt(test['p'], 2)}."
+            )
+        robust = body.get("robustness") or []
+        if law and robust:
+            agree = sum(v["agrees"] for v in robust)
+            lines.append(
+                f"- Robustness: {agree} of {len(robust)} reduced fits (smallest settings "
+                "dropped, each setting left out, in every group) lead with the same law."
+            )
+        if law:
+            lines.append("")
+    files = question["body"].get("records_files") or {}
+    records = ", ".join(f"`{files[g]}`" for g in spec["groups"] if files.get(g)) or "-"
+    lines += [
+        "| | |",
+        "| --- | --- |",
+        f"| Question | `{spec['id']}`, ledger entry {question['seq']} {_short(question_hash)} |",
+        f"| Asked | {question['time']} |",
+        f"| Groups | {', '.join(spec['groups'])}, pooled to find the law |",
+        f"| x, y | {spec['x']}; {spec['y']} |",
+        f"| Experiment | {_experiment(spec)} |",
+        f"| Laws considered | {', '.join(spec['laws'])} |",
+        f"| Code | {_code(prov)} |",
+        f"| Records | {records} |",
+        f"| Questions in this ledger | {len(ledger.questions())} (this was number {number}); "
+        "every one asked is counted, since asking many questions turns up chance fits |",
+    ]
+    if final is not None:
+        lines.append(f"| Runs of the experiment | {_fmt(final['body'].get('runs'))} |")
+    lines.append("")
+    first = [
+        e
+        for e in entries
+        if e["kind"] == "observations" and e["body"]["role"] == "fit" and e["body"]["round"] == 0
+    ]
+    if first:
+        lines += ["## The fit settings", ""]
+        for entry in first:
+            lines += [f"Group {entry['body']['group']}:", "", *_data_table(entry["body"], spec)]
+    for verdict in verdicts:
+        lines += _pooled_round(ledger, verdict, spec)
+    for entry in entries:
+        if entry["kind"] == "sharing":
+            lines += _sharing(entry["body"])
+    if final is not None and final["body"].get("sharing_not_compared"):
+        why = final["body"]["sharing_not_compared"]
+        lines += ["## Which constants the groups share", "", f"Not compared: {why}.", ""]
+    lines += CHECKING
+    return "\n".join(lines)
+
+
 def render(ledger: Ledger, question_hash: str) -> str:
     entries = entries_for(ledger, question_hash)
     question = entries[0]
+    if question["body"].get("pooled"):
+        return render_pooled(ledger, question_hash)
     if question["body"].get("groups"):
         return render_groups(ledger, question_hash)
     spec = question["body"]["spec"]

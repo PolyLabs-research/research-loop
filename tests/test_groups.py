@@ -1,5 +1,6 @@
-"""A question asked of several groups: each group through the loop, then which constants the
-groups share."""
+"""A question asked of several groups, each group on its own (pool_groups = false): each group
+through the loop, then which constants the groups share. tests/test_joint.py has the default,
+the groups pooled."""
 
 import json
 import math
@@ -41,7 +42,7 @@ if __name__ == "__main__":
 
 HEAD = (
     'id = "{id}"\nfit_at = [8, 10, 12, 16, 20, 24, 32]\nheldout_pool = [40, 48, 64]\nrepeats = 5\n'
-    'groups = ["square", "hexagon", "triangle"]\n'
+    'groups = ["square", "hexagon", "triangle"]\npool_groups = false\n'
 )
 
 
