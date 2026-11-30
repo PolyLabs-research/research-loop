@@ -228,6 +228,57 @@ def render(result: dict) -> str:
     return "\n".join(lines)
 
 
+def judge(parts: list[dict], marks: dict) -> dict:
+    """The registered run (its three parts) against thresholds.toml [closeness]."""
+    cells = [c for part in parts for c in part["cells"]]
+    near = [c for part in parts if part.get("near") for c in part["cells"]]
+    groups = [c for c in cells if c["groups"]]
+    share = lambda rows, k, n: sum(c[k] for c in rows) / max(sum(c[n] for c in rows), 1)  # noqa: E731
+    close_in = [c for c in near if NEAR[c["law"]] <= 5.0]
+    named = sum(
+        c["verdicts"].get("found", 0) + c["verdicts"].get("approximate", 0) for c in close_in
+    )
+    approximate = sum(c["approximate"] for c in cells)
+    checks = {
+        "coverage_all": (share(cells, "held", "checked"), ">=", marks["coverage_all_min"]),
+        "coverage_groups": (share(groups, "held", "checked"), ">=", marks["coverage_groups_min"]),
+        "coverage_near": (share(near, "held", "checked"), ">=", marks["coverage_near_min"]),
+        "approximate_beyond": (
+            sum(c["approximate_beyond"] for c in cells) / max(approximate, 1), "<=",
+            marks["approximate_beyond_max"],
+        ),
+        "near_named": (named / max(sum(c["questions"] for c in close_in), 1), ">=",
+                       marks["near_named_min"]),
+    }  # fmt: skip
+    out = {
+        name: {"value": v, "op": op, "mark": m, "passed": bool(v >= m if op == ">=" else v <= m)}
+        for name, (v, op, m) in checks.items()
+    }
+    return {"passed": all(c["passed"] for c in out.values()), "checks": out,
+            "questions": sum(c["questions"] for c in cells),
+            "approximate": approximate}  # fmt: skip
+
+
+def render_judged(judged: dict, files: list[str]) -> str:
+    lines = [
+        "# The closeness check, registered run",
+        "",
+        f"**{'PASSED' if judged['passed'] else 'FAILED'}** against thresholds.toml [closeness], "
+        f"{judged['questions']} questions, {judged['approximate']} named approximate. The parts: "
+        + ", ".join(f"[{Path(f).name}]({Path(f).name})" for f in files)
+        + ".",
+        "",
+        "| Check | Value | Mark | |",
+        "| --- | --- | --- | --- |",
+    ]
+    for name, c in judged["checks"].items():
+        lines.append(
+            f"| {name} | {c['value']:.4f} | {c['op']} {c['mark']} | "
+            f"{'pass' if c['passed'] else 'FAIL'} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, required=True)
@@ -236,7 +287,22 @@ def main(argv=None) -> int:
     parser.add_argument("--groups-per-salt", type=int, default=None)
     parser.add_argument("--regimes", default="normal,thin,many")
     parser.add_argument("--near", action="store_true", help="the near-miss truths instead")
+    parser.add_argument(
+        "--judge",
+        nargs="+",
+        default=None,
+        help="judge these result files (.json) against the marks, write --out",
+    )
     args = parser.parse_args(argv)
+    if args.judge:
+        from research_loop.selfcheck import load_thresholds
+
+        parts = [json.loads(Path(f).read_text()) for f in args.judge]
+        judged = judge(parts, load_thresholds()["closeness"])
+        args.out.with_suffix(".json").write_text(json.dumps(judged, indent=1))
+        args.out.with_suffix(".md").write_text(render_judged(judged, args.judge))
+        print(render_judged(judged, args.judge))
+        return 0 if judged["passed"] else 1
     regimes = [r for r in args.regimes.split(",") if r]
     salts = [int(v) for v in args.salts.split(",")]
     grouped = (

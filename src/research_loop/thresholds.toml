@@ -58,3 +58,33 @@ max_false_difference_rate = 0.05
 # least this much of the questions (the look: 0.76 against 0.46).
 min_gain_over_each_alone = 0.15
 
+[closeness]
+# scripts/closeness_check.py, registered run on salts 23 and 24 (no run has used them), 20
+# questions a salt per cell (10 with three groups), in three parts as in the looks: (A) the
+# normal, thin and many regimes, groups on normal; (B) the precise regime, groups on precise;
+# (C) the near-miss truths on the precise regime, groups on precise. Written 2026-11-30 after
+# the three looks on salts 21 and 22 (docs/closeness-look*.md) and before the registered run.
+#
+# The bounds are built to hold for every law at once in at least 95% of questions. Where the
+# laws are many and the bounds tight, as in the near misses, a question fails whenever any
+# held-out setting's interval misses its truth, and the rate approaches 5%; elsewhere it is far
+# lower. The looks: 99.0% (A), 98.6% (B), 96.3% (C), 98.6% overall.
+#
+# Every law's bound held at every held-out setting in at least 95% of all the questions together
+# (2640 in all; at 95% the count's own spread is 0.4%), in at least 94% of the questions with
+# three groups (480; the looks: 97.9%), and in at least 92% of the near-miss questions (240; at
+# 95%, 1.4%).
+coverage_all_min = 0.95
+coverage_groups_min = 0.94
+coverage_near_min = 0.92
+# Of the laws named approximate, at most 5% may in truth have missed by more than the tolerance
+# somewhere (the looks: 0 of 54).
+approximate_beyond_max = 0.05
+# Where the logarithm in truth comes within the tolerance (the near misses with k = 2 and k = 5,
+# one group and three, on the precise regime: 120 questions), it is named, found or
+# approximate, in at least 70% of them (the looks: 82%; found exactly in 44, approximate in 54).
+near_named_min = 0.70
+# Where it does not (k = 8 and k = 10), no law is named approximate whose recorded predictions
+# in truth missed by more than the tolerance (the looks: none named at all): this is the mark
+# above, restated for the cells where it matters, and counted the same way.
+

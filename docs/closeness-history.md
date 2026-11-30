@@ -31,3 +31,32 @@ from 12% (many runs) to several hundred percent (thin data).
 So a fourth regime was added after this look, before any run of it: **precise**, 40 runs per
 setting at a spread of 5%, where the held-out values are known to a few percent and a law that
 is close but not exact can be named approximate. It gets a look of its own before the marks.
+
+## Look 3, the precise regime, 2026-11-30
+
+Salts 21 and 22, the precise regime (40 runs per setting, spread 5%), research-loop 67e2fa6:
+[closeness-look-precise.md](closeness-look-precise.md). **The bounds held in 710 of 720
+questions (98.6%)**; the lowest cell 90% (the exponential with three groups, 18 of 20, the same
+draws in both of its cells). Those two questions were looked at after the look: in each, one
+held-out setting's mean lay 3.8 and 4.2 of its own standard errors from its true value. A run
+of the generator itself (4,400 settings) gave errors of the size Student's t says (|z| above 3
+in 0.41% of settings, against 0.47%), so they were chance, of the kind the 5% allows. **Again
+no law was named approximate**: with the true law left out, the self-check's laws are far from
+one another, and the closest misses by far more than 10%.
+
+So near-miss truths were added (`--near`), before any run of them: a logarithm whose slope
+eases at large x by a chosen amount, asked with the six laws, so that a logarithm fitted at 8
+to 32 misses the held-out settings by about 2% (k = 2), 7% (k = 5), 14% (k = 8) and 22%
+(k = 10) at the furthest.
+
+## Look 4, near misses, 2026-11-30
+
+Salts 21 and 22, precise regime, research-loop b9d5a03:
+[closeness-look-near.md](closeness-look-near.md). **The bounds held in 231 of 240 questions
+(96.3%)**, as expected nearer 95% here: the bounds are tight, and a question fails whenever any
+held-out setting's interval misses its truth. **54 laws were named approximate, none of them in
+truth beyond the tolerance.** Where the logarithm comes within the tolerance (k = 2 and 5) it
+was named, found or approximate, in 82% of questions; where it does not (k = 8 and 10), never.
+
+The marks for a registered run were written after this look (`thresholds.toml` [closeness]).
+
