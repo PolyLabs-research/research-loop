@@ -241,6 +241,16 @@ groups differ and the data do not say in which constant, unless BIC separates th
 `decisive_bic`. The `sharing` entry records every pattern with its test, the verdict, and each
 group's constants with intervals, under the named pattern and with nothing shared.
 
+**Where the level is compared.** The law is written about a point inside the data before its
+constants are compared (`kepler.anchored_law`; the middle of the settings, or the question's
+`compare_at`), through whichever constant scales or shifts it: `a*(x/x0)**b` for a power law,
+`b + a*(x - x0)` for a line. That constant is then the law's value at x0. The fits are the
+same; the tie on it asks whether the groups are level with each other where they were
+measured, where before it asked whether their curves meet at x = 1 or x = 0, far outside the
+data, and there an amplitude and an exponent trade off: in Kepler's registered run the verdict
+could not say which of the two differed 88% to 95% of the time. The `sharing` entry records the
+anchor and the law as written, and the report labels the constant ("the level at L = 24 (a)").
+
 Kepler's `benchmark/groups.py` measured the comparison (HISTORY.md there; a registered run that
 passed every mark, three groups at 3, 5 and 10 runs per setting): a tie on an exponent the
 groups share rejected at the 1% level 0.6% to 1.35% of the time, the shared constant's interval
