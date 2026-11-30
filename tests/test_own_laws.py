@@ -196,3 +196,25 @@ def test_own_laws_are_for_values():
              "laws": ["mine"], "own_laws": {"mine": GOOD},
              "experiment": {"kind": "manual"}}
         )  # fmt: skip
+
+
+def test_an_own_law_is_compared_across_groups_where_the_data_are():
+    """Groups are compared with each law written about a point inside the data (kepler's
+    anchored_law). An own law goes through that the same way as the library's: its level is
+    the constant compared, and the law it becomes is the same curve."""
+    from kepler import anchored_law
+
+    own_laws.register({"edge": {"formula": "c + a*x**(-2/3)", "start": {"c": 2.0, "a": -1.0}}})
+    about, anchor = anchored_law("edge", 125.0)
+    assert anchor == {"x": 125.0, "constant": "c", "kind": "offset"}
+    assert about.params == ("c", "a")
+    # with its level set to the curve's value at x = 125, the anchored law is the same curve
+    c, a = 2.0, -4.0
+    level = c + a * 125.0 ** (-2 / 3)
+    for x in (100.0, 125.0, 800.0):
+        assert value(about, x, level, a) == pytest.approx(value(LAWS["edge"], x, c, a), rel=1e-12)
+
+
+def value(law, x, *constants):
+    expr, symbols = law.parametrized()
+    return float(expr.subs(dict(zip(symbols, constants, strict=True))).subs("x", x))
