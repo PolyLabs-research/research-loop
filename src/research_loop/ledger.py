@@ -38,7 +38,10 @@ from pathlib import Path
 from typing import Any
 
 GENESIS = "0" * 64
-KINDS = ("question", "run_started", "run_resumed", "observations", "plan", "prediction", "verdict")
+KINDS = (
+    "question", "run_started", "run_resumed", "observations", "plan", "prediction", "verdict",
+    "sharing",  # which constants a question's groups share (research_loop.groups)
+)  # fmt: skip
 
 
 class LedgerError(Exception):
@@ -196,6 +199,41 @@ def record_lines(path: str | Path) -> list[tuple[int, str, bytes]]:
     return out
 
 
+def _group_order(ledger: Ledger, verdict: dict) -> list[str]:
+    """A verdict over several groups: it cites each group's final verdict, written before it,
+    and its sharing entry, when it has one, was written after them and used only observations
+    of those groups' questions."""
+    where = f"verdict {verdict['seq']}"
+    cites = verdict["body"]["cites"]
+    problems = []
+    try:
+        parts = [ledger.get(h) for h in cites["group_verdicts"]]
+        sharing = ledger.get(cites["sharing"]) if cites.get("sharing") else None
+        used = [ledger.get(h) for h in ((sharing or {}).get("body", {}).get("cites") or {}).get(
+            "observations", [])]  # fmt: skip
+    except (KeyError, LedgerError, TypeError) as exc:
+        return [f"{where}: cites a missing entry ({exc})"]
+    questions = set()
+    for part in parts:
+        if part["kind"] != "verdict" or not part["body"].get("final"):
+            problems.append(f"{where}: cites entry {part['seq']} as a group's final verdict")
+        elif part["seq"] >= verdict["seq"]:
+            problems.append(f"{where}: a group's verdict (entry {part['seq']}) came after it")
+        questions.add(part["body"].get("question"))
+    if sharing is not None:
+        if sharing["kind"] != "sharing" or not sharing["seq"] < verdict["seq"]:
+            problems.append(f"{where}: its sharing entry is of the wrong kind or out of order")
+        if any(p["seq"] >= sharing["seq"] for p in parts):
+            problems.append(f"{where}: the groups were compared before every group was answered")
+        for entry in used:
+            if entry["kind"] != "observations" or entry["body"].get("question") not in questions:
+                problems.append(
+                    f"{where}: the comparison used entry {entry['seq']}, which is not one of "
+                    "its groups' observations"
+                )
+    return problems
+
+
 def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
     """The order check: every verdict cites predictions written before the run that tested
     them, that run started before its observations and the verdict, and every record those
@@ -205,6 +243,9 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
     problems = []
     for verdict in ledger.of("verdict"):
         cites = verdict["body"].get("cites") or {}
+        if cites.get("group_verdicts"):
+            problems += _group_order(ledger, verdict)
+            continue
         if not cites.get("run_started"):
             continue  # nothing was tested: no run to order
         where = f"verdict {verdict['seq']}"

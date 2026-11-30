@@ -123,6 +123,44 @@ its error and a test that it is 0, first over the fit settings and again with th
 bold when the runs do not scatter alike. Robust summaries (`robust = true`) are pooled. Runs
 that are not repeated have no scatter to follow, and are judged as before.
 
+### Several groups
+
+When the same experiment is done on several groups (lattices, materials, instruments,
+conditions), name them, and the loop asks two things: what law each group follows, and which
+of the law's constants the groups share.
+
+```toml
+groups = ["square", "hexagon", "triangle"]
+
+[experiment]
+kind = "function"
+function = "experiment.py:run"     # called as run(x, seed, group)
+```
+
+A command gets the group as `{group}`, a table says which column holds it (`group_column`),
+and a person is asked for one results file a group. Each group goes through the whole loop as
+a question of its own, `<id>.<group>`, with its own held-out predictions. If every group comes
+out with the same law, that law is fitted across the groups with every pattern of shared
+constants, with the same errors for every pattern, and each pattern's ties are tested.
+
+The report says only what those tests support. A tie that is rejected shows a difference; a tie
+that is not rejected shows nothing, so the groups are called "not distinguished" in a constant,
+never "the same" in it:
+
+```
+the groups differ in a and are not distinguished in b (p = 0.387 for that tie; tying any more
+was rejected)
+```
+
+When the data allow more than one account (the groups differ, but in the amplitude or in the
+exponent?), it says so and names neither. Kepler's benchmark measured why this needs care:
+with each setting's own error from three runs taken as exact, groups that share an exponent
+were said to differ a third of the time at the 1% level.
+
+This step is a test on every complete setting of every group, not a held-out prediction: the
+ties are fixed by the question before any data. It is made for values (not counts or
+successes, and not robust summaries), and only when the groups all come out with one law.
+
 ## The verdict
 
 | Verdict | Meaning |
@@ -188,10 +226,11 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - Errors in x are used when a table reports them with each single measurement (`x_err_column`,
   with `y_err_column`); not yet with repeated runs.
 - The laws come from Kepler's library. Nothing proposes a new form.
-- Counts and successes are handled (`data = "counts"` or `"successes"`), with one dispersion
-  for every setting. Counts whose variance grows faster than their mean (each run with a rate of
-  its own) are not modelled, and their tests run hot. Times that are only bounds (a run stopped
-  before its event) are not yet used.
+- Counts and successes are handled (`data = "counts"` or `"successes"`). Times that are only
+  bounds (a run stopped before its event) are not yet used.
+- Groups are each asked on their own and compared only when they all come out with one law. A
+  law that no single group can settle is not settled by putting the groups together, and the
+  comparison is made for values only.
 - The report is text and tables, with no plot.
 
 ## Research that is not "y against x"

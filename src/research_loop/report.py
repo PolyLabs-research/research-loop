@@ -76,9 +76,181 @@ def entries_for(ledger: Ledger, question_hash: str) -> list[dict]:
     ]
 
 
+CHECKING = [
+    "## Checking this report",
+    "",
+    "`lab verify <lab>` checks that no ledger entry was edited, that every prediction was "
+    "written before the run that tested it and that every held-out record was appended "
+    "after it, and, for an experiment that gives the same result for the same x and seed, "
+    "makes sample records again to confirm they come out the same.",
+    "",
+]
+
+
+def _code(prov: dict) -> str:
+    packages = prov.get("packages") or {}
+    code = ", ".join(
+        f"{name} {packages[name]}" for name in ("kepler", "numpy", "scipy") if name in packages
+    )
+    project = prov.get("project") or {}
+    commit = (
+        f"commit `{project['commit'][:10]}`" if project.get("commit") else "not in a git checkout"
+    )
+    if project.get("dirty"):
+        commit += " (with uncommitted changes)"
+    return f"{commit}; Python {prov.get('python', '?')}{'; ' + code if code else ''}"
+
+
+def _sharing(body: dict) -> list[str]:
+    """The `sharing` entry: every pattern with its test, what the tests support, the constants."""
+    scale = "the log scale" if body["space"] == "log" else "the linear scale"
+    data = "; ".join(
+        f"{g}: {body['settings'][g]} settings, {body['runs'][g]} runs" for g in body["groups"]
+    )
+    errors = {
+        "varying": "from the runs, a level of variance for each group and a power of each "
+        "setting's mean",
+        "pooled": "from the runs, one variance pooled over every setting of every group",
+        None: "none of their own (one run per setting): the scatter about the law stands in, "
+        "and the tests below are approximate",
+    }[body.get("scatter")]
+    lines = [
+        "## Which constants the groups share",
+        "",
+        f"`{body['law']}`, `{formula(body['law'])}`, fitted across the groups on {scale} to every "
+        f"complete setting of every group ({data}). Errors: {errors}.",
+        "",
+        "| Shared | Constants fitted | ΔBIC | Its ties against sharing nothing | p |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for entry in body["patterns"]:
+        shared = ", ".join(entry["shared"]) or "nothing"
+        if not entry["eligible"]:
+            lines.append(f"| {shared} | {entry['n_constants']} | - | {entry['reason']} | - |")
+            continue
+        tied = f"{_fmt(entry['lr_stat'])} on {entry['lr_dof']}" if entry["lr_dof"] else "(the base)"
+        lines.append(
+            f"| {shared} | {entry['n_constants']} | {_fmt(entry['delta_bic'], 2)} | {tied} | "
+            f"{_fmt(entry['p_value'], 2) if entry['lr_dof'] else '-'} |"
+        )
+    verdict = body["verdict"]
+    lines += [
+        "",
+        f"**{verdict['note'][0].upper()}{verdict['note'][1:]}.** Each tie is tested at the "
+        f"{_fmt(body['alpha'])} level. A tie that is rejected shows a difference; one that is "
+        'not shows nothing, so constants are called "not distinguished", never "the same".',
+        "",
+    ]
+    for title, key in (
+        ("The constants, as the tests leave them", "named"),
+        ("Each group on its own (nothing shared)", "free"),
+    ):
+        table = body.get(key)
+        if not table:
+            continue
+        lines += [
+            f"### {title}",
+            "",
+            "| Constant | Group | Value | 95% interval |",
+            "| --- | --- | --- | --- |",
+        ]
+        for name in body["constants"]:
+            first = table[body["groups"][0]][name]
+            rows = [("every group", first)] if first["shared"] else [
+                (g, table[g][name]) for g in body["groups"]
+            ]  # fmt: skip
+            for who, c in rows:
+                lines.append(
+                    f"| {name} | {who} | {_fmt(c['value'], 4)} | {_fmt(c['low'], 4)} to "
+                    f"{_fmt(c['high'], 4)} |"
+                )
+        lines.append("")
+    lines += [
+        "This step is a test, not a prediction: the ties were fixed by the question before any "
+        "data, every pattern is tested, and the test uses every complete setting of every "
+        "group, those each group's own question held out included.",
+        "",
+    ]
+    return lines
+
+
+def render_groups(ledger: Ledger, question_hash: str) -> str:
+    """The report of a question asked of several groups (research_loop.groups)."""
+    entries = entries_for(ledger, question_hash)
+    question = entries[0]
+    spec = question["body"]["spec"]
+    prov = question["body"].get("provenance") or {}
+    verdicts = [e for e in entries if e["kind"] == "verdict"]
+    final = verdicts[-1] if verdicts else None
+    parts = {
+        q["body"].get("group"): q
+        for q in ledger.questions()
+        if q["body"].get("parent") == question_hash
+    }
+    lines = [f"# {question['body']['title']}", ""]
+    if final is None:
+        lines += ["**No verdict yet**: not every group has been answered.", ""]
+    else:
+        body = final["body"]
+        headline = f"**Verdict: {body['verdict']}**"
+        if body.get("law"):
+            headline += f": {body['law']}, `{formula(body['law'])}`, in every group"
+        lines += [headline, "", body["note"] + ".", ""]
+    lines += [
+        "| | |",
+        "| --- | --- |",
+        f"| Question | `{spec['id']}`, ledger entry {question['seq']} {_short(question_hash)} |",
+        f"| Asked | {question['time']} |",
+        f"| Groups | {', '.join(spec['groups'])} |",
+        f"| x, y | {spec['x']}; {spec['y']} |",
+        f"| Experiment | {_experiment(spec)} |",
+        f"| Laws considered | {', '.join(spec['laws'])} |",
+        f"| Code | {_code(prov)} |",
+    ]
+    if final is not None:
+        lines.append(f"| Runs of the experiment | {_fmt(final['body'].get('runs'))} |")
+    lines += ["", "## Each group", ""]
+    lines += [
+        "| Group | Verdict | Law | Rounds | Runs | Its question |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for group in spec["groups"]:
+        part = parts.get(group)
+        if part is None:
+            lines.append(f"| {group} | not asked yet | | | | |")
+            continue
+        own = [
+            e for e in ledger.of("verdict") if e["body"].get("question") == part["hash"]
+        ]  # fmt: skip
+        last = own[-1]["body"] if own else {}
+        lines.append(
+            f"| {group} | {last.get('verdict', 'no verdict yet')} | {last.get('law') or '-'} | "
+            f"{_fmt(last.get('round'))} | {_fmt(last.get('runs'))} | `{part['body']['id']}`, "
+            f"entry {part['seq']} {_short(part['hash'])} |"
+        )
+    lines.append("")
+    for entry in entries:
+        if entry["kind"] == "sharing":
+            lines += _sharing(entry["body"])
+    if final is not None and final["body"].get("sharing_not_compared"):
+        why = final["body"]["sharing_not_compared"]
+        lines += ["## Which constants the groups share", "", f"Not compared: {why}.", ""]
+    for group in spec["groups"]:
+        if group not in parts:
+            continue
+        own = render(ledger, parts[group]["hash"]).split("\n")
+        cut = own.index(CHECKING[0]) if CHECKING[0] in own else len(own)
+        lines += [f"## Group {group}", ""]
+        lines += [f"#{line}" if line.startswith("#") else line for line in own[2:cut]]
+    lines += CHECKING
+    return "\n".join(lines)
+
+
 def render(ledger: Ledger, question_hash: str) -> str:
     entries = entries_for(ledger, question_hash)
     question = entries[0]
+    if question["body"].get("groups"):
+        return render_groups(ledger, question_hash)
     spec = question["body"]["spec"]
     prov = question["body"].get("provenance") or {}
     verdicts = [e for e in entries if e["kind"] == "verdict"]
@@ -100,16 +272,6 @@ def render(ledger: Ledger, question_hash: str) -> str:
         if law:
             lines += _answer(body, law)
 
-    packages = prov.get("packages") or {}
-    code = ", ".join(
-        f"{name} {packages[name]}" for name in ("kepler", "numpy", "scipy") if name in packages
-    )
-    project = prov.get("project") or {}
-    commit = (
-        f"commit `{project['commit'][:10]}`" if project.get("commit") else "not in a git checkout"
-    )
-    if project.get("dirty"):
-        commit += " (with uncommitted changes)"
     lines += [
         "| | |",
         "| --- | --- |",
@@ -118,7 +280,7 @@ def render(ledger: Ledger, question_hash: str) -> str:
         f"| x, y | {spec['x']}; {spec['y']} |",
         f"| Experiment | {_experiment(spec)} |",
         f"| Laws considered | {', '.join(spec['laws'])} |",
-        f"| Code | {commit}; Python {prov.get('python', '?')}{'; ' + code if code else ''} |",
+        f"| Code | {_code(prov)} |",
         f"| Records | `{question['body'].get('records_file') or '-'}` |",
         f"| Questions in this ledger | {len(ledger.questions())} (this was number {number}); "
         "every one asked is counted, since asking many questions turns up chance fits |",
@@ -134,15 +296,7 @@ def render(ledger: Ledger, question_hash: str) -> str:
     for verdict in verdicts:
         lines += _round(ledger, verdict, spec)
 
-    lines += [
-        "## Checking this report",
-        "",
-        "`lab verify <lab>` checks that no ledger entry was edited, that every prediction was "
-        "written before the run that tested it and that every held-out record was appended "
-        "after it, and, for an experiment that gives the same result for the same x and seed, "
-        "makes sample records again to confirm they come out the same.",
-        "",
-    ]
+    lines += CHECKING
     return "\n".join(lines)
 
 

@@ -75,10 +75,13 @@ def ask(
     records_file: str | None = None,
     log: Callable[[str], None] | None = None,
     resume: dict | None = None,
+    parent: str | None = None,
 ) -> Outcome:
-    """`resume`: the question entry of an earlier call to carry on from (module docstring)."""
+    """`resume`: the question entry of an earlier call to carry on from (module docstring).
+    `parent`: the question this one is one group's part of (research_loop.groups)."""
     log = log or (lambda message: None)
     if resume is None:
+        part = {"parent": parent, "group": question.group} if parent else {}
         resume = ledger.append(
             "question",
             {
@@ -88,6 +91,7 @@ def ask(
                 "provenance": provenance or {},
                 "records_file": records_file,
                 "questions_asked_before": len(ledger.questions()),
+                **part,
             },
         )
     qh = resume["hash"]

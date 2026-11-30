@@ -57,9 +57,11 @@ from collections.abc import Sequence
 
 import numpy as np
 from kepler import (
+    LAWS,
     Fit,
     Runs,
     Tallies,
+    compare_sharing_runs,
     covariance_parts,
     fit,
     fit_runs,
@@ -69,6 +71,7 @@ from kepler import (
     predict,
     predict_covariance,
     rank,
+    sharing_verdict,
     summarise,
     tally_heldout_statistic,
     varying_heldout_statistic,
@@ -570,3 +573,54 @@ def fragility(
             }
         )
     return out
+
+
+def sharing_body(
+    question: Question, law: str, by_group: dict[str, Sequence[Observation]], space: str
+) -> dict:
+    """Which of `law`'s constants the groups share, from every complete setting of every group
+    (kepler.groups): the patterns with their tests, what the tests support at the question's
+    alpha, and each group's constants. The ledger's `sharing` entry holds it."""
+    runs = {g: runs_of(usable(rows, space), space) for g, rows in by_group.items()}
+    names = list(LAWS[law].params)
+    sharing = compare_sharing_runs(law, runs, scatter=question.scatter)
+    verdict = sharing_verdict(sharing, names, alpha=question.alpha, margin=question.decisive_bic)
+    free = sharing.entry(()).fit
+    from_runs = free.dispersion_design is not None
+
+    def constants(group_fit) -> dict:
+        out = {}
+        for g in group_fit.groups:
+            one = group_fit.fit_for(g)
+            bounds = intervals(one)
+            out[g] = {
+                name: {
+                    "value": one.value(name),
+                    "se": one.error(name),
+                    "low": bounds[name][0],
+                    "high": bounds[name][1],
+                    "shared": name in group_fit.shared,
+                }
+                for name in names
+            }
+        return out
+
+    named = sharing.entry(verdict.shared).fit if verdict.shared is not None else None
+    return {
+        "law": law,
+        "formula": LAWS[law].formula,
+        "space": space,
+        "scatter": question.scatter if from_runs else None,
+        "errors": "runs" if from_runs else "scatter",
+        "alpha": question.alpha,
+        "margin": question.decisive_bic,
+        "groups": list(runs),
+        "constants": names,
+        "settings": {g: r.settings for g, r in runs.items()},
+        "runs": {g: r.n_runs for g, r in runs.items()},
+        "patterns": [e.to_dict() for e in sharing.entries],
+        "note": sharing.note,
+        "verdict": verdict.to_dict(),
+        "free": constants(free) if free.success else None,
+        "named": constants(named) if named is not None and named.success else None,
+    }

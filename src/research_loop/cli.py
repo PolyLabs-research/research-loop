@@ -285,7 +285,8 @@ def cmd_status(args) -> int:
             body = verdicts[-1]["body"]
             state = body["verdict"] + (f": {body['law']}" if body.get("law") else "")
             state += "" if body.get("final") else " so far (ask again to carry on)"
-        print(f"  {q['body'].get('id', '?'):<40} {state}")
+        name = ("  " if q["body"].get("parent") else "") + q["body"].get("id", "?")
+        print(f"  {name:<40} {state}")  # one group's part of a question sits under it
     if not asked:
         print("  none asked yet (lab ask questions/NAME.toml)")
     print("\nStudies")
@@ -366,24 +367,41 @@ def cmd_ask(args) -> int:
                 "changed question a new id, or ask with --again to start it afresh"
             )
     seq = resume["seq"] if resume else len(ledger)
-    records_file = f"records/{question.id}-{seq}.jsonl"
-    experimenter = experimenter_for(
-        question,
-        lab / records_file,
-        args.workers,
-        progress=_stderr,
-        results=lab / "results" / f"{question.id}.csv",
-    )
     project = find(args.question)
-    outcome = ask(
-        question,
-        experimenter,
-        ledger,
-        provenance=provenance(project.root if project else args.question.resolve().parent),
-        records_file=records_file,
-        log=_stderr,
-        resume=resume,
-    )
+    made_by = provenance(project.root if project else args.question.resolve().parent)
+
+    def make(q, number: int):
+        """The experimenter for a question (or one group's part of it) and its records file."""
+        records = f"records/{q.id}-{number}.jsonl"
+        made = experimenter_for(
+            q,
+            lab / records,
+            args.workers,
+            progress=_stderr,
+            results=lab / "results" / f"{q.id}.csv",
+        )
+        return made, records
+
+    extra = {}
+    if question.groups:
+        from research_loop.groups import ask_groups
+
+        outcome = ask_groups(question, make, ledger, provenance=made_by, log=_stderr, resume=resume)
+        extra = {
+            "groups": {g: {"verdict": o.verdict, "law": o.law} for g, o in outcome.groups.items()},
+            "sharing": outcome.sharing,
+        }
+    else:
+        experimenter, records_file = make(question, seq)
+        outcome = ask(
+            question,
+            experimenter,
+            ledger,
+            provenance=made_by,
+            records_file=records_file,
+            log=_stderr,
+            resume=resume,
+        )
     report = lab / "reports" / f"{question.id}-{seq}.md"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(render(ledger, outcome.question_hash))
@@ -398,6 +416,7 @@ def cmd_ask(args) -> int:
                 "note": outcome.note,
                 "rounds": outcome.rounds,
                 "runs": outcome.runs,
+                **extra,
                 "report": str(report),
                 "ledger": str(ledger.path),
             },
@@ -411,8 +430,9 @@ def _find_question(ledger: Ledger, key: str | None) -> dict:
     questions = ledger.questions()
     if not questions:
         raise ProjectError("the ledger holds no question")
-    if key is None:
-        return questions[-1]
+    if key is None:  # the last question asked, not one group's part of it
+        whole = [q for q in questions if not q["body"].get("parent")]
+        return (whole or questions)[-1]
     for q in reversed(questions):
         if key in (q["body"].get("id"), str(q["seq"])) or q["hash"].startswith(key):
             return q

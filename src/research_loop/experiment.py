@@ -275,9 +275,11 @@ def load_function(spec: str) -> Callable:
     return function
 
 
-def _call(spec: str, x: float, seed: int) -> dict:
-    """One run, in whichever process: the function is loaded there by its file."""
-    return result(load_function(spec)(_plain(x), seed))
+def _call(spec: str, x: float, seed: int, group: str | None = None) -> dict:
+    """One run, in whichever process: the function is loaded there by its file. A question asked
+    of several groups hands the function its group as a third argument."""
+    function = load_function(spec)
+    return result(function(_plain(x), seed) if group is None else function(_plain(x), seed, group))
 
 
 def _plain(x: float) -> int | float:
@@ -290,7 +292,7 @@ class FunctionExperimenter(RecordsExperimenter):
     processes; their records are written in the same order either way."""
 
     def run_one(self, x: float, seed: int) -> dict:
-        return _call(self.question.experiment["function"], x, seed)
+        return _call(self.question.experiment["function"], x, seed, self.question.group)
 
     def produce(self, tasks):
         if self.workers == 1 or len(tasks) < 2:
@@ -299,7 +301,8 @@ class FunctionExperimenter(RecordsExperimenter):
         spec = self.question.experiment["function"]
         with ProcessPoolExecutor(self.workers) as pool:
             xs, seeds = zip(*tasks, strict=True)
-            made = pool.map(_call, [spec] * len(tasks), xs, seeds)
+            groups = [self.question.group] * len(tasks)
+            made = pool.map(_call, [spec] * len(tasks), xs, seeds, groups)
             for (x, seed), fields in zip(tasks, made, strict=True):
                 yield {"x": x, "seed": seed, **fields}
 
@@ -318,7 +321,11 @@ class CommandExperimenter(RecordsExperimenter):
 
     def run_one(self, x: float, seed: int) -> dict:
         spec = self.question.experiment
-        argv = shlex.split(spec["command"].format(x=_plain(x), seed=seed))
+        try:
+            line = spec["command"].format(x=_plain(x), seed=seed, group=self.question.group or "")
+        except (KeyError, IndexError) as exc:
+            raise QuestionError(f"the command has a field the loop does not fill: {exc}") from None
+        argv = shlex.split(line)
         try:
             done = subprocess.run(
                 argv,
@@ -394,6 +401,8 @@ class TableExperimenter(RowsExperimenter):
             spec.get("x_err_column"),
             spec.get("trials_column"),
             spec.get("exposure_column"),
+            spec.get("group_column"),
+            self.question.group,
         )
 
 
@@ -405,6 +414,11 @@ class ManualExperimenter(RowsExperimenter):
     def __init__(self, question, records_path, workers=1, progress=None, results=None) -> None:
         super().__init__(question, records_path, workers, progress)
         self.results = Path(question.experiment.get("results") or results)
+        if question.group and question.experiment.get("results"):
+            # one file a group: results.csv becomes results.<group>.csv
+            self.results = self.results.with_name(
+                f"{self.results.stem}.{question.group}{self.results.suffix}"
+            )
 
     def rows(self) -> list[dict]:
         if not self.results.is_file():
@@ -428,9 +442,10 @@ class ManualExperimenter(RowsExperimenter):
                     csv.writer(f).writerow(["x", "y"])
             q = self.question
             needed = "\n".join(f"    {q.x} = {x:g}: {n} more" for x, n in short)
+            whose = f" for group {q.group}" if q.group else ""
             raise Pending(
-                f"Measure {q.y} at these settings, one row per run (leave y empty for a run "
-                f"that failed):\n{needed}\nAdd the rows to {self.results} (columns x, y), "
+                f"Measure {q.y}{whose} at these settings, one row per run (leave y empty for a "
+                f"run that failed):\n{needed}\nAdd the rows to {self.results} (columns x, y), "
                 "then ask again."
             )
         return todo

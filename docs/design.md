@@ -187,3 +187,49 @@ It does not go with `robust` (Kepler has no robust form of it: a question with `
 is pooled unless it says otherwise, and asking for both is an error), and it is for values:
 counts and successes have their own errors, above.
 
+
+## Several groups (2026-11-29)
+
+`groups = [...]` on a question (`research_loop.groups`). The experiment is told the group: a
+function is called `run(x, seed, group)`, a command has `{group}`, a table a `group_column`, a
+person one results file a group.
+
+**How it is put together.** Each group is asked as a question of its own, `<id>.<group>`, by the
+loop as it stands: its own fit settings, held-out rounds, predictions written before they are
+tested, and verdict. The whole question's ledger entry names the groups, and each group's
+entry names it as `parent`. Nothing in the loop changed but that. When every group has a
+verdict and they all found the same law, one more step compares the groups, and a `verdict`
+entry for the whole question cites each group's verdict and the comparison.
+
+**The comparison** is Kepler's (`kepler.groups`): the law fitted across the groups with every
+pattern of shared constants, to every complete setting of every group, with errors made from
+the runs and the same for every pattern (a level of variance for each group and a power of the
+setting's mean, or with `scatter = "pooled"` one variance for all). Each pattern's ties are
+tested against sharing nothing by the extra sum of squares. `sharing_verdict` then says what
+the tests support at the question's `alpha`: the patterns whose ties are not rejected, and that
+are not part of a larger pattern also not rejected, are the simplest accounts the data allow.
+One such account: the groups are shown to differ in every constant outside it and are "not
+distinguished" in those inside. Several: the groups differ and the data do not say in which
+constant, unless BIC separates the accounts by `decisive_bic`. The `sharing` entry records
+every pattern with its test, the verdict, and each group's constants with intervals, under the
+named pattern and with nothing shared.
+
+**What is and is not pre-registered.** The law in each group is, as for any question. The
+comparison is not a prediction. It is a test of ties fixed by the question before any data,
+with every pattern tested and the level set beforehand, on all the data, held-out settings
+included. That is sound as a test and is said in the report. A tie not rejected is never
+reported as true.
+
+**Why not BIC's pick.** Kepler's `compare_sharing` names the pattern with the fewest constants
+within an Occam window of the lowest BIC. Two patterns with as many constants each (one
+exponent and an amplitude a group, or one amplitude and an exponent a group) are then chosen
+between by whichever BIC is lower, and for a power law measured away from x = 1 the data often
+cannot tell them apart: on a scratch stream the wrong one of the two was named about three
+times in ten.
+
+**What it does not do.** A group whose law the loop cannot settle is not helped by the others:
+if the groups do not all come out with one law the comparison is not made (give the law with
+`laws = ["power"]` to ask only about its constants). `max_runs` is for each group. The
+comparison is for values with plain means: not counts or successes, and not `robust`. Groups
+fitted on different scales (one with values at or below zero) are not compared.
+

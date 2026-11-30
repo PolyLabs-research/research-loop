@@ -46,6 +46,14 @@ not, and a true law then fails its held-out test at the noisy end. The report sa
 round whether the runs scatter alike. Robust summaries are pooled (Kepler has no varying form
 of them), so `robust = true` makes "pooled" the default, and asking for both is an error.
 
+`groups = ["square", "hexagon"]` asks the question of several groups (lattices, materials,
+instruments) and then which of the law's constants the groups share. The experiment is told
+the group: a function is called as `run(x, seed, group)`, a command has `{group}` in it, a table
+has a `group_column`, and a person is asked for one results file per group. Each group is asked
+as a question of its own, `<id>.<group>`; if they all come out with the same law, the law is
+fitted across the groups with each pattern of shared constants and the ties are tested
+(kepler.groups; `research_loop.groups`).
+
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
 """
@@ -56,7 +64,7 @@ import csv
 import math
 import re
 import tomllib
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 from kepler import GROWTH_LAWS, LAWS, PROBABILITY_LAWS
@@ -84,14 +92,20 @@ def table_rows(
     x_err_column: str | None = None,
     trials_column: str | None = None,
     exposure_column: str | None = None,
+    group_column: str | None = None,
+    group: str | None = None,
 ) -> list[dict]:
     """The rows of a table experiment: {"x", "y", "y_err", "x_err"}, in file order. A row whose y is
-    empty or not a number is kept with y None (a measurement that failed)."""
+    empty or not a number is kept with y None (a measurement that failed). With a
+    `group_column` every row carries its "group", and `group` keeps that group's rows only."""
     delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
     rows = []
     with path.open(newline="") as f:
         reader = csv.DictReader(f, delimiter=delimiter)
-        wanted = (x_column, y_column, err_column, x_err_column, trials_column, exposure_column)
+        wanted = (
+            x_column, y_column, err_column, x_err_column, trials_column, exposure_column,
+            group_column,
+        )  # fmt: skip
         missing = [c for c in wanted if c and c not in reader.fieldnames]
         if missing:
             raise QuestionError(f"{path.name} has no column {', '.join(missing)}")
@@ -100,9 +114,13 @@ def table_rows(
                 x = float(row[x_column])
             except (TypeError, ValueError):
                 continue
+            label = str(row[group_column]).strip() if group_column else None
+            if group is not None and label != group:
+                continue
             rows.append(
                 {
                     "x": x,
+                    "group": label,
                     "y": _number(row[y_column]),
                     "y_err": _number(row.get(err_column)),
                     "x_err": _number(row.get(x_err_column)),
@@ -164,6 +182,9 @@ class Question:
     # setting on the fit scale. Left out, it is "varying" for values that are not summarised
     # robustly and "pooled" otherwise (see the module docstring)
     scatter: str | None = None
+    # several groups asked the same question, and then which constants they share (see the
+    # module docstring); empty for an ordinary question
+    groups: tuple[str, ...] = ()
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
@@ -204,6 +225,16 @@ class Question:
             out.append(
                 "robust summaries are for values; counts and successes have their own errors"
             )
+        if self.groups:
+            bad = [g for g in self.groups if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", g)]
+            if bad:
+                out.append(f"group names must be letters, digits, '.', '_' or '-' (got {bad})")
+            if len(self.groups) < 2 or len(set(self.groups)) != len(self.groups):
+                out.append("groups needs at least two names, each once")
+            if kind == "table" and not self.experiment.get("group_column"):
+                out.append("a table asked of several groups needs `group_column`")
+            if self.experiment.get("group") is not None:
+                out.append("[experiment] group is set by the loop, one group at a time")
         if self.scatter not in SCATTER:
             out.append(f"scatter must be one of {SCATTER} (got {self.scatter!r})")
         elif self.scatter == "varying" and self.data != "values":
@@ -252,8 +283,22 @@ class Question:
         data["fit_at"] = list(self.fit_at)
         data["heldout_pool"] = list(self.heldout_pool)
         data["laws"] = list(self.laws)
+        data["groups"] = list(self.groups)
         data["max_runs"] = None if math.isinf(self.max_runs) else self.max_runs
         return data
+
+    @property
+    def group(self) -> str | None:
+        """The group this question is asked of, when it is one group's part of a larger one."""
+        return self.experiment.get("group")
+
+    def for_group(self, group: str) -> Question:
+        """One group's question: the same in everything, with the experiment told the group."""
+        if group not in self.groups:
+            raise QuestionError(f"{self.id} has no group {group!r}")
+        return replace(
+            self, id=f"{self.id}.{group}", groups=(), experiment={**self.experiment, "group": group}
+        )
 
     @classmethod
     def from_dict(cls, data: dict, base: Path | None = None) -> Question:
@@ -292,16 +337,24 @@ class Question:
                 experiment.get("x_err_column"),
                 experiment.get("trials_column"),
                 experiment.get("exposure_column"),
+                experiment.get("group_column"),
+                experiment.get("group"),
             )
+            names = [str(g) for g in data.get("groups") or []]
+            if names and experiment.get("group_column"):
+                rows = [r for r in rows if r["group"] in names]  # the groups asked about
             have = {xkey(r["x"]) for r in rows}
             if "fit_at" not in data:
                 fit, held = split_table([r["x"] for r in rows])
                 values["fit_at"] = fit
                 values.setdefault("heldout_pool", held)
             wanted = [*values.get("fit_at", []), *values.get("heldout_pool", [])]
-            absent = [v for v in wanted if xkey(v) not in have]
-            if absent:
-                raise QuestionError(f"{path.name} has no rows at x = {absent}")
+            for name in names if experiment.get("group_column") else [None]:
+                here = have if name is None else {xkey(r["x"]) for r in rows if r["group"] == name}
+                absent = [v for v in wanted if xkey(v) not in here]
+                if absent:
+                    whose = "" if name is None else f" for group {name}"
+                    raise QuestionError(f"{path.name} has no rows at x = {absent}{whose}")
         missing = [k for k in ("fit_at", "heldout_pool") if k not in values]
         if missing:
             raise QuestionError(f"missing {', '.join(missing)}")
@@ -312,6 +365,10 @@ class Question:
             raise QuestionError("fit_at and heldout_pool are lists of numbers") from None
         if "laws" in values:
             values["laws"] = tuple(values["laws"])
+        if "groups" in values:
+            if isinstance(values["groups"], str) or not isinstance(values["groups"], list | tuple):
+                raise QuestionError("groups is a list of names")
+            values["groups"] = tuple(str(g) for g in values["groups"])
         if values.get("max_runs") is None:
             values.pop("max_runs", None)
         for name in ("alpha", "decisive_bic", "equivalence", "contender_window"):
