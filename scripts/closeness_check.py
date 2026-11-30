@@ -20,6 +20,12 @@ few percent and a law that is close but not exact can be named approximate. With
 pooled (an `a` of their own each), on the first regime given. Every question has
 `tolerance = 0.10`.
 
+With `--near`, the truths are instead near misses: a logarithm whose slope eases at large x,
+25 ln x - 20 - k (ln x / ln 8)^2, asked with the six laws. A logarithm fitted at 8 to 32 then
+misses the held-out settings by a known amount, which grows with k (at x = 128: 2% for k = 2,
+7% for k = 5, 14% for k = 8, 22% for k = 10), on either side of the 10% tolerance. These are
+the questions in which a law can be named approximate, rightly or wrongly.
+
 Draws are seeded by (law, replicate, runs, salt), and for groups by the group too.
 """
 
@@ -45,6 +51,25 @@ from research_loop.selfcheck import (
 )
 
 TOLERANCE = 0.10
+NEAR = {"bent2": 2.0, "bent5": 5.0, "bent8": 8.0, "bent10": 10.0}  # k of the near misses
+
+
+def bent(k: float, scale: float = 1.0):
+    """The near-miss truth: a logarithm whose slope eases at large x (module docstring)."""
+    return lambda x: scale * (25.0 * math.log(x) - 20.0 - k * (math.log(x) / math.log(8)) ** 2)
+
+
+class NearExperimenter(SyntheticExperimenter):
+    """SyntheticExperimenter with a near-miss truth in place of a library law."""
+
+    def __init__(self, truth, question, spread, rng) -> None:
+        super().__init__("logarithmic", TRUE_LAWS["logarithmic"], question, spread, rng)
+        self._truth = truth
+
+    def truth(self, x: float) -> float:
+        return float(self._truth(float(x)))
+
+
 REGIMES = {
     "normal": {"repeats": 20, "spread": 0.35},
     "thin": {"repeats": 4, "spread": 0.6},
@@ -57,6 +82,8 @@ LIBRARIES = ("with its own law", "without it")
 
 
 def _truth(law: str, scale: float = 1.0):
+    if law in NEAR:
+        return bent(NEAR[law], scale)
     probe = SyntheticExperimenter(
         law, {**TRUE_LAWS[law], "a": TRUE_LAWS[law]["a"] * scale},
         synthetic_question(law, 1), 0.0, np.random.default_rng(0),
@@ -66,6 +93,11 @@ def _truth(law: str, scale: float = 1.0):
 
 def _question(law: str, repeats: int, library: str, groups: bool):
     laws = tuple(TRUE_LAWS) if library == LIBRARIES[0] else tuple(k for k in TRUE_LAWS if k != law)
+    if law in NEAR:
+        return dataclasses.replace(
+            synthetic_question("logarithmic", repeats), id=f"closeness-{law}", tolerance=TOLERANCE,
+            **({"groups": tuple(GROUP_SCALES), "pool_groups": True} if groups else {}),
+        )  # fmt: skip
     extra = {"groups": tuple(GROUP_SCALES), "pool_groups": True} if groups else {}
     return dataclasses.replace(
         synthetic_question(law, repeats), laws=laws, tolerance=TOLERANCE, **extra
@@ -108,7 +140,7 @@ def _check(ledger: Ledger, verdict: dict, truths: dict, space: str) -> dict | No
 def run(law: str, regime: str, library: str, replicates: int, salt: int, groups: bool) -> dict:
     setting = REGIMES[regime]
     question = _question(law, setting["repeats"], library, groups)
-    law_index = list(TRUE_LAWS).index(law)
+    law_index = [*TRUE_LAWS, *NEAR].index(law)
     out = {"questions": 0, "checked": 0, "held": 0, "verdicts": {}, "approximate": 0,
            "approximate_beyond": 0, "closest_within": 0, "bounds": []}  # fmt: skip
     bounds = out["bounds"]
@@ -119,17 +151,23 @@ def run(law: str, regime: str, library: str, replicates: int, salt: int, groups:
 
             def make(part, seq, replicate=replicate):
                 index = list(GROUP_SCALES).index(part.group)
-                params = {**TRUE_LAWS[law], "a": TRUE_LAWS[law]["a"] * GROUP_SCALES[part.group]}
                 rng = np.random.default_rng([law_index, replicate, setting["repeats"], salt, index])
+                if law in NEAR:
+                    truth = bent(NEAR[law], GROUP_SCALES[part.group])
+                    return NearExperimenter(truth, part, setting["spread"], rng), None
+                params = {**TRUE_LAWS[law], "a": TRUE_LAWS[law]["a"] * GROUP_SCALES[part.group]}
                 return SyntheticExperimenter(law, params, part, setting["spread"], rng), None
 
             outcome = ask_groups(question, make, ledger)
             truths = {g: _truth(law, s) for g, s in GROUP_SCALES.items()}
         else:
             rng = np.random.default_rng([law_index, replicate, setting["repeats"], salt])
-            experimenter = SyntheticExperimenter(
-                law, TRUE_LAWS[law], question, setting["spread"], rng
-            )
+            if law in NEAR:
+                experimenter = NearExperimenter(bent(NEAR[law]), question, setting["spread"], rng)
+            else:
+                experimenter = SyntheticExperimenter(
+                    law, TRUE_LAWS[law], question, setting["spread"], rng
+                )
             outcome = ask(question, experimenter, ledger)
             truths = {None: _truth(law)}
         out["questions"] += 1
@@ -197,6 +235,7 @@ def main(argv=None) -> int:
     parser.add_argument("--per-salt", type=int, default=20)
     parser.add_argument("--groups-per-salt", type=int, default=None)
     parser.add_argument("--regimes", default="normal,thin,many")
+    parser.add_argument("--near", action="store_true", help="the near-miss truths instead")
     args = parser.parse_args(argv)
     regimes = [r for r in args.regimes.split(",") if r]
     salts = [int(v) for v in args.salts.split(",")]
@@ -205,11 +244,13 @@ def main(argv=None) -> int:
     )
     began = time.time()
     cells = []
-    plan = [(law, regime, library, False, args.per_salt) for law in TRUE_LAWS
-            for regime in regimes for library in LIBRARIES]  # fmt: skip
+    truths = list(NEAR) if args.near else list(TRUE_LAWS)
+    libraries = LIBRARIES[:1] if args.near else LIBRARIES  # the six laws, the logarithm close
+    plan = [(law, regime, library, False, args.per_salt) for law in truths
+            for regime in regimes for library in libraries]  # fmt: skip
     if grouped:
-        plan += [(law, regimes[0], library, True, grouped) for law in TRUE_LAWS
-                 for library in LIBRARIES]  # fmt: skip
+        plan += [(law, regimes[0], library, True, grouped) for law in truths
+                 for library in libraries]  # fmt: skip
     for law, regime, library, groups, per_salt in plan:
         total = None
         for salt in salts:
@@ -241,6 +282,7 @@ def main(argv=None) -> int:
         "salts": salts,
         "per_salt": args.per_salt,
         "regimes": regimes,
+        "near": args.near,
         "cells": cells,
         "seconds": time.time() - began,
     }
