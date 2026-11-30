@@ -60,3 +60,27 @@ was named, found or approximate, in 82% of questions; where it does not (k = 8 a
 
 The marks for a registered run were written after this look (`thresholds.toml` [closeness]).
 
+## Registered run, 2026-11-30: PASSED
+
+Salts 23 and 24, the three parts of the looks, research-loop e84c9ed (the marks' commit) run
+from a second checkout so that work could go on: [closeness-registered.md](closeness-registered.md).
+
+| Check | Value | Mark | |
+| --- | --- | --- | --- |
+| coverage_all | 0.9848 | >= 0.95 | pass |
+| coverage_groups | 0.9804 | >= 0.94 | pass |
+| coverage_near | 0.9833 | >= 0.92 | pass |
+| approximate_beyond | 0.0000 | <= 0.05 | pass |
+| near_named | 0.7667 | >= 0.7 | pass |
+
+Every law's bound held at every held-out setting in 2600 of 2640 questions: 98.3% in the
+normal, thin and many regimes, 98.9% in the precise regime, 98.3% in the near misses. The
+lowest cells were the exponential on thin data (37 of 40) and with three groups (18 of 20),
+with and without its own law in the library, which are the same draws.
+
+46 laws were named approximate, none of them in truth more than 10% off anywhere: 44 in the
+near misses, and two where the true law was in the library and its exact test failed by
+chance (a logarithm and a power law, each once in 40), so that the true law itself was named
+approximate. Where the logarithm in truth comes within the tolerance (k = 2 and 5), it was named
+in 77% of questions, found or approximate; where it does not (k = 8 and 10), never.
+

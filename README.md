@@ -250,6 +250,12 @@ inside 5%, the verdict is **approximate**, with that law named and checked for f
 a law found. A bound needs repeated runs at the held-out settings (or a single run with its own
 error); it is for values with plain means.
 
+A registered check on synthetic questions with a known truth (2,640 of them: with and without
+the true law in the library, four regimes of runs and scatter, three groups pooled, and near
+misses on either side of a 10% tolerance) passed every mark: every law's bound held at every
+held-out setting in 98.5% of questions, and of the 46 laws named approximate none was in truth
+more than 10% off ([docs/closeness-history.md](docs/closeness-history.md)).
+
 A question that stops part-way (a killed process, a manual experiment) carries on from the
 ledger when asked again. A question that has been answered is not run again; `--again` asks it
 anew, and the ledger counts every question asked, since asking many turns up chance fits.

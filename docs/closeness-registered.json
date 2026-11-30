@@ -1,0 +1,37 @@
+{
+ "passed": true,
+ "checks": {
+  "coverage_all": {
+   "value": 0.9848484848484849,
+   "op": ">=",
+   "mark": 0.95,
+   "passed": true
+  },
+  "coverage_groups": {
+   "value": 0.9803571428571428,
+   "op": ">=",
+   "mark": 0.94,
+   "passed": true
+  },
+  "coverage_near": {
+   "value": 0.9833333333333333,
+   "op": ">=",
+   "mark": 0.92,
+   "passed": true
+  },
+  "approximate_beyond": {
+   "value": 0.0,
+   "op": "<=",
+   "mark": 0.05,
+   "passed": true
+  },
+  "near_named": {
+   "value": 0.7666666666666667,
+   "op": ">=",
+   "mark": 0.7,
+   "passed": true
+  }
+ },
+ "questions": 2640,
+ "approximate": 46
+}

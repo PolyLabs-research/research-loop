@@ -336,8 +336,11 @@ truth missed by more than the tolerance would need some setting's interval to mi
 value, which happens at most 5% of the time.
 
 **Measured** by scripts/closeness_check.py (synthetic questions with a known truth, with and
-without the true law in the library, normal, thin and many runs, and three groups pooled):
-see docs/closeness-history.md.
+without the true law in the library, normal, thin, many and precise runs, three groups pooled,
+and near misses on either side of the tolerance; docs/closeness-history.md). Its registered
+run passed every mark: the bounds held in 98.5% of 2,640 questions, and none of the 46 laws
+named approximate was in truth beyond the 10% tolerance. Its looks found one fault, since
+fixed: a law whose prediction was not finite made `decide` raise.
 
 **What it does not do.** Counts, successes and robust summaries get no bound. The bound is as
 wide as the held-out settings' own runs make it: with few runs, or wide scatter, it is wide,
