@@ -44,6 +44,59 @@ Not predicted, a first look: which constants the rules share. lattice-lab found 
 share the ratio of the seed-to-seed spread to the logarithm's slope, which is a statement about
 the scatter and not about either constant of the law.
 
-## What happened
+## What happened (2026-11-30)
+
+`lab/reports/settling-times-0.md`; `lab verify lab` passes. **P1 failed, P2 held.**
+
+The verdict is **none fits**: every law's predictions were rejected by the test over all eight
+rules' held-out settings (p below 0.00025 for each).
+
+- On the fit settings the logarithm is the best fit of the six by a wide margin (the power law
+  57 BIC points behind), and on all the data by a far wider one (1,347 points).
+- **The power law is rejected** in every rule on its own as well as together (3 of 24 held-out
+  settings inside its 95% band).
+- **The logarithm is rejected over the eight rules together** (19 of 24 settings inside its
+  band). Rule by rule it passes at the 1% level in five (p = 0.26, 0.19, 0.16, 0.12, 0.014) and
+  fails in three: `triangle-edge.B123-S012` (p = 0.0002, all three settings outside),
+  `square.B3567-S248` (0.0012) and `triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12` (0.0062).
+- The misses are on one side. The observed times lie below the logarithm's predictions at 16 of
+  the 24 settings, and further below the larger the torus: by 1.0% on average at L = 128, 3.7%
+  at 256 and 5.1% at 512.
+
+So the loop did what the note above said it might: it caught a departure from a pure logarithm
+that each rule's own test, in lattice-lab's analysis, let through. A logarithm fitted to tori of
+8 to 64 overshoots at 128 to 512 by a few percent, in most of the rules. lattice-lab saw the
+same in its follow-up on one rule (the slope easing at large L, every median below the
+prediction but inside its band); with eight rules judged at once it is no longer inside the
+errors. "None fits" is the honest verdict on "is it exactly one of these six laws": it is the
+logarithm to within about 5% over a 64-fold range of sizes, and not exactly.
+
+Because no law was named, the rules' constants were not compared.
+
+## A second question, decided after that verdict
+
+One thing in how the loop put the question may have made the overshoot larger than it is. All
+the times are positive, so the loop fitted on the log scale, where a setting's value is the
+mean of the logs of its runs. That is the right summary when the scatter is a percentage of the
+value. Here it is not: the report gives the runs' variance on the log scale as falling with the
+mean to the power -3.3, which is scatter that does not grow with the settling time at all (-2
+would be the same absolute scatter at every size). With scatter like that, the mean of the logs
+sits below the log of the mean by about half the squared relative scatter, which is largest
+where the times are shortest, on the small tori. That pulls the small tori's values down,
+steepens a law fitted to them, and makes it overshoot at the large ones: the direction of the
+miss seen.
+
+`settling-times-linear.toml` asks the same question with `space = "linear"`, where a setting's
+value is the plain mean of its runs and that bias is absent. Written before it was asked:
+
+- **F1.** The power law is still rejected.
+- **F2.** The logarithm overshoots less than it did: its mean shortfall at L = 512 is smaller
+  than 5.1%.
+- Not predicted: whether the logarithm now passes. lattice-lab's medians, which no choice of
+  scale touches, showed the slope easing too.
+
+This question was thought of after seeing the first one's answer, and is reported as that.
+
+## What happened to the second question
 
 Not asked yet.
