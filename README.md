@@ -153,9 +153,11 @@ was rejected)
 ```
 
 When the data allow more than one account (the groups differ, but in the amplitude or in the
-exponent?), it says so and names neither. Kepler's benchmark measured why this needs care:
-with each setting's own error from three runs taken as exact, groups that share an exponent
-were said to differ a third of the time at the 1% level.
+exponent?), it says so and names neither. Kepler's benchmark measured why this needs care (a
+registered run): with each setting's own error from three runs taken as exact, groups that
+share an exponent were said to differ 32% to 36% of the time at the 1% level; with the errors
+used here, 0.6% to 1.35%, and the verdict claimed a difference that was not there at most 1.5%
+of the time.
 
 This step is a test on every complete setting of every group, not a held-out prediction: the
 ties are fixed by the question before any data. It is made for values (not counts or

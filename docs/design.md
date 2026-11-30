@@ -214,6 +214,12 @@ constant, unless BIC separates the accounts by `decisive_bic`. The `sharing` ent
 every pattern with its test, the verdict, and each group's constants with intervals, under the
 named pattern and with nothing shared.
 
+Kepler's `benchmark/groups.py` measured it (HISTORY.md there; a registered run that passed
+every mark, three groups at 3, 5 and 10 runs per setting): a tie on an exponent the groups
+share rejected at the 1% level 0.6% to 1.35% of the time, the shared constant's interval
+holding the truth 94.5% to 96%, a difference claimed that is not there at most 1.5% of the time.
+The self-check here does not cover groups: no synthetic question with groups is asked by it.
+
 **What is and is not pre-registered.** The law in each group is, as for any question. The
 comparison is not a prediction. It is a test of ties fixed by the question before any data,
 with every pattern tested and the level set beforehand, on all the data, held-out settings
