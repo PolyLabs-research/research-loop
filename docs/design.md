@@ -119,6 +119,9 @@ lattice-lab itself is untouched.
 4. **The name and where it lives.** `research-loop`, local only, at
    `~/Documents/dev/research-loop`, on `main`, not pushed. A GitHub repository is yours to
    make or to ask for.
+   **Decided 2026-11-30:** the name stays `research-loop` (it is the package's, and other
+   projects already depend on it by that name), and it lives at
+   `github.com/PolyLabs-research/research-loop`, private.
 5. **Whether `scatter = "varying"` should be the default** (2026-11-29). It cost nothing in
    Kepler's benchmark where the runs scatter alike and is the difference between a true law
    found and a true law rejected where they do not, and nobody knows which their experiment is
