@@ -212,7 +212,10 @@ the same law.
 **Why pool.** The groups' evidence about the form of the law adds: BIC differences sum over
 the groups and the held-out test has every group's settings. The self-check's laws with 35%
 scatter and 20 runs per setting are mostly left open by one group; with three groups pooled
-they are mostly found (the group self-check, below). **What pooling assumes** is that the
+they are mostly found: in the group self-check (`lab selfcheck --groups`, run 1 in
+selfcheck-history.md, all six marks passed) a logarithm is named 18 times in 20 pooled and
+never by the three groups one at a time, a straight line 9 and a power law 8, with no wrong law
+named. **What pooling assumes** is that the
 groups follow one form of law. If they do not, no law passes the joint test and the verdict is
 "none fits"; each law's test is also recorded group by group, which shows where it fails.
 

@@ -151,3 +151,40 @@ fits 19 / 13. No law's wrong answers differ by more than one in 240. So on thin 
 scatter alike, where varying has only something to lose, it loses nothing that 1,440 questions
 can show, and the wrong answer in run 4 is the draw.
 
+## The group self-check, run 1, 2026-11-30: PASSED
+
+A second self-check, for questions asked of several groups (`lab selfcheck --groups`,
+research-loop 62fa154, Kepler 53552e4). Each of the six laws is followed by three groups, with
+an `a` of their own (the law's, times 1, 0.8 and 1.25) and every other constant shared, and
+asked with the groups pooled on normal and on thin data, and on normal data with each group on
+its own. Its marks ([selfcheck.groups] in thresholds.toml) were written after one look on
+development streams (salts 7 and 8, 40 questions a law: [group-selfcheck-look.md](group-selfcheck-look.md))
+and before this run, the first on the self-check's own stream. Full result in
+[selfcheck-groups.md](selfcheck-groups.md).
+
+| Check | Value | Pass mark | |
+| --- | --- | --- | --- |
+| pooled_mean_correct_rate | 0.783 | >= 0.6 | pass |
+| pooled_max_wrong_rate | 0.000 | <= 0.05 | pass |
+| pooled_thin_max_wrong_rate | 0.000 | <= 0.1 | pass |
+| false_difference_rate | 0.000 | <= 0.05 | pass |
+| thin_false_difference_rate | 0.024 | <= 0.05 | pass |
+| gain_over_each_alone | 0.292 | >= 0.15 | pass |
+
+The true law named, of 20 questions, pooled / each group on its own: constant 19 / 19,
+logarithmic 18 / 0, linear 9 / 0, power 8 / 0, both exponentials 20 / 20. So pooling finds the
+three laws that one group at this scatter leaves open, about half the time or more, and
+changes nothing where one group was already enough. No wrong law was named in any of the 360
+questions, nor in the look's 720.
+
+On thin data (4 runs per setting, spread 0.6) pooling three groups does not rescue the slow
+laws: the logarithm, the line and the power law are named 0 times in 60, as with one group.
+The exponentials are found, and for them the comparison of constants mostly cannot show that
+`a` differs between the groups (hidden in 23 of 40, undecided in 8), which it says; once it
+claimed a difference in the shared rate (1 in 41 compared, inside the mark).
+
+What this self-check does not cover: groups that do not follow one law (a test,
+tests/test_joint.py, has one: the verdict is "none fits" and the group that disagrees shows in
+the tests given group by group); more or fewer than three groups; groups with different
+numbers of runs.
+

@@ -145,7 +145,9 @@ constants of its own in each; the held-out settings are the same in every group;
 predictions for every group are written to the ledger before any of them is measured; and a
 law is judged by one test over all the groups' held-out settings. Groups that each leave two
 laws standing can then settle it together: a logarithm with 35% scatter in three groups is
-found in one round, where each group on its own is still undecided after two. The report also
+found in one round, where each group on its own is still undecided after two (in the group
+self-check, below, pooling three groups names the right law in 78% of questions against 49%,
+and no wrong law). The report also
 gives each law's test group by group, which shows the group that disagrees when the groups do
 not follow one law (the verdict is then "none fits"). `pool_groups = false` asks each group as
 a question of its own, `<id>.<group>`, and compares them only if they all come out with the
@@ -203,6 +205,10 @@ The self-check puts synthetic data from known laws through the whole loop and co
 it names the right law, a wrong one, or neither. Its pass marks were fixed before it ran.
 [docs/selfcheck.md](docs/selfcheck.md) is the latest run and
 [docs/selfcheck-history.md](docs/selfcheck-history.md) every run, failures included.
+
+A second self-check does the same for questions asked of several groups (`lab selfcheck
+--groups`, [docs/selfcheck-groups.md](docs/selfcheck-groups.md)): its first run passed all six
+of its marks, which were written after a look on other streams and before it.
 
 **The first run failed one of its four marks; the second passed, at its mark; the third passed
 with no wrong answers; the fourth, with a variance that follows the mean as the default, passed
