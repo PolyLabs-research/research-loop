@@ -58,10 +58,19 @@ from kepler import (
     stack_order,
 )
 
-from research_loop.analysis import choose_space, equivalent, runs_of, sharing_body, usable
+from research_loop.analysis import (
+    choose_space,
+    closeness_of,
+    equivalent,
+    none_fits,
+    own_interval,
+    runs_of,
+    sharing_body,
+    usable,
+)
 from research_loop.experiment import Experimenter, Observation, Pending
 from research_loop.ledger import Ledger
-from research_loop.loop import AWAITING, FINAL
+from research_loop.loop import AWAITING, FINAL, NAMED, PASSED
 from research_loop.planner import _reach, contenders
 from research_loop.question import Question, xkey
 
@@ -444,12 +453,35 @@ def _same_everywhere(
     )
 
 
+def closeness_joint(
+    question: Question, predictions: dict[str, dict], heldout: Groups, space: str
+) -> dict | None:
+    """How close each law's recorded predictions came to every group's held-out settings
+    (research_loop.analysis.closeness_of, every setting of every group at once)."""
+    if question.data != "values" or question.robust:
+        return None
+    rows = []
+    for group, obs in heldout.items():
+        for o in usable(obs, space):
+            own = own_interval(o, space)
+            if own is not None:
+                rows.append(((group, xkey(o.label)), {"group": group, "label": o.label}, *own))
+    centres = {}
+    for law, p in predictions.items():
+        centres[law] = {
+            (group, xkey(x)): float(c)
+            for (group, x), c in zip(p["order"], p["centre"], strict=True)
+        }
+    return closeness_of(rows, centres, space)
+
+
 def decide_joint(
     question: Question, fit_obs: Groups, heldout: Groups, predictions: dict[str, dict], space: str
 ) -> dict:
     """A round's verdict from the recorded predictions and every group's held-out measurements
     (research_loop.analysis.decide, with the law across the groups as the unit)."""
     tests = [judge_joint(question, p, heldout, space) for p in predictions.values()]
+    close = closeness_joint(question, predictions, heldout, space)
     base = {
         "tests": tests,
         "survivors": [],
@@ -458,6 +490,7 @@ def decide_joint(
         "law": None,
         "combined_ranking": None,
         "combined_fits": {},
+        "closeness": close,
     }
     if not any(o.complete for rows in heldout.values() for o in rows):
         return {
@@ -474,12 +507,7 @@ def decide_joint(
         }
     survivors = [t["law"] for t in tests if t["status"] == "consistent"]
     if not survivors:
-        return {
-            **base,
-            "verdict": "none fits",
-            "note": "every candidate's held-out predictions, over all the groups, were "
-            f"rejected (p < {question.alpha:g})",
-        }
+        return none_fits(question, base, close, f"over all the groups (p < {question.alpha:g})")
     everything = _together(fit_obs, heldout, space)
     combined = fit_joint(question, survivors, everything, space)
     ranking = rank(combined)
@@ -568,7 +596,12 @@ def fragility_joint(
         variant = decide_joint(
             question, subset, heldout, predictions_joint(question, fits, labels, space), space
         )
-        agrees = variant["leading"] == decision["law"] and decision["law"] in variant["survivors"]
+        if decision["verdict"] == "approximate":
+            agrees = variant.get("law") == decision["law"]
+        else:
+            agrees = (
+                variant["leading"] == decision["law"] and decision["law"] in variant["survivors"]
+            )
         out.append(
             {
                 "variant": name,
@@ -854,13 +887,13 @@ def ask_joint(
         everything = _together(fit_obs, heldout, space)
         context = rank(fit_joint(question, question.laws, everything, space))
         variants = []
-        if verdict == "found":
+        if verdict in NAMED:
             variants = fragility_joint(question, fit_obs, heldout, decision, space)
             flips = [v for v in variants if not v["agrees"]]
             if flips:
                 verdict = "fragile"
                 note = (
-                    f"{decision['law']} passed, but the verdict flips "
+                    f"{decision['law']} {PASSED[decision['verdict']]}, but the verdict flips "
                     f"{'; '.join(v['variant'] + ' (' + str(v['leading']) + ')' for v in flips)}"
                 )
         last_round = round_no == question.max_rounds or verdict in FINAL
@@ -888,13 +921,14 @@ def ask_joint(
             round_no,
             verdict,
             note,
-            law=decision["law"] if verdict == "found" else None,
+            law=decision["law"] if verdict in NAMED else None,
             leading=decision["leading"],
             tests=decision["tests"],
             survivors=decision["survivors"],
             rivals=decision["rivals"],
             combined_ranking=decision["combined_ranking"],
             combined_fits=decision["combined_fits"],
+            closeness=decision.get("closeness"),
             all_data_ranking=context.to_dict(),
             fit_ranking=plan_entry["body"]["ranking"],
             fits=plan_entry["body"]["fits"],

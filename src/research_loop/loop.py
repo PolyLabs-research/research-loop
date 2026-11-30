@@ -50,7 +50,9 @@ from research_loop.ledger import Ledger
 from research_loop.planner import plan_heldout
 from research_loop.question import Question, xkey
 
-FINAL = ("found", "none fits")
+FINAL = ("found", "approximate", "none fits")
+NAMED = ("found", "approximate")  # verdicts that name a law
+PASSED = {"found": "passed", "approximate": "came within the tolerance"}  # for a fragile note
 AWAITING = "awaiting"
 
 
@@ -293,13 +295,13 @@ def ask(
         context_fits = fit_laws(question, question.laws, everything, space)
         context = rank(context_fits)
         variants = []
-        if verdict == "found":
+        if verdict in NAMED:
             variants = fragility(question, fit_obs, heldout, decision, space)
             flips = [v for v in variants if not v["agrees"]]
             if flips:
                 verdict = "fragile"
                 note = (
-                    f"{decision['law']} passed, but the verdict flips "
+                    f"{decision['law']} {PASSED[decision['verdict']]}, but the verdict flips "
                     f"{'; '.join(v['variant'] + ' (' + str(v['leading']) + ')' for v in flips)}"
                 )
         last_round = round_no == question.max_rounds or verdict in FINAL
@@ -307,13 +309,14 @@ def ask(
             round_no,
             verdict,
             note,
-            law=decision["law"] if verdict == "found" else None,
+            law=decision["law"] if verdict in NAMED else None,
             leading=decision["leading"],
             tests=decision["tests"],
             survivors=decision["survivors"],
             rivals=decision["rivals"],
             combined_ranking=decision["combined_ranking"],
             combined_fits=decision["combined_fits"],
+            closeness=decision.get("closeness"),
             all_data_ranking=context.to_dict(),
             all_data_fits={f.name: f.to_dict() for f in context_fits},
             fit_ranking=plan_entry["body"]["ranking"],

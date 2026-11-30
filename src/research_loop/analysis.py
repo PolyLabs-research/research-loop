@@ -398,6 +398,132 @@ def _judge_tallies(question: Question, prediction: dict, heldout: Sequence[Obser
     }  # fmt: skip
 
 
+CLOSENESS_LEVEL = 0.95  # every held-out setting's true value inside its interval at once
+
+
+def own_interval(o: Observation, space: str) -> tuple[float, float, float] | None:
+    """(the setting's value on the fit scale, its standard error from its own runs, the degrees
+    of freedom of that error): its runs' scatter over the root of their number, on n - 1; or the
+    error a single run reported, taken as exact. None when neither is there."""
+    value = o.centre(space)
+    if value is None or not o.complete:
+        return None
+    if o.n >= 2:
+        within = o.log_within if space == "log" else o.within
+        if within is None or within <= 0:
+            return None
+        return value, math.sqrt(within / (o.n - 1) / o.n), float(o.n - 1)
+    if o.se is not None and o.se > 0 and o.y:
+        return value, (o.se / abs(o.y) if space == "log" else o.se), math.inf
+    return None
+
+
+def _relative(predicted: float, value: float, reach: float, space: str) -> tuple[float, float]:
+    """(the prediction's miss as a share of the setting's value, the most it can miss the true
+    value by as a share of it): `reach` is how far the true value can lie from `value` on the
+    fit scale."""
+    if space == "log":
+        gap = abs(predicted - value) + reach
+        return math.expm1(predicted - value), math.expm1(gap)
+    gap = abs(predicted - value) + reach
+    floor = abs(value) - reach
+    miss = (predicted - value) / value if value else math.inf
+    return miss, (gap / floor if floor > 0 else math.inf)
+
+
+def closeness_of(
+    rows: Sequence[tuple[object, dict, float, float, float]],
+    centres: dict[str, dict],
+    space: str,
+) -> dict | None:
+    """How close each law's recorded predictions came to the held-out settings' true values.
+
+    `rows`: (key, what to record of the setting, its value on the fit scale, its standard error
+    from its own runs, the degrees of freedom of that error), one per held-out setting;
+    `centres`: each law's recorded prediction on the fit scale, by the same keys.
+
+    Each setting's true value lies within q standard errors of its measured value, with q
+    Student's t for all the settings at once (Bonferroni: 1 - 0.05 / 2m for m settings). Those
+    intervals do not depend on any law, so when they all hold, every law's bound holds: how far
+    its recorded predictions can be from the truth is its observed miss plus that reach, at
+    every setting, and the bounds of all the laws hold together with 95% confidence. The law
+    whose bound is smallest is the closest. None without settings that say how uncertain they
+    are."""
+    m = len(rows)
+    if m == 0:
+        return None
+    tail = (1.0 - CLOSENESS_LEVEL) / (2 * m)
+    reach = [
+        se * (float(stats.norm.isf(tail)) if math.isinf(dof) else float(stats.t.isf(tail, dof)))
+        for _, _, _, se, dof in rows
+    ]
+    laws = []
+    for law, centre in centres.items():
+        if any(key not in centre or not math.isfinite(centre[key]) for key, *_ in rows):
+            continue
+        points = []
+        for (key, where, value, _, _), r in zip(rows, reach, strict=True):
+            miss, bound = _relative(centre[key], value, r, space)
+            points.append({**where, "miss": miss, "bound": bound})
+        worst = max(points, key=lambda p: abs(p["miss"]))
+        laws.append({
+            "law": law,
+            "worst_miss": worst["miss"],
+            "bound": max(p["bound"] for p in points),
+            "points": points,
+        })  # fmt: skip
+    if not laws:
+        return None
+    laws.sort(key=lambda e: e["bound"])
+    return {
+        "level": CLOSENESS_LEVEL,
+        "settings": m,
+        "laws": laws,
+        "closest": laws[0]["law"],
+        "bound": laws[0]["bound"],
+    }
+
+
+def closeness(
+    question: Question, predictions: dict[str, dict], heldout: Sequence[Observation], space: str
+) -> dict | None:
+    """closeness_of for one question's held-out settings (values with plain means only)."""
+    if question.data != "values" or question.robust:
+        return None
+    rows = []
+    for o in usable(heldout, space):
+        own = own_interval(o, space)
+        if own is not None:
+            rows.append((xkey(o.label), {"label": o.label}, *own))
+    centres = {}
+    for law, p in predictions.items():
+        centres[law] = {xkey(x): float(c) for x, c in zip(p["labels"], p["centre"], strict=True)}
+    return closeness_of(rows, centres, space)
+
+
+def within_tolerance(question: Question, close: dict | None) -> str | None:
+    """The law the question may name as approximate: the closest, when its bound is inside the
+    question's tolerance (see Question.tolerance)."""
+    if question.tolerance is None or not close or close["bound"] > question.tolerance:
+        return None
+    return close["closest"]
+
+
+def closeness_note(close: dict | None, tolerance: float | None = None) -> str:
+    """One sentence: which law came closest and how close, for a verdict's note."""
+    if not close:
+        return ""
+    bound = close["bound"]
+    reach = "no finite bound" if not math.isfinite(bound) else f"within {bound:.1%}"
+    text = (
+        f"the closest, {close['closest']}, came {reach} of every held-out setting's true value "
+        f"({close['level']:.0%}, every law at once)"
+    )
+    if tolerance is not None and math.isfinite(bound) and bound > tolerance:
+        text += f", outside the question's tolerance of {tolerance:.1%}"
+    return text
+
+
 def decide(
     question: Question,
     fit_obs: Sequence[Observation],
@@ -407,6 +533,7 @@ def decide(
 ) -> dict:
     """A round's verdict from the recorded predictions and the held-out measurements."""
     tests = [judge_prediction(question, p, heldout, space) for p in predictions.values()]
+    close = closeness(question, predictions, heldout, space)
     base = {
         "tests": tests,
         "survivors": [],
@@ -415,6 +542,7 @@ def decide(
         "law": None,
         "combined_ranking": None,
         "combined_fits": {},
+        "closeness": close,
     }
     if not any(o.complete for o in heldout):
         return {
@@ -431,12 +559,7 @@ def decide(
         }
     survivors = [t["law"] for t in tests if t["status"] == "consistent"]
     if not survivors:
-        return {
-            **base,
-            "verdict": "none fits",
-            "note": "every candidate's held-out predictions were rejected "
-            f"(p < {question.alpha:g})",
-        }
+        return none_fits(question, base, close, f"(p < {question.alpha:g})")
     everything = usable([*fit_obs, *heldout], space)
     combined = fit_laws(question, survivors, everything, space)
     ranking = rank(combined)
@@ -494,6 +617,23 @@ def decide(
         "; ".join(also) if also else "every other law was rejected"
     )
     return {**base, "verdict": "found", "law": best.name, "note": note}
+
+
+def none_fits(question: Question, base: dict, close: dict | None, why: str) -> dict:
+    """The verdict when every law's held-out predictions were rejected: "none fits", or, when
+    the question set a tolerance and the closest law's recorded predictions provably came within
+    it, "approximate" with that law named."""
+    named = within_tolerance(question, close)
+    rejected = f"every candidate's held-out predictions were rejected {why}"
+    if named is not None:
+        note = (
+            f"{rejected}, but {named}'s recorded predictions came within {close['bound']:.1%} "
+            f"of every held-out setting's true value ({close['level']:.0%}), inside the "
+            f"question's tolerance of {question.tolerance:.1%}"
+        )
+        return {**base, "verdict": "approximate", "law": named, "leading": named, "note": note}
+    told = closeness_note(close, question.tolerance)
+    return {**base, "verdict": "none fits", "note": rejected + (f"; {told}" if told else "")}
 
 
 def equivalent(
@@ -563,7 +703,12 @@ def fragility(
         variant = decide(
             question, subset, heldout, predictions_for(fits, labels, subset, space), space
         )
-        agrees = variant["leading"] == decision["law"] and decision["law"] in variant["survivors"]
+        if decision["verdict"] == "approximate":
+            agrees = variant.get("law") == decision["law"]
+        else:
+            agrees = (
+                variant["leading"] == decision["law"] and decision["law"] in variant["survivors"]
+            )
         out.append(
             {
                 "variant": name,

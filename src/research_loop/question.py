@@ -60,6 +60,15 @@ groups together. For that comparison the law is written about a point inside the
 middle of the settings unless `compare_at` names another, so that the groups' level is compared
 where they were measured and not at x = 1 or x = 0.
 
+`tolerance = 0.05` says how close is close enough. A law is named "found" only when it passes
+its held-out test exactly; with many runs a law that is right to within a few percent fails
+that test, and the verdict is "none fits". Every verdict records how close each law's recorded
+predictions came to the held-out settings' true values: each setting's own runs say where its
+true value lies, at every setting at once with 95% confidence, and a law's bound is its miss
+plus that (research_loop.analysis.closeness_of). With a tolerance set, when no law passes, the
+closest law whose bound is inside it is named with the verdict "approximate". It is for values
+with plain means.
+
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
 """
@@ -199,6 +208,10 @@ class Question:
     # with groups: find the law from all the groups at once (research_loop.joint), each group
     # keeping constants of its own; false asks each group on its own (research_loop.groups)
     pool_groups: bool = True
+    # a share of the value (0.05 is 5%): when no law passes its held-out test exactly, the law
+    # whose recorded predictions provably came this close to every held-out setting's true value
+    # is named, with the verdict "approximate" (see the module docstring); None asks for exact
+    tolerance: float | None = None
     # with groups: the x at which the groups' level is compared (the law is written about it,
     # so that its amplitude or offset is its value there); left out, the middle of the settings
     compare_at: float | None = None
@@ -280,6 +293,10 @@ class Question:
             out.append("own laws are for values; counts and successes use the library's laws")
         if not 0 < self.alpha < 1:
             out.append("alpha must be between 0 and 1")
+        if self.tolerance is not None and not 0 < self.tolerance < 1:
+            out.append("tolerance is a share of the value, between 0 and 1 (0.05 is 5%)")
+        if self.tolerance is not None and (self.data != "values" or self.robust):
+            out.append("tolerance is for values with plain means")
         if not self.equivalence > 0:
             out.append("equivalence must be positive")
         keys = [xkey(v) for v in self.fit_at]
@@ -400,7 +417,15 @@ class Question:
             values["groups"] = tuple(str(g) for g in values["groups"])
         if values.get("max_runs") is None:
             values.pop("max_runs", None)
-        for name in ("alpha", "decisive_bic", "equivalence", "contender_window", "compare_at"):
+        numbers = (
+            "alpha",
+            "decisive_bic",
+            "equivalence",
+            "contender_window",
+            "compare_at",
+            "tolerance",
+        )
+        for name in numbers:
             if values.get(name) is not None:
                 values[name] = float(values[name])
         return cls(**values)

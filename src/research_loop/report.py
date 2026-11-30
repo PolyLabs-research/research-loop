@@ -381,6 +381,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         if skipped:
             lines.append(f"\nNot tested (a run failed there): {', '.join(skipped)}.")
         lines.append("")
+    lines += _closeness(body.get("closeness"))
     for title, key, more in (
         ("Laws that passed, refitted to every setting of every group", "combined_ranking", ""),
         (
@@ -662,6 +663,38 @@ def _scatter_lines(scatter: dict, p, power) -> list[str]:
     return [f"Scatter of the runs: {seen}.", ""]
 
 
+def _closeness(close: dict | None) -> list[str]:
+    """How close each law's recorded predictions came to the held-out settings' true values."""
+    if not close:
+        return []
+    lines = [
+        "### How close each law came",
+        "",
+        "Each held-out setting's own runs say where its true value lies; with every setting "
+        f"at once ({close['level']:.0%}: Student's t, the level shared out over the "
+        f"{close['settings']} settings), a law's bound is how far its recorded predictions can "
+        "be from the truth: its miss, plus that. The bounds of every law hold together.",
+        "",
+        "| Law | Largest miss (predicted against measured) | Bound, at every held-out setting |",
+        "| --- | --- | --- |",
+    ]
+    for entry in close["laws"]:
+        lines.append(
+            f"| {entry['law']} | {_share(entry['worst_miss'], signed=True)} | "
+            f"{_share(entry['bound'])} |"
+        )
+    return [*lines, ""]
+
+
+def _share(value: float, signed: bool = False) -> str:
+    """A share of the value as a percentage, or as so many times the value when it is large."""
+    if not math.isfinite(value):
+        return "no finite bound (a setting's value too uncertain)"
+    if abs(value) >= 10:
+        return f"{1 + value:,.0f} times the value" if value > 0 else "below zero"
+    return f"{value:+.1%}" if signed else f"{value:.1%}"
+
+
 def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
     body = verdict["body"]
     round_no = body["round"]
@@ -791,6 +824,7 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         if skipped:
             lines.append(f"\nNot tested (a run failed there): {spec['x']} = {', '.join(skipped)}.")
         lines.append("")
+    lines += _closeness(body.get("closeness"))
     combined = body.get("combined_ranking")
     if combined:
         lines += [
