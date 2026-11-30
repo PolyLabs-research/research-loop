@@ -14,7 +14,7 @@ every candidate's held-out predictions, over all the groups, were rejected (p < 
 | Laws considered | constant, logarithmic, linear, power, exponential, exponential_area |
 | Code | commit `15cc343aef`; Python 3.12.3; numpy 2.5.5, scipy 1.18.1 |
 | Records | `records/settling-times.hexagon.B1-S126-0.jsonl`, `records/settling-times.hexagon.B134-S01345-0.jsonl`, `records/settling-times.square.B3567-S248-0.jsonl`, `records/settling-times.square.B358-S034-0.jsonl`, `records/settling-times.triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11-0.jsonl`, `records/settling-times.triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12-0.jsonl`, `records/settling-times.triangle-edge.B123-S012-0.jsonl`, `records/settling-times.triangle-edge.B23-S013-0.jsonl` |
-| Questions in this ledger | 1 (this was number 1); every one asked is counted, since asking many questions turns up chance fits |
+| Questions in this ledger | 2 (this was number 1); every one asked is counted, since asking many questions turns up chance fits |
 | Runs of the experiment | 0 |
 
 ## The fit settings
@@ -131,6 +131,8 @@ best fit by BIC: logarithmic (r2=0.9787). Every group has constants of its own; 
 | constant | 3900 | 8 | 0 | yes |
 
 Scatter of the runs: a level of variance for each group, and a variance that goes as the setting's mean to the power -3.3.
+
+**The log scale may not suit these runs.** The runs' scatter does not keep pace with the value (as a share of it, it falls where the value is large; a power of -2 on this scale is scatter of one fixed size). On the log scale a setting's value is the mean of its runs' logs, which then lies below the log of their mean by more where the values are small than where they are large, and can bend a law. `space = "linear"` in the question fits the plain means instead.
 
 Held-out settings chosen, the same in every group: L = 128, 256, 512, the furthest from anything fitted (logarithmic is the only law in play).
 

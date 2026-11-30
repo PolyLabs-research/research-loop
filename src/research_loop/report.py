@@ -288,6 +288,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
                 "Scatter of the runs: a level of variance for each group, and a variance that "
                 f"goes as the setting's mean to the power {_fmt(beta[-1], 2)}.",
                 "",
+                *_log_scale_caution(space, beta[-1]),
             ]
     if plan and plan["body"].get("chosen"):
         chosen = ", ".join(_fmt(float(c)) for c in plan["body"]["chosen"])
@@ -596,11 +597,33 @@ def _data_table(body: dict, spec: dict) -> list[str]:
     return [*lines, ""]
 
 
-def _scatter_note(scatter: dict) -> list[str]:
+LOG_SCALE_CAUTION = (
+    "The runs' scatter does not keep pace with the value (as a share of it, it falls where the "
+    "value is large; a power of -2 on this scale is scatter of one fixed size). On the log "
+    "scale a setting's value is the mean of its runs' logs, which then lies below the log of "
+    "their mean by more where the values are small than where they are large, and can bend a "
+    'law. `space = "linear"` in the question fits the plain means instead.'
+)
+
+
+def _log_scale_caution(space: str | None, power, p=None) -> list[str]:
+    """A warning when the log scale was used for runs whose scatter is not a share of the
+    value: the fitted power of the mean their variance follows is -1.5 or below (and, where it
+    was tested, differs from 0 at the 1% level)."""
+    if space != "log" or power is None or power > -1.5 or (p is not None and p >= 0.01):
+        return []
+    return [f"**The log scale may not suit these runs.** {LOG_SCALE_CAUTION}", ""]
+
+
+def _scatter_note(scatter: dict, space: str | None = None) -> list[str]:
     """Whether the runs' scatter follows the setting's mean, and what was done about it."""
     p, power = scatter.get("trend_p"), scatter.get("power")
     if p is None or power is None:
         return []
+    return [*_scatter_lines(scatter, p, power), *_log_scale_caution(space, power, p)]
+
+
+def _scatter_lines(scatter: dict, p, power) -> list[str]:
     ratio = scatter.get("sd_ratio")
     spread = f"; largest standard deviation {_fmt(ratio, 2)} times the smallest" if ratio else ""
     seen = (
@@ -649,7 +672,7 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
                 f"{_fmt(entry['r2'], 4)} | {eligible} |"
             )
         lines.append("")
-        lines += _scatter_note((plan["body"].get("scatter") if plan else None) or {})
+        lines += _scatter_note((plan["body"].get("scatter") if plan else None) or {}, space)
     if plan and plan["body"].get("chosen"):
         chosen = ", ".join(_fmt(float(c)) for c in plan["body"]["chosen"])
         names = plan["body"]["contenders"]
@@ -744,7 +767,7 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             )
         if "given" in source:
             lines.append("\nThe errors are the ones each measurement reported, taken as exact.")
-        after = _scatter_note(body.get("scatter") or {})  # with the held-out settings' runs
+        after = _scatter_note(body.get("scatter") or {}, body.get("space"))  # with held-out runs
         if after:
             lines += ["", *after[:-1]]
         skipped = sorted({_fmt(float(s)) for t in tests for s in t.get("skipped", [])})

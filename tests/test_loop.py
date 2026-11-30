@@ -373,6 +373,8 @@ def test_scatter_that_follows_the_mean_is_a_question_setting(tmp_path, capsys):
     assert "do not scatter alike" in warned and "asked for pooled errors" in warned
     told = next(reports.glob("varying-*.md")).read_text()
     assert "let the variance follow the mean" in told and "simulating the whole procedure" in told
+    # scatter of a fixed size, fitted on the log scale: the report says the scale may not suit
+    assert "**The log scale may not suit these runs.**" in told and 'space = "linear"' in told
     after = ledger.of("verdict")[-1]["body"]["scatter"]
     assert after["settings"] == 10 and after["power"] == pytest.approx(-2.0, abs=0.8)
     assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []

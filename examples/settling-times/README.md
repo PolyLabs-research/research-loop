@@ -97,6 +97,46 @@ value is the plain mean of its runs and that bias is absent. Written before it w
 
 This question was thought of after seeing the first one's answer, and is reported as that.
 
-## What happened to the second question
+## What happened to the second question (2026-11-30)
 
-Not asked yet.
+`lab/reports/settling-times-linear-41.md`. **F1 and F2 held; the verdict is again none fits.**
+
+- The power law is rejected again (8 of 24 settings inside its band; p = 0.026 at best for a
+  rule on its own, below 0.00025 for all together). On the fit settings alone it is now only 7
+  BIC points behind the logarithm, where on the log scale it was 57.
+- The one-sided miss is gone. The observed times at L = 128, 256 and 512 lie above the
+  logarithm's predictions by 3.3%, 2.4% and 2.4% on average, with 12 of 24 below; on the log
+  scale they lay below by 1.0%, 3.7% and 5.1%. So the overshoot that grew with L was the log
+  scale's doing, as argued above, and the plain means carry no such trend.
+- **The logarithm is still rejected over the eight rules together** (16 of 24 inside its band).
+  Rule by rule it passes in five (p = 0.71, 0.59, 0.44, 0.15, 0.07) and fails in three.
+  `triangle-edge.B123-S012` (p = 0.0005) and `square.B3567-S248` (0.005) fail on both scales;
+  the third is `triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11` (0.005), which passed
+  narrowly on the log scale (0.014), while `B3.7.8.9-S0.5.6.9.12` now passes (0.07).
+
+## What this says
+
+About the rules: the logarithm is far the best of the six laws on either scale and describes
+five of the eight rules within their errors out to L = 512. Two rules, one on triangles and one
+on squares, depart from the logarithm fitted to tori of 8 to 64 whichever scale is used: in
+both their times at 128 to 512 grow more slowly than it predicts (their medians' slope against
+ln L falls by about a fifth between the fit sizes and the test sizes). lattice-lab's analysis
+passed all eight; it judged each rule on its own, with the median and a wider error. This is
+one table read two ways after the fact, not a registered finding: a registered test of "the
+slope eases" at sizes not yet run would be the way to settle it.
+
+About the loop, which is what this example was for:
+
+1. **The fit scale is a statement about the scatter.** The loop takes the log scale whenever
+   every value is positive, which suits scatter that is a percentage of the value. With
+   scatter that does not grow with the value the mean of the logs is biased, unevenly, and
+   bent this law. The report now says so when it sees it (below).
+2. **"None fits" needs a second sentence.** With 2,400 held-out runs a law that is right to
+   within a few percent is rejected. The loop says which laws are practically the same as one
+   another but has no way to say that a law holds to within some tolerance; here that would
+   have been the useful answer.
+3. **There is no median.** lattice-lab summarised each setting by its median; the loop has
+   means, on one scale or the other.
+4. **Pooling worked as built.** Eight rules, 4,640 runs, different numbers of runs at the fit
+   and the held-out settings, read from a table: one ledger, verified, with the test given
+   rule by rule showing at once which rules disagree.
