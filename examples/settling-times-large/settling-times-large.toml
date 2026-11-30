@@ -1,0 +1,30 @@
+id = "settling-times-large"
+title = "Does the settling time keep growing like the logarithm of the torus, out to L = 1024?"
+x = "L"
+y = "settling time"
+space = "linear"
+fit_at = [8, 12, 16, 24, 32, 48, 64, 128, 256, 512]
+heldout_pool = [1024]
+repeats = 100
+max_rounds = 1
+laws = ["constant", "logarithmic", "linear", "power", "exponential", "exponential_area", "log_loglog"]
+groups = [
+    "hexagon.B1-S126",
+    "hexagon.B134-S01345",
+    "square.B3567-S248",
+    "square.B358-S034",
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+    "triangle-edge.B123-S012",
+    "triangle-edge.B23-S013",
+]
+
+[own_laws.log_loglog]
+formula = "a*log(x) + c*log(log(x)) + b"
+start = { a = 20.0, c = 5.0, b = -10.0 }
+positive_x = true
+description = "the largest of about x**2 local settling times whose tail has a power-law prefactor: a slope in ln x that eases as c / ln x"
+
+[experiment]
+kind = "function"
+function = "experiment.py:run"
