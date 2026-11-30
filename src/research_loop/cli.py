@@ -464,10 +464,15 @@ def cmd_laws(args) -> int:
 
 
 def cmd_selfcheck(args) -> int:
-    from research_loop.selfcheck import load_thresholds, render_selfcheck, run_selfcheck
+    from research_loop import selfcheck
 
-    result = run_selfcheck(load_thresholds(args.thresholds), args.replicates, progress=_stderr)
-    text = render_selfcheck(result)
+    marks = selfcheck.load_thresholds(args.thresholds)
+    if args.groups:
+        result = selfcheck.run_group_selfcheck(marks, args.replicates, progress=_stderr)
+        text = selfcheck.render_group_selfcheck(result)
+    else:
+        result = selfcheck.run_selfcheck(marks, args.replicates, progress=_stderr)
+        text = selfcheck.render_selfcheck(result)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text)
@@ -552,6 +557,7 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("selfcheck", help="Recover known laws from synthetic data.")
     p.add_argument("--thresholds", type=Path, default=None)
     p.add_argument("--replicates", type=int, default=None, help="fewer, for a quick look")
+    p.add_argument("--groups", action="store_true", help="the self-check for several groups")
     p.add_argument("--out", type=Path, default=None)
 
     p = sub.add_parser("init", help="Start a project.")

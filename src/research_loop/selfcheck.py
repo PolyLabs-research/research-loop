@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import resources
 from pathlib import Path
 
@@ -150,6 +150,181 @@ def run_law(law: str, replicates: int, repeats: int, spread: float, salt: int = 
         else:
             result.inconclusive += 1
     return result
+
+
+# The group self-check (below): three groups follow the law, each with its own `a` (the
+# law's, times this) and every other constant shared.
+GROUP_SCALES = {"one": 1.0, "two": 0.8, "three": 1.25}
+SHARING = ("right", "undecided", "hidden", "false")
+
+
+def grade_sharing(shared, truth) -> str:
+    """One sharing verdict against the constants in truth shared: "right"; "undecided" (none
+    named); "false" (a constant in truth shared is said to differ); "hidden" (a constant in
+    truth different is not shown to differ, and nothing false is said)."""
+    if shared is None:
+        return "undecided"
+    if set(shared) == set(truth):
+        return "right"
+    return "false" if set(truth) - set(shared) else "hidden"
+
+
+def run_law_groups(
+    law: str, replicates: int, repeats: int, spread: float, salt: int = 0, pool: bool = True
+) -> dict:
+    """`replicates` synthetic questions asked of three groups that follow `law` (module
+    docstring of research_loop.joint, or of research_loop.groups with `pool` False): how often
+    the law is named, and, when it is, what is said of the constants."""
+    from research_loop.groups import ask_groups
+
+    result = LawResult(law, replicates, wrong_laws={})
+    sharing = dict.fromkeys(SHARING, 0)
+    truth = tuple(p for p in LAWS[law].params if p != "a")
+    question = replace(
+        synthetic_question(law, repeats),
+        id=f"selfcheck-groups-{law}",
+        groups=tuple(GROUP_SCALES),
+        pool_groups=pool,
+    )
+    law_index = list(TRUE_LAWS).index(law)
+    for replicate in range(replicates):
+
+        def make(part, seq, replicate=replicate):
+            index = list(GROUP_SCALES).index(part.group)
+            params = {**TRUE_LAWS[law], "a": TRUE_LAWS[law]["a"] * GROUP_SCALES[part.group]}
+            rng = np.random.default_rng([law_index, replicate, repeats, salt, index])
+            return SyntheticExperimenter(law, params, part, spread, rng), None
+
+        outcome = ask_groups(question, make, Ledger(None))
+        if outcome.verdict == "found":
+            if outcome.law == law:
+                result.correct += 1
+                if outcome.sharing is not None:
+                    sharing[grade_sharing(outcome.sharing["shared"], truth)] += 1
+            else:
+                result.wrong += 1
+                result.wrong_laws[outcome.law] = result.wrong_laws.get(outcome.law, 0) + 1
+        elif outcome.verdict == "fragile":
+            result.fragile += 1
+        elif outcome.verdict == "none fits":
+            result.none_fits += 1
+        else:
+            result.inconclusive += 1
+    return {**result.to_json(), "sharing": sharing}
+
+
+def run_group_selfcheck(thresholds: dict, replicates: int | None = None, progress=None) -> dict:
+    """The self-check for questions asked of several groups: the groups pooled on normal and on
+    thin data, and each group on its own on normal data for comparison, against the marks in
+    thresholds.toml [selfcheck.groups]."""
+    progress = progress or (lambda message: None)
+    base = thresholds["selfcheck"]
+    marks = base["groups"]
+    thin = base["thin"]
+    reps = replicates or int(base["replicates"])
+    pooled, sparse, each = [], [], []
+    for law in TRUE_LAWS:
+        progress(
+            f"{law}: {reps} questions of three groups, pooled, {base['repeats']} runs per setting"
+        )
+        pooled.append(run_law_groups(law, reps, int(base["repeats"]), float(base["spread"])))
+        progress(f"{law}: the same questions with each group on its own")
+        each.append(
+            run_law_groups(law, reps, int(base["repeats"]), float(base["spread"]), pool=False)
+        )
+        progress(f"{law}: {reps} thin questions, pooled, {thin['repeats']} runs per setting")
+        sparse.append(
+            run_law_groups(law, reps, int(thin["repeats"]), float(thin["spread"]), salt=1)
+        )
+
+    def mean(rows) -> float:
+        return float(np.mean([r["correct_rate"] for r in rows]))
+
+    def false(rows) -> float:
+        """Of the questions whose constants were compared, the share that claimed a difference
+        in a constant the groups share."""
+        compared = sum(sum(r["sharing"].values()) for r in rows)
+        return sum(r["sharing"]["false"] for r in rows) / max(compared, 1)
+
+    gain = mean(pooled) - mean(each)
+    checks = {
+        "pooled_mean_correct_rate": (mean(pooled), ">=", marks["min_correct_rate"]),
+        "pooled_max_wrong_rate": (
+            max(r["wrong_rate"] for r in pooled),
+            "<=",
+            marks["max_wrong_rate"],
+        ),
+        "pooled_thin_max_wrong_rate": (
+            max(r["wrong_rate"] for r in sparse),
+            "<=",
+            marks["thin_max_wrong_rate"],
+        ),  # fmt: skip
+        "false_difference_rate": (false(pooled), "<=", marks["max_false_difference_rate"]),
+        "thin_false_difference_rate": (false(sparse), "<=", marks["max_false_difference_rate"]),
+        "gain_over_each_alone": (gain, ">=", marks["min_gain_over_each_alone"]),
+    }
+    judged = {
+        name: {"value": value, "op": op, "mark": mark,
+               "passed": bool(value >= mark if op == ">=" else value <= mark)}
+        for name, (value, op, mark) in checks.items()
+    }  # fmt: skip
+    return {
+        "passed": all(c["passed"] for c in judged.values()),
+        "replicates": reps,
+        "full_run": reps == int(base["replicates"]),
+        "checks": judged,
+        "pooled": pooled,
+        "each": each,
+        "thin": sparse,
+    }
+
+
+def render_group_selfcheck(result: dict) -> str:
+    lines = ["# research-loop self-check: several groups", ""]
+    verdict = "PASSED" if result["passed"] else "FAILED"
+    scope = "" if result["full_run"] else " (reduced run: not the committed replicate count)"
+    lines += [
+        f"**{verdict}**{scope}, {result['replicates']} synthetic questions per law, each asked of "
+        "three groups that follow the law with an `a` of their own and every other constant "
+        "shared.",
+        "",
+        "| Check | Value | Pass mark | |",
+        "| --- | --- | --- | --- |",
+    ]
+    for name, check in result["checks"].items():
+        lines.append(
+            f"| {name} | {check['value']:.3f} | {check['op']} {check['mark']} | "
+            f"{'pass' if check['passed'] else 'FAIL'} |"
+        )
+    titles = {
+        "pooled": "Normal data, the groups pooled",
+        "each": "Normal data, each group on its own (the law is found when every group finds it)",
+        "thin": "Thin data, the groups pooled",
+    }
+    for part, title in titles.items():
+        lines += [
+            "",
+            f"## {title}",
+            "",
+            "| True law | Correct | Wrong | Fragile | Inconclusive | None fits | Wrong laws | "
+            "Constants: right / undecided / hidden / false |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for row in result[part]:
+            wrong = ", ".join(f"{k} x{v}" for k, v in row["wrong_laws"].items()) or ""
+            told = " / ".join(str(row["sharing"][k]) for k in SHARING)
+            lines.append(
+                f"| {row['law']} | {row['correct']} | {row['wrong']} | {row['fragile']} | "
+                f"{row['inconclusive']} | {row['none_fits']} | {wrong} | {told} |"
+            )
+    lines += [
+        "",
+        "Constants, for the questions where the right law was named: `right`, the verdict says "
+        "the groups differ in `a` and are not distinguished in the rest; `undecided`, it names "
+        "no account; `hidden`, it does not show that `a` differs; `false`, it says the groups "
+        "differ in a constant they share.",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def load_thresholds(path: str | Path | None = None) -> dict:
