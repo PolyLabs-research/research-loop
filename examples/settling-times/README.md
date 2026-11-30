@@ -114,6 +114,23 @@ This question was thought of after seeing the first one's answer, and is reporte
   the third is `triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11` (0.005), which passed
   narrowly on the log scale (0.014), while `B3.7.8.9-S0.5.6.9.12` now passes (0.07).
 
+## How close the logarithm came (asked again 2026-11-30, after the loop learned to say)
+
+Both questions were asked again (`--again`, ledger entries 82 and 123) once the loop recorded,
+with every verdict, how close each law's recorded predictions came to the held-out settings'
+true values (research-loop's "When no law fits exactly"). The data and the verdicts are the
+same; this is a reading of the same predictions, added after the answers were known.
+
+| Scale | The logarithm's predictions, fitted at L = 8 to 64, came within ... of every held-out setting (95%) | Largest miss, against the measured value |
+| --- | --- | --- |
+| log (entry 82) | 22.0% | +19.2% (triangle-edge.B123-S012 at L = 512) |
+| linear (entry 123) | 18.9% | -16.1% (triangle-edge-vertex.B2.5.7.8.10 at L = 512) |
+
+Rule by rule, on the linear scale, the largest miss is 1% to 7% in five rules and 12% to 16%
+in three. The power law, the next closest, came no nearer than 75%. So the answer the loop can
+now give is: no law of the six fits exactly; the logarithm fitted to small tori predicts the
+large ones to within about a fifth in every rule, and to within a few percent in most.
+
 ## What this says
 
 About the rules: the logarithm is far the best of the six laws on either scale and describes
