@@ -469,7 +469,7 @@ def closeness_joint(
     centres = {}
     for law, p in predictions.items():
         centres[law] = {
-            (group, xkey(x)): float(c)
+            (group, xkey(x)): math.nan if c is None else float(c)
             for (group, x), c in zip(p["order"], p["centre"], strict=True)
         }
     return closeness_of(rows, centres, space)

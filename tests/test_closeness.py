@@ -81,6 +81,24 @@ def test_the_bound_is_the_miss_plus_the_reach_of_every_setting_at_once():
     assert closeness_of([], centres, "linear") is None
 
 
+def test_a_law_whose_prediction_was_not_finite_gets_no_bound():
+    """A prediction that was not finite (a law below zero in log space) is kept in the ledger as
+    null; that law is left out of the bounds, and the others are bounded as before."""
+    from research_loop.analysis import closeness
+
+    question = Question.from_dict(
+        {"id": "q", "fit_at": [1, 2, 3, 4], "heldout_pool": [5, 6],
+         "experiment": {"kind": "function", "function": "e.py:f"}}
+    )  # fmt: skip
+    held = [observe(x, [{"y": v} for v in (9.5, 10.0, 10.5)]) for x in (5.0, 6.0)]
+    predictions = {
+        "good": {"labels": [5.0, 6.0], "centre": [10.1, 9.9]},
+        "gone": {"labels": [5.0, 6.0], "centre": [10.0, None]},
+    }
+    close = closeness(question, predictions, held, "linear")
+    assert [e["law"] for e in close["laws"]] == ["good"] and close["closest"] == "good"
+
+
 def test_none_fits_says_which_law_came_closest_and_a_tolerance_names_it(tmp_path, capsys):
     exact = _ask(_question(tmp_path, "exact"), capsys)
     assert exact["verdict"] == "none fits" and exact["law"] is None

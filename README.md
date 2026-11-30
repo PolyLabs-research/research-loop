@@ -222,11 +222,33 @@ built for, a limit approached as x**(-2/3) (tests/test_own_laws.py), the limit's
 | found | One law passed its held-out test, no rival as simple is within 10 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
 | fragile | A law passed, but the verdict changes when some fitted setting is left out |
 | inconclusive | Laws that passed are too close to call, or nothing could be tested |
+| approximate | No law passed its held-out test exactly, but one law's recorded predictions provably came within the question's `tolerance` of every held-out setting (only with a tolerance set) |
 | none fits | Every candidate's held-out predictions were rejected, or none fits the data at all |
 | awaiting | Not a verdict: the loop is waiting for measurements. Ask again when they are in |
 
 Inconclusive is the common answer on hard cases, and is meant to be. `lab laws` lists the laws
 a question may name; `laws = [...]` in the question chooses among them.
+
+### When no law fits exactly
+
+With many runs a law that is right to within a few percent fails its held-out test, and "none
+fits" alone hides how near it came. So every verdict also says how close each law's recorded
+predictions came to the held-out settings' true values. Each held-out setting's own runs give
+an interval for its true value, with every setting covered at once at 95%; a law's bound is
+its miss plus that reach. The intervals do not depend on any law, so all the laws' bounds hold
+together and the smallest names the closest law:
+
+```
+every candidate's held-out predictions were rejected over all the groups (p < 0.01); the
+closest, logarithmic, came within 18.9% of every held-out setting's true value (95%, every law
+at once)
+```
+
+The report has the table for every law. If you know how close is close enough, say so before
+asking: with `tolerance = 0.05`, when no law passes exactly and the closest law's bound is
+inside 5%, the verdict is **approximate**, with that law named and checked for fragility like
+a law found. A bound needs repeated runs at the held-out settings (or a single run with its own
+error); it is for values with plain means.
 
 A question that stops part-way (a killed process, a manual experiment) carries on from the
 ledger when asked again. A question that has been answered is not run again; `--again` asks it

@@ -431,6 +431,12 @@ def _relative(predicted: float, value: float, reach: float, space: str) -> tuple
     return miss, (gap / floor if floor > 0 else math.inf)
 
 
+def _finite(value) -> float:
+    """A recorded number, or NaN where the ledger holds none (a prediction that was not finite,
+    which the ledger keeps as null): a law with such a prediction gets no bound."""
+    return math.nan if value is None else float(value)
+
+
 def closeness_of(
     rows: Sequence[tuple[object, dict, float, float, float]],
     centres: dict[str, dict],
@@ -497,7 +503,7 @@ def closeness(
             rows.append((xkey(o.label), {"label": o.label}, *own))
     centres = {}
     for law, p in predictions.items():
-        centres[law] = {xkey(x): float(c) for x, c in zip(p["labels"], p["centre"], strict=True)}
+        centres[law] = {xkey(x): _finite(c) for x, c in zip(p["labels"], p["centre"], strict=True)}
     return closeness_of(rows, centres, space)
 
 

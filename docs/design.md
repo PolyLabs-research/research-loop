@@ -300,3 +300,46 @@ one that follows the mean, and neither fits readings whose spread changes thirte
 while their mean moves a tenth. An experiment that returns (mean, standard error) for a
 batch gets that today; a `scatter = "own"` would be the direct way.
 
+
+## When no law fits exactly (2026-11-30)
+
+The first real grouped question (examples/settling-times) ended "none fits" with the logarithm
+far the best law: with 2,400 held-out runs a law right to within a few percent fails an exact
+test, and the verdict said nothing of how near it came.
+
+**What is recorded.** Every verdict on values records `closeness` (`closeness_of`): for every
+law, its largest miss against the measured held-out values and a bound on how far its recorded
+predictions can be from the true values. Each held-out setting's own runs give an interval for
+its true value: the mean plus or minus Student's t on n - 1 times the standard error, with the
+level shared out over the m settings (1 - 0.05 / 2m each), so that every setting's true value
+lies inside its interval at once with at least 95% confidence. A setting with one run and an
+error of its own uses that error, taken as exact; a setting with neither is left out. A law's
+bound at a setting is its miss plus the interval's reach, as a share of the value (on the log
+scale exp(|miss| + reach) - 1; on the linear scale over the lowest the true value can be); its
+bound is the largest over the settings.
+
+**Why every law at once.** The intervals belong to the settings and not to any law, so when
+they all hold, every law's bound holds. Choosing the law with the smallest bound after seeing
+the data therefore costs nothing: its bound is one of a set that holds together.
+
+**What the bound is about.** The predictions written to the ledger before the held-out runs,
+against the true values at those settings: "the logarithm fitted to sizes 8 to 64 predicted
+the times at 128 to 512 to within 19%". It is not a statement about the law's form at other
+settings, nor about the best a law of that form could do.
+
+**The tolerance.** `tolerance` on a question (a share of the value) is fixed before any data.
+When no law passes its held-out test and the closest law's bound is inside the tolerance, the
+verdict is "approximate", final, with that law named; it is checked for fragility like a law
+found (a variant agrees when it names the same law, found or approximate). The groups' constants
+are compared only for a law found exactly. A law named approximate whose recorded predictions in
+truth missed by more than the tolerance would need some setting's interval to miss its true
+value, which happens at most 5% of the time.
+
+**Measured** by scripts/closeness_check.py (synthetic questions with a known truth, with and
+without the true law in the library, normal, thin and many runs, and three groups pooled):
+see docs/closeness-history.md.
+
+**What it does not do.** Counts, successes and robust summaries get no bound. The bound is as
+wide as the held-out settings' own runs make it: with few runs, or wide scatter, it is wide,
+and says so.
+
