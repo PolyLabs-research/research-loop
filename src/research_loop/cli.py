@@ -460,6 +460,7 @@ def cmd_laws(args) -> int:
         if law.variables == ("x",):
             default = "  (asked by default)" if name in GROWTH_LAWS else ""
             print(f"{name:<24} y = {law.formula}{default}")
+    print("\nA question may add laws of its own: see research_loop.own_laws.")
     return 0
 
 

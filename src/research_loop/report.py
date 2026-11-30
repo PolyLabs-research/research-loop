@@ -12,6 +12,7 @@ import math
 import numpy as np
 from kepler import LAWS
 
+from research_loop import own_laws
 from research_loop.ledger import Ledger
 
 
@@ -41,6 +42,16 @@ def _short(digest: str | None) -> str:
 
 def formula(law: str) -> str:
     return "y = " + (LAWS[law].formula if law in LAWS else law)
+
+
+def _own_laws_row(spec: dict) -> list[str]:
+    """The header row that spells out a question's own laws, so that a reader can see what
+    each name stands for whatever the verdict."""
+    own = spec.get("own_laws") or {}
+    if not own:
+        return []
+    shown = "; ".join(f"{name}: `y = {law['formula']}`" for name, law in own.items())
+    return [f"| Own laws | {shown} |"]
 
 
 def _constants(fit: dict | None) -> str:
@@ -179,6 +190,7 @@ def render_groups(ledger: Ledger, question_hash: str) -> str:
     entries = entries_for(ledger, question_hash)
     question = entries[0]
     spec = question["body"]["spec"]
+    own_laws.register(spec.get("own_laws"))  # so their formulas can be shown
     prov = question["body"].get("provenance") or {}
     verdicts = [e for e in entries if e["kind"] == "verdict"]
     final = verdicts[-1] if verdicts else None
@@ -205,6 +217,7 @@ def render_groups(ledger: Ledger, question_hash: str) -> str:
         f"| x, y | {spec['x']}; {spec['y']} |",
         f"| Experiment | {_experiment(spec)} |",
         f"| Laws considered | {', '.join(spec['laws'])} |",
+        *_own_laws_row(spec),
         f"| Code | {_code(prov)} |",
     ]
     if final is not None:
@@ -404,6 +417,7 @@ def render_pooled(ledger: Ledger, question_hash: str) -> str:
     entries = entries_for(ledger, question_hash)
     question = entries[0]
     spec = question["body"]["spec"]
+    own_laws.register(spec.get("own_laws"))  # so their formulas can be shown
     prov = question["body"].get("provenance") or {}
     verdicts = [e for e in entries if e["kind"] == "verdict"]
     final = verdicts[-1] if verdicts else None
@@ -446,6 +460,7 @@ def render_pooled(ledger: Ledger, question_hash: str) -> str:
         f"| x, y | {spec['x']}; {spec['y']} |",
         f"| Experiment | {_experiment(spec)} |",
         f"| Laws considered | {', '.join(spec['laws'])} |",
+        *_own_laws_row(spec),
         f"| Code | {_code(prov)} |",
         f"| Records | {records} |",
         f"| Questions in this ledger | {len(ledger.questions())} (this was number {number}); "
@@ -483,6 +498,7 @@ def render(ledger: Ledger, question_hash: str) -> str:
     if question["body"].get("groups"):
         return render_groups(ledger, question_hash)
     spec = question["body"]["spec"]
+    own_laws.register(spec.get("own_laws"))  # so their formulas can be shown
     prov = question["body"].get("provenance") or {}
     verdicts = [e for e in entries if e["kind"] == "verdict"]
     final = verdicts[-1] if verdicts else None
@@ -511,6 +527,7 @@ def render(ledger: Ledger, question_hash: str) -> str:
         f"| x, y | {spec['x']}; {spec['y']} |",
         f"| Experiment | {_experiment(spec)} |",
         f"| Laws considered | {', '.join(spec['laws'])} |",
+        *_own_laws_row(spec),
         f"| Code | {_code(prov)} |",
         f"| Records | `{question['body'].get('records_file') or '-'}` |",
         f"| Questions in this ledger | {len(ledger.questions())} (this was number {number}); "

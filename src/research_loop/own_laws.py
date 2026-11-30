@@ -1,0 +1,176 @@
+"""Laws a question brings with it.
+
+The loop's laws come from Kepler's library. A question may also offer a form of its own:
+
+    laws = ["shifted_power", "edge"]          # library names and names defined below
+
+    [own_laws.edge]
+    formula = "c + a*x**(-2/3) + d/x"         # in x and the constants named in `start`
+    start = { c = 2.0, a = -4.0, d = 1.0 }    # the constants, and where the fit starts
+    positive_x = true                         # optional: the form needs every x above 0
+    description = "a limit approached as x**(-2/3), then 1/x"     # optional
+
+Two things this is for. **A constant held at a known value**: a number written into the
+formula stays as it is (the -2/3 above), where the library's `shifted_power` would fit it.
+**A form the library does not have**, in x or in any expression of x:
+"c + a*(2*sqrt(x)/(1 + x))**b" is a law in 2*sqrt(x)/(1 + x).
+
+An own law is fitted, ranked, tested on held-out settings and reported exactly as a library
+law is. It is recorded with the question, so a report can be rebuilt from the ledger alone,
+and the same name cannot stand for two different forms in one ledger entry's lifetime.
+
+What it does not do: guess where to start. A library law works its starting constants out
+from the data; an own law starts where `start` says, so give values of the right size and
+sign. And the loop's self-check says nothing about own laws: how often the loop names the
+right law was measured for the library's laws only.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+
+import sympy
+from kepler import LAWS, Law
+
+LIBRARY = frozenset(LAWS)  # the laws Kepler ships, read before any question adds its own
+MOST = 6  # constants in one own law
+_NAME = re.compile(r"[a-z][a-z0-9_]*")
+_KEYS = {"formula", "start", "positive_x", "description"}
+
+
+class _Start:
+    """A law's starting constants, as the question gave them (Kepler calls this with the
+    data, which it does not use). Two with the same values are the same."""
+
+    def __init__(self, values) -> None:
+        self.values = tuple(float(v) for v in values)
+
+    def __call__(self, x, y) -> list[float]:
+        return list(self.values)
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, _Start) and other.values == self.values
+
+    def __hash__(self) -> int:
+        return hash(self.values)
+
+
+def _parse(formula: str, constants: tuple[str, ...]):
+    x = sympy.Symbol("x")
+    local = {"x": x, **{c: sympy.Symbol(c) for c in constants}}
+    return sympy.sympify(formula, locals=local), x, [local[c] for c in constants]
+
+
+def _needs_positive_x(expr, x, symbols, start) -> bool:
+    """Whether the form fails at x = 0 or x = -1 with its starting constants: a logarithm, a
+    division by x, a power of x that is not a whole number."""
+    at_start = expr.subs(dict(zip(symbols, start, strict=True)))
+    for value in (0, -1):
+        try:
+            there = complex(at_start.subs(x, value).evalf())
+        except (TypeError, ValueError, ZeroDivisionError):
+            return True
+        if not (math.isfinite(there.real) and abs(there.imag) < 1e-12):
+            return True
+    return False
+
+
+def problems(own: dict) -> list[str]:
+    """What is wrong with a question's `own_laws` table, in words; empty when nothing is."""
+    out: list[str] = []
+    if not isinstance(own, dict):
+        return ["own_laws is a table of laws, each with a formula and its start"]
+    for name, spec in own.items():
+        where = f"own law {name!r}"
+        if not _NAME.fullmatch(str(name)):
+            out.append(f"{where}: a name is lower-case letters, digits and '_'")
+            continue
+        if name in LIBRARY:
+            out.append(f"{where}: Kepler's library already has a law of that name")
+            continue
+        if not isinstance(spec, dict) or not isinstance(spec.get("formula"), str):
+            out.append(f"{where} needs a formula")
+            continue
+        unknown = sorted(set(spec) - _KEYS)
+        if unknown:
+            out.append(f"{where}: unknown keys {unknown}; known: {sorted(_KEYS)}")
+        start = spec.get("start")
+        if not isinstance(start, dict) or not start:
+            out.append(f"{where} needs `start`: its constants and where the fit starts")
+            continue
+        if len(start) > MOST:
+            out.append(f"{where} has {len(start)} constants; at most {MOST}")
+        bad = [c for c in start if not _NAME.fullmatch(str(c)) or c == "x"]
+        if bad:
+            out.append(f"{where}: constants are named like a, b, tau, not {bad}")
+            continue
+        values = list(start.values())
+        if not all(
+            isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v) and v != 0
+            for v in values
+        ):
+            out.append(f"{where}: every starting value is a finite number other than 0")
+            continue
+        try:
+            expr, x, symbols = _parse(spec["formula"], tuple(start))
+        except (sympy.SympifyError, SyntaxError, TypeError, AttributeError) as exc:
+            out.append(f"{where}: the formula cannot be read ({exc})")
+            continue
+        if not isinstance(expr, sympy.Expr):
+            out.append(f"{where}: the formula is not an expression")
+            continue
+        free = {str(s) for s in expr.free_symbols}
+        extra = sorted(free - {"x"} - set(start))
+        if extra:
+            out.append(f"{where}: {extra} are neither x nor constants named in `start`")
+        unused = [c for c in start if c not in free]
+        if unused:
+            out.append(f"{where}: `start` names {unused}, which the formula does not use")
+    return out
+
+
+def constants_of(spec: dict) -> tuple[str, ...]:
+    """A law's constants in the order they first appear in its formula. The order is taken
+    from the formula and not from `start`, because a table read back from a ledger does not
+    keep the order it was written in."""
+    names = set(spec["start"])
+    seen = [m for m in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", spec["formula"]) if m in names]
+    return tuple(dict.fromkeys(seen))
+
+
+def build(name: str, spec: dict) -> Law:
+    """The Kepler law for one entry of `own_laws` (which `problems` has passed)."""
+    constants = constants_of(spec)
+    start = [float(spec["start"][c]) for c in constants]
+    expr, x, symbols = _parse(spec["formula"], constants)
+    positive = spec.get("positive_x")
+    if positive is None:
+        positive = _needs_positive_x(expr, x, symbols, start)
+    return Law(
+        name,
+        spec["formula"],
+        constants,
+        spec.get("description") or "a law of the question's own",
+        _Start(start),
+        positive_x=bool(positive),
+    )
+
+
+def register(own: dict | None) -> None:
+    """Make a question's own laws known to Kepler by name, so that everything that looks a
+    law up (fits, plans, reports) finds them. Registering the same law again changes
+    nothing; a name already standing for another form is refused."""
+    for name, spec in (own or {}).items():
+        law = build(name, spec)
+        have = LAWS.get(name)
+        same = have is not None and (
+            (have.formula, have.params, have.positive_x, have.guess)
+            == (law.formula, law.params, law.positive_x, law.guess)
+        )
+        if have is not None and not same:
+            raise ValueError(
+                f"own law {name!r} is already defined as y = {have.formula}; give this one "
+                "another name"
+            )
+        LAWS[name] = law

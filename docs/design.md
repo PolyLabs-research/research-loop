@@ -261,3 +261,29 @@ robust summaries and single runs are asked group by group, and their constants a
 compared. Pooled, the held-out settings are the same in every group and `max_runs` is for all
 the groups together; group by group, `max_runs` is for each. Groups fitted on different scales
 (one with values at or below zero) are fitted on the linear scale together when pooled.
+
+## A law of the question's own (2026-11-30)
+
+`[own_laws.NAME]` in a question: a formula in x and named constants, and where the fit
+starts (`research_loop.own_laws`). Asked for by grid-paths, the first real project through
+the loop, which twice needed a law the library could not express: a level approached as a
+power *held at a known value* (the library's `shifted_power` fits the power), and a law in a
+variable that is the same for x and 1/x. Both were done outside the loop there.
+
+How it works: the law is built as a Kepler `Law` and registered in Kepler's `LAWS` under its
+name when the question is read, so that everything that looks a law up by name (fits, the
+planner, the decision, reports, groups) finds it without being changed. It is part of the
+question's recorded spec, and a report registers it again from the ledger before rendering.
+Its constants are taken in the order they appear in the formula, not in `start`, because a
+table read back from the ledger comes back sorted. The same name with another form is
+refused within a process.
+
+What it leaves open. Own laws are for values only (counts and successes keep the library's
+laws). They have not been tried with groups. The self-check does not cover them, and a
+question that offers several own laws close to one another will mostly be told
+"inconclusive", as it should. And the loop still has no way to weight each setting by its
+own scatter from repeated runs: "pooled" takes one scatter for every setting and "varying"
+one that follows the mean, and neither fits readings whose spread changes thirteen-fold
+while their mean moves a tenth. An experiment that returns (mean, standard error) for a
+batch gets that today; a `scatter = "own"` would be the direct way.
+
