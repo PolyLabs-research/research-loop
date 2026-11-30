@@ -184,6 +184,37 @@ The comparison of constants is a test on every complete setting of every group, 
 prediction: the ties are fixed by the question before any data. It is made for values (not
 counts or successes, and not robust summaries).
 
+### A law of your own
+
+The laws on offer come from Kepler's library. A question can add forms of its own:
+
+```toml
+laws = ["shifted_power", "edge"]          # library names and names defined below
+
+[own_laws.edge]
+formula = "c + a*x**(-2/3) + d/x"         # in x and the constants named in `start`
+start = { c = 2.0, a = -4.0, d = 1.0 }    # the constants, and where the fit starts
+```
+
+Two uses. **A constant held at a known value**: a number written into the formula stays as it
+is (the -2/3 above), where the library's `shifted_power` would fit it. **A form the library
+lacks**, in x or in any expression of x: `c + a*(2*sqrt(x)/(1 + x))**b` is a law in a quantity
+that is the same for x and 1/x.
+
+An own law is fitted, ranked, tested on held-out settings and reported like any other, and is
+recorded with the question, so a report rebuilt from the ledger still says what the name
+stands for. Two cautions. A library law works out where to start from the data; an own law
+starts where `start` says, so give values of the right size and sign. And the self-check
+below measured how often the loop names the right law among the library's laws; it says
+nothing about a law you add.
+
+Holding a constant sharpens the others only as far as the fit's weights allow. When a
+setting's scatter changes a great deal while its value hardly moves, have the experiment
+return each setting's mean with its own standard error (a pair, with `repeats = 1`): every
+setting is then weighted by how well it is known. On made-up runs like the case this was
+built for, a limit approached as x**(-2/3) (tests/test_own_laws.py), the limit's error was
+0.0028 with the power fitted and 0.0016 with it held.
+
 ## The verdict
 
 | Verdict | Meaning |
@@ -252,7 +283,8 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - One x and one y. A law of several variables is not asked (Kepler can fit them).
 - Errors in x are used when a table reports them with each single measurement (`x_err_column`,
   with `y_err_column`); not yet with repeated runs.
-- The laws come from Kepler's library. Nothing proposes a new form.
+- The laws come from Kepler's library or from the question itself (above). Nothing proposes a new
+  form.
 - Counts and successes are handled (`data = "counts"` or `"successes"`). Times that are only
   bounds (a run stopped before its event) are not yet used.
 - Groups are pooled to find the law only for values with repeated runs; counts, successes,

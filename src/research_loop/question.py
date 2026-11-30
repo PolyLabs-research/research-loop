@@ -75,6 +75,8 @@ from pathlib import Path
 
 from kepler import GROWTH_LAWS, LAWS, PROBABILITY_LAWS
 
+from research_loop import own_laws as own
+
 KINDS = ("function", "command", "table", "manual")
 SPACES = ("auto", "linear", "log")
 DATA = ("values", "successes", "counts")
@@ -167,6 +169,9 @@ class Question:
     repeats: int = 5  # runs at each x (a table has as many as it has rows)
     heldout_per_round: int = 3
     laws: tuple[str, ...] | None = None  # None: the library for the data (below)
+    # laws of the question's own, by name: {"formula", "start", ...} (research_loop.own_laws).
+    # `laws` names the ones to ask, beside any from the library
+    own_laws: dict = field(default_factory=dict)
     space: str = "auto"  # fit space: log when every value is positive, else linear
     max_rounds: int = 2
     max_runs: float = math.inf  # runs of the experiment the whole question may spend
@@ -210,6 +215,13 @@ class Question:
         if self.scatter is None:
             varying = self.data == "values" and not self.robust
             object.__setattr__(self, "scatter", "varying" if varying else "pooled")
+        wrong = own.problems(self.own_laws)
+        if wrong:
+            raise QuestionError("; ".join(wrong))
+        try:
+            own.register(self.own_laws)
+        except ValueError as exc:
+            raise QuestionError(str(exc)) from None
         problems = self.problems()
         if problems:
             raise QuestionError("; ".join(problems))
@@ -261,6 +273,11 @@ class Question:
             out.append(f"laws {several} take several variables; a question asks about one")
         if not self.laws:
             out.append("laws is empty")
+        unasked = [name for name in self.own_laws if name not in self.laws]
+        if unasked:
+            out.append(f"own laws {unasked} are defined but not named in `laws`")
+        if self.own_laws and self.data != "values":
+            out.append("own laws are for values; counts and successes use the library's laws")
         if not 0 < self.alpha < 1:
             out.append("alpha must be between 0 and 1")
         if not self.equivalence > 0:
