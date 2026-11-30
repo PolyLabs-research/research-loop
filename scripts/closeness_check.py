@@ -13,9 +13,12 @@ the true values at every held-out setting? And with a tolerance set, how often i
 The questions are the self-check's: its six laws as the truth, settings 8 to 32 fitted and 40
 to 128 held out, log-normal scatter. Each truth is asked two ways, with its own law in the
 library and without it (the five others), so that "none fits" and near misses are common. Three
-regimes: normal (20 runs per setting, spread 0.35), thin (4 runs, spread 0.6) and many (100
-runs, spread 0.35, where exact tests reject laws that are close). And with three groups pooled
-(an `a` of their own each), on normal data. Every question has `tolerance = 0.10`.
+regimes by default: normal (20 runs per setting, spread 0.35), thin (4 runs, spread 0.6) and
+many (100 runs, spread 0.35, where exact tests reject laws that are close); and, with
+`--regimes precise`, precise (40 runs, spread 0.05), where the held-out values are known to a
+few percent and a law that is close but not exact can be named approximate. With three groups
+pooled (an `a` of their own each), on the first regime given. Every question has
+`tolerance = 0.10`.
 
 Draws are seeded by (law, replicate, runs, salt), and for groups by the group too.
 """
@@ -46,6 +49,9 @@ REGIMES = {
     "normal": {"repeats": 20, "spread": 0.35},
     "thin": {"repeats": 4, "spread": 0.6},
     "many": {"repeats": 100, "spread": 0.35},
+    # precise measurements: the held-out values are known to a few percent, so a law that is
+    # close but not exact is rejected by the exact test and can be named approximate
+    "precise": {"repeats": 40, "spread": 0.05},
 }
 LIBRARIES = ("with its own law", "without it")
 
@@ -190,7 +196,9 @@ def main(argv=None) -> int:
     parser.add_argument("--salts", default="21,22")
     parser.add_argument("--per-salt", type=int, default=20)
     parser.add_argument("--groups-per-salt", type=int, default=None)
+    parser.add_argument("--regimes", default="normal,thin,many")
     args = parser.parse_args(argv)
+    regimes = [r for r in args.regimes.split(",") if r]
     salts = [int(v) for v in args.salts.split(",")]
     grouped = (
         args.groups_per_salt if args.groups_per_salt is not None else max(args.per_salt // 2, 1)
@@ -198,8 +206,10 @@ def main(argv=None) -> int:
     began = time.time()
     cells = []
     plan = [(law, regime, library, False, args.per_salt) for law in TRUE_LAWS
-            for regime in REGIMES for library in LIBRARIES]  # fmt: skip
-    plan += [(law, "normal", library, True, grouped) for law in TRUE_LAWS for library in LIBRARIES]
+            for regime in regimes for library in LIBRARIES]  # fmt: skip
+    if grouped:
+        plan += [(law, regimes[0], library, True, grouped) for law in TRUE_LAWS
+                 for library in LIBRARIES]  # fmt: skip
     for law, regime, library, groups, per_salt in plan:
         total = None
         for salt in salts:
@@ -230,6 +240,7 @@ def main(argv=None) -> int:
     result = {
         "salts": salts,
         "per_salt": args.per_salt,
+        "regimes": regimes,
         "cells": cells,
         "seconds": time.time() - began,
     }
