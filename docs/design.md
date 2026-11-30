@@ -188,43 +188,63 @@ is pooled unless it says otherwise, and asking for both is an error), and it is 
 counts and successes have their own errors, above.
 
 
-## Several groups (2026-11-29)
+## Several groups (2026-11-29, pooled since 2026-11-30)
 
-`groups = [...]` on a question (`research_loop.groups`). The experiment is told the group: a
-function is called `run(x, seed, group)`, a command has `{group}`, a table a `group_column`, a
-person one results file a group.
+`groups = [...]` on a question. The experiment is told the group: a function is called
+`run(x, seed, group)`, a command has `{group}`, a table a `group_column`, a person one results
+file a group.
 
-**How it is put together.** Each group is asked as a question of its own, `<id>.<group>`, by the
-loop as it stands: its own fit settings, held-out rounds, predictions written before they are
-tested, and verdict. The whole question's ledger entry names the groups, and each group's
-entry names it as `parent`. Nothing in the loop changed but that. When every group has a
-verdict and they all found the same law, one more step compares the groups, and a `verdict`
-entry for the whole question cites each group's verdict and the comparison.
+**Two ways to find the law.** Pooled, the default (`research_loop.joint`): the unit is the law
+across the groups. Each law is fitted to every group at once with constants of its own in each
+and errors from all the groups' runs (Kepler's `fit_group_runs`, nothing shared), the laws are
+ranked by that fit's BIC, the held-out settings are the same in every group and chosen where
+the contenders disagree most with the groups' disagreements added in quadrature, each law's
+predictions for every group are written before any group's held-out run starts, and each law
+is judged by one test over all of them (`group_heldout_statistic`). The decision is the loop's,
+with the joint fit in place of the fit: survivors refitted to all the data, a law named only
+when every rival is rejected, decisively worse by BIC or practically the same law in every
+group, and a fragility check that leaves the same settings out of every group. It is a
+separate loop beside the first, which is unchanged. Each group on its own
+(`pool_groups = false`, `research_loop.groups`): each group is asked as a question of its own,
+`<id>.<group>`, by the loop as it stands, and the groups are compared only if they all found
+the same law.
 
-**The comparison** is Kepler's (`kepler.groups`): the law fitted across the groups with every
-pattern of shared constants, to every complete setting of every group, with errors made from
-the runs and the same for every pattern (a level of variance for each group and a power of the
-setting's mean, or with `scatter = "pooled"` one variance for all). Each pattern's ties are
-tested against sharing nothing by the extra sum of squares. `sharing_verdict` then says what
-the tests support at the question's `alpha`: the patterns whose ties are not rejected, and that
-are not part of a larger pattern also not rejected, are the simplest accounts the data allow.
-One such account: the groups are shown to differ in every constant outside it and are "not
-distinguished" in those inside. Several: the groups differ and the data do not say in which
-constant, unless BIC separates the accounts by `decisive_bic`. The `sharing` entry records
-every pattern with its test, the verdict, and each group's constants with intervals, under the
-named pattern and with nothing shared.
+**Why pool.** The groups' evidence about the form of the law adds: BIC differences sum over
+the groups and the held-out test has every group's settings. The self-check's laws with 35%
+scatter and 20 runs per setting are mostly left open by one group; with three groups pooled
+they are mostly found (the group self-check, below). **What pooling assumes** is that the
+groups follow one form of law. If they do not, no law passes the joint test and the verdict is
+"none fits"; each law's test is also recorded group by group, which shows where it fails.
 
-Kepler's `benchmark/groups.py` measured it (HISTORY.md there; a registered run that passed
-every mark, three groups at 3, 5 and 10 runs per setting): a tie on an exponent the groups
-share rejected at the 1% level 0.6% to 1.35% of the time, the shared constant's interval
+**The ledger.** A pooled question is one `question` entry (`pooled`, with a records file a
+group), and each round has one `run_started` and one `observations` entry a group. A verdict
+cites every group's run and observations; the order check requires every prediction to precede
+every group's held-out run, and checks each group's records. `lab verify` makes sample records
+of each group again.
+
+**The comparison of constants** is Kepler's (`kepler.groups`), the same in both ways: the law
+fitted across the groups with every pattern of shared constants, to every complete setting of
+every group, with errors made from the runs and the same for every pattern (a level of
+variance for each group and a power of the setting's mean, or with `scatter = "pooled"` one
+variance for all). Each pattern's ties are tested against sharing nothing by the extra sum of
+squares. `sharing_verdict` then says what the tests support at the question's `alpha`: the
+patterns whose ties are not rejected, and that are not part of a larger pattern also not
+rejected, are the simplest accounts the data allow. One such account: the groups are shown to
+differ in every constant outside it and are "not distinguished" in those inside. Several: the
+groups differ and the data do not say in which constant, unless BIC separates the accounts by
+`decisive_bic`. The `sharing` entry records every pattern with its test, the verdict, and each
+group's constants with intervals, under the named pattern and with nothing shared.
+
+Kepler's `benchmark/groups.py` measured the comparison (HISTORY.md there; a registered run that
+passed every mark, three groups at 3, 5 and 10 runs per setting): a tie on an exponent the
+groups share rejected at the 1% level 0.6% to 1.35% of the time, the shared constant's interval
 holding the truth 94.5% to 96%, a difference claimed that is not there at most 1.5% of the time.
-The self-check here does not cover groups: no synthetic question with groups is asked by it.
 
-**What is and is not pre-registered.** The law in each group is, as for any question. The
-comparison is not a prediction. It is a test of ties fixed by the question before any data,
-with every pattern tested and the level set beforehand, on all the data, held-out settings
-included. That is sound as a test and is said in the report. A tie not rejected is never
-reported as true.
+**What is and is not pre-registered.** The law is, in both ways: its predictions are in the
+ledger before the settings that test them are measured. The comparison of constants is not a
+prediction. It is a test of ties fixed by the question before any data, with every pattern
+tested and the level set beforehand, on all the data, held-out settings included. That is
+sound as a test and is said in the report. A tie not rejected is never reported as true.
 
 **Why not BIC's pick.** Kepler's `compare_sharing` names the pattern with the fewest constants
 within an Occam window of the lowest BIC. Two patterns with as many constants each (one
@@ -233,9 +253,8 @@ between by whichever BIC is lower, and for a power law measured away from x = 1 
 cannot tell them apart: on a scratch stream the wrong one of the two was named about three
 times in ten.
 
-**What it does not do.** A group whose law the loop cannot settle is not helped by the others:
-if the groups do not all come out with one law the comparison is not made (give the law with
-`laws = ["power"]` to ask only about its constants). `max_runs` is for each group. The
-comparison is for values with plain means: not counts or successes, and not `robust`. Groups
-fitted on different scales (one with values at or below zero) are not compared.
-
+**What it does not do.** Pooling needs plain values with repeated runs: counts, successes,
+robust summaries and single runs are asked group by group, and their constants are not
+compared. Pooled, the held-out settings are the same in every group and `max_runs` is for all
+the groups together; group by group, `max_runs` is for each. Groups fitted on different scales
+(one with values at or below zero) are fitted on the linear scale together when pooled.

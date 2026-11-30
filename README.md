@@ -126,8 +126,8 @@ that are not repeated have no scatter to follow, and are judged as before.
 ### Several groups
 
 When the same experiment is done on several groups (lattices, materials, instruments,
-conditions), name them, and the loop asks two things: what law each group follows, and which
-of the law's constants the groups share.
+conditions), name them, and the loop asks two things: what law the groups follow, and which of
+the law's constants they share.
 
 ```toml
 groups = ["square", "hexagon", "triangle"]
@@ -138,12 +138,23 @@ function = "experiment.py:run"     # called as run(x, seed, group)
 ```
 
 A command gets the group as `{group}`, a table says which column holds it (`group_column`),
-and a person is asked for one results file a group. Each group goes through the whole loop as
-a question of its own, `<id>.<group>`, with its own held-out predictions. If every group comes
-out with the same law, that law is fitted across the groups with every pattern of shared
-constants, with the same errors for every pattern, and each pattern's ties are tested.
+and a person is asked for one results file a group.
 
-The report says only what those tests support. A tie that is rejected shows a difference; a tie
+**The law is found from all the groups at once.** Each law is fitted to every group, with
+constants of its own in each; the held-out settings are the same in every group; each law's
+predictions for every group are written to the ledger before any of them is measured; and a
+law is judged by one test over all the groups' held-out settings. Groups that each leave two
+laws standing can then settle it together: a logarithm with 35% scatter in three groups is
+found in one round, where each group on its own is still undecided after two. The report also
+gives each law's test group by group, which shows the group that disagrees when the groups do
+not follow one law (the verdict is then "none fits"). `pool_groups = false` asks each group as
+a question of its own, `<id>.<group>`, and compares them only if they all come out with the
+same law; counts, successes, robust summaries and single runs are always asked that way.
+Pooled, `max_runs` is for all the groups together.
+
+**Then the constants.** The law found is fitted across the groups with every pattern of shared
+constants, with the same errors for every pattern, and each pattern's ties are tested. The
+report says only what those tests support. A tie that is rejected shows a difference; a tie
 that is not rejected shows nothing, so the groups are called "not distinguished" in a constant,
 never "the same" in it:
 
@@ -159,9 +170,9 @@ share an exponent were said to differ 32% to 36% of the time at the 1% level; wi
 used here, 0.6% to 1.35%, and the verdict claimed a difference that was not there at most 1.5%
 of the time.
 
-This step is a test on every complete setting of every group, not a held-out prediction: the
-ties are fixed by the question before any data. It is made for values (not counts or
-successes, and not robust summaries), and only when the groups all come out with one law.
+The comparison of constants is a test on every complete setting of every group, not a held-out
+prediction: the ties are fixed by the question before any data. It is made for values (not
+counts or successes, and not robust summaries).
 
 ## The verdict
 
@@ -230,9 +241,9 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - The laws come from Kepler's library. Nothing proposes a new form.
 - Counts and successes are handled (`data = "counts"` or `"successes"`). Times that are only
   bounds (a run stopped before its event) are not yet used.
-- Groups are each asked on their own and compared only when they all come out with one law. A
-  law that no single group can settle is not settled by putting the groups together, and the
-  comparison is made for values only.
+- Groups are pooled to find the law only for values with repeated runs; counts, successes,
+  robust summaries and single runs are asked group by group, and their constants are not
+  compared. Pooling takes the groups to follow one form of law.
 - The report is text and tables, with no plot.
 
 ## Research that is not "y against x"

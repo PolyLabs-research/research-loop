@@ -1,0 +1,340 @@
+{
+ "salts": [
+  7,
+  8
+ ],
+ "per_salt": 20,
+ "ways": {
+  "pooled": {
+   "constant": {
+    "law": "constant",
+    "replicates": 20,
+    "correct": 40,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 0,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 1.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 40,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "logarithmic": {
+    "law": "logarithmic",
+    "replicates": 20,
+    "correct": 27,
+    "wrong": 0,
+    "fragile": 4,
+    "inconclusive": 9,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.65,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 26,
+     "undecided": 1,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "linear": {
+    "law": "linear",
+    "replicates": 20,
+    "correct": 18,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 22,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.45,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 18,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "power": {
+    "law": "power",
+    "replicates": 20,
+    "correct": 20,
+    "wrong": 0,
+    "fragile": 2,
+    "inconclusive": 18,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.55,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 10,
+     "undecided": 10,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "exponential": {
+    "law": "exponential",
+    "replicates": 20,
+    "correct": 39,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 0,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 0.95,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 38,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 1
+    }
+   },
+   "exponential_area": {
+    "law": "exponential_area",
+    "replicates": 20,
+    "correct": 39,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 0,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 1.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 39,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   }
+  },
+  "each": {
+   "constant": {
+    "law": "constant",
+    "replicates": 20,
+    "correct": 36,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 4,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.95,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 36,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "logarithmic": {
+    "law": "logarithmic",
+    "replicates": 20,
+    "correct": 0,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 40,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 0,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "linear": {
+    "law": "linear",
+    "replicates": 20,
+    "correct": 0,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 40,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 0,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "power": {
+    "law": "power",
+    "replicates": 20,
+    "correct": 0,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 40,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 0,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "exponential": {
+    "law": "exponential",
+    "replicates": 20,
+    "correct": 36,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 4,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.9,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 35,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 1
+    }
+   },
+   "exponential_area": {
+    "law": "exponential_area",
+    "replicates": 20,
+    "correct": 38,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 2,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 1.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 38,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   }
+  },
+  "thin": {
+   "constant": {
+    "law": "constant",
+    "replicates": 20,
+    "correct": 4,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 35,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 0.05,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 3,
+     "undecided": 0,
+     "hidden": 1,
+     "false": 0
+    }
+   },
+   "logarithmic": {
+    "law": "logarithmic",
+    "replicates": 20,
+    "correct": 2,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 37,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 0.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 0,
+     "undecided": 1,
+     "hidden": 0,
+     "false": 1
+    }
+   },
+   "linear": {
+    "law": "linear",
+    "replicates": 20,
+    "correct": 0,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 40,
+    "none_fits": 0,
+    "wrong_laws": {},
+    "correct_rate": 0.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 0,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "power": {
+    "law": "power",
+    "replicates": 20,
+    "correct": 0,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 39,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 0.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 0,
+     "undecided": 0,
+     "hidden": 0,
+     "false": 0
+    }
+   },
+   "exponential": {
+    "law": "exponential",
+    "replicates": 20,
+    "correct": 39,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 0,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 1.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 8,
+     "undecided": 13,
+     "hidden": 18,
+     "false": 0
+    }
+   },
+   "exponential_area": {
+    "law": "exponential_area",
+    "replicates": 20,
+    "correct": 39,
+    "wrong": 0,
+    "fragile": 0,
+    "inconclusive": 0,
+    "none_fits": 1,
+    "wrong_laws": {},
+    "correct_rate": 1.0,
+    "wrong_rate": 0.0,
+    "sharing": {
+     "right": 13,
+     "undecided": 5,
+     "hidden": 21,
+     "false": 0
+    }
+   }
+  }
+ },
+ "seconds": 1565.240617275238
+}

@@ -32,3 +32,29 @@ max_wrong_rate = 0.10
 # nothing says so. Wrong answers must stay as rare as on thin data.
 spread = 0.08
 max_wrong_rate = 0.10
+
+[selfcheck.groups]
+# `lab selfcheck --groups`: each law followed by three groups, with an `a` of their own and
+# every other constant shared, asked with the groups pooled (research_loop.joint) on normal and
+# on thin data (the [selfcheck] and [selfcheck.thin] settings above, and their streams), and on
+# normal data with each group on its own, for comparison.
+#
+# Written on 2026-11-30, after one look on development streams (salts 7 and 8, 40 questions a
+# law: docs/group-selfcheck-look.md) and before this self-check was first run on its own stream.
+#
+# The share of questions naming the true law, pooled on normal data, averaged over the laws
+# (the look: 0.76; one group asked alone names it 0.57 of the time in the self-check above).
+min_correct_rate = 0.6
+# For every law, the largest share of questions that may name a wrong law: the marks of the
+# self-check above, unchanged (the look: none in 240 questions either way).
+max_wrong_rate = 0.05
+thin_max_wrong_rate = 0.10
+# Of the questions that named the true law and compared its constants, the share that may say
+# the groups differ in a constant they share, on normal and on thin data alike (the look: 1 in
+# 183 and 1 in 84; the comparison rests on up to three tests at the 1% level).
+max_false_difference_rate = 0.05
+# What pooling is for: on normal data the pooled groups name the true law more often than the
+# same groups asked one by one (where the law is named only if every group names it), by at
+# least this much of the questions (the look: 0.76 against 0.46).
+min_gain_over_each_alone = 0.15
+
