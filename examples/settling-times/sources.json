@@ -1,0 +1,51 @@
+{
+ "source": "lattice-lab examples/settling-universality",
+ "sha256": {
+  "fit-records.jsonl": "5c7ca328a1d81f0a4138441f94e39a8ecd2cb8f89bc702b1a9394494319facee",
+  "records.jsonl": "732d69894693a5a0b0646fbbd245fe20c069f0c1f13437d550192f17ff7d9fad"
+ },
+ "runs": 4640,
+ "unsettled": 0,
+ "groups": {
+  "square.B3567-S248": {
+   "rule": "B3567/S248",
+   "lattice": "square",
+   "triangle_mode": null
+  },
+  "square.B358-S034": {
+   "rule": "B358/S034",
+   "lattice": "square",
+   "triangle_mode": null
+  },
+  "hexagon.B1-S126": {
+   "rule": "B1/S126",
+   "lattice": "hexagon",
+   "triangle_mode": null
+  },
+  "hexagon.B134-S01345": {
+   "rule": "B134/S01345",
+   "lattice": "hexagon",
+   "triangle_mode": null
+  },
+  "triangle-edge.B123-S012": {
+   "rule": "B123/S012",
+   "lattice": "triangle",
+   "triangle_mode": "edge"
+  },
+  "triangle-edge.B23-S013": {
+   "rule": "B23/S013",
+   "lattice": "triangle",
+   "triangle_mode": "edge"
+  },
+  "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+   "rule": "B2,5,7,8,10/S0,2,7,8,9,10,11",
+   "lattice": "triangle",
+   "triangle_mode": "edge+vertex"
+  },
+  "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+   "rule": "B3,7,8,9/S0,5,6,9,12",
+   "lattice": "triangle",
+   "triangle_mode": "edge+vertex"
+  }
+ }
+}

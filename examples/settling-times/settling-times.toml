@@ -1,0 +1,23 @@
+id = "settling-times"
+title = "How does the time a random soup takes to settle grow with the torus, for eight rules on four lattices?"
+x = "L"
+y = "settling time"
+fit_at = [8, 12, 16, 24, 32, 48, 64]
+heldout_pool = [128, 256, 512]
+groups = [
+    "hexagon.B1-S126",
+    "hexagon.B134-S01345",
+    "square.B3567-S248",
+    "square.B358-S034",
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+    "triangle-edge.B123-S012",
+    "triangle-edge.B23-S013",
+]
+
+[experiment]
+kind = "table"
+table = "settling.csv"
+x_column = "L"
+y_column = "settling_time"
+group_column = "rule"
