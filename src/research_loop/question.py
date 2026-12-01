@@ -61,10 +61,12 @@ middle of the settings unless `compare_at` names another, so that the groups' le
 where they were measured and not at x = 1 or x = 0.
 
 `summary = "median"` summarises each setting by the median of its runs, with its own error
-from its runs (Maritz and Jarrett), taken as known: for skewed runs, runs with a far tail, or
-whole-number outcomes such as times counted in steps. The median is the same on either scale.
-It needs 10 runs at a setting at least (Kepler's benchmark/medians.py measures how many make
-the tests honest); groups with medians are asked one by one and their constants not compared.
+from its runs (Maritz and Jarrett), pooled over the settings by a variance that follows the
+setting's value, as the scatter of means is (kepler.runs, "Medians"): for skewed runs, runs
+with a far tail, or whole-number outcomes such as times counted in steps. The median is the
+same on either scale. It needs 10 runs at a setting at least; Kepler's benchmark/medians.py
+measured its tests honest from 10 runs up, a little cold. Groups with medians are asked one by
+one and their constants not compared.
 
 `tolerance = 0.05` says how close is close enough. A law is named "found" only when it passes
 its held-out test exactly; with many runs a law that is right to within a few percent fails

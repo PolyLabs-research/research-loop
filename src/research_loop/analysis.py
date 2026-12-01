@@ -70,7 +70,6 @@ from kepler import (
     fit_tally,
     heldout_statistic,
     intervals,
-    maritz_jarrett,
     predict,
     predict_covariance,
     rank,
@@ -79,7 +78,7 @@ from kepler import (
     tally_heldout_statistic,
     varying_heldout_statistic,
 )
-from kepler.runs import MEDIAN_MIN_RUNS
+from kepler.runs import MEDIAN_MIN_RUNS, median_error_dof
 from scipy import stats
 
 from research_loop.experiment import Observation
@@ -159,13 +158,14 @@ def given_errors(observations: Sequence[Observation]) -> bool:
 
 def errors_from(law_fit: Fit) -> str:
     """Where a fit's error came from: "given", "runs" (pooled over the settings), "varying"
-    (runs, with a variance that follows the setting's mean), "scatter" or "tallies"."""
+    (runs, with a variance that follows the setting's mean), "median" (the settings' medians,
+    their errors pooled the same way), "scatter" or "tallies"."""
     if is_tally(law_fit):
         return "tallies"
-    if (getattr(law_fit, "dispersion_design", None) or {}).get("kind") == "values":
-        return "varying"
     if law_fit.noise_unit == "median":
         return "median"
+    if (getattr(law_fit, "dispersion_design", None) or {}).get("kind") == "values":
+        return "varying"
     if law_fit.error_dof is not None and math.isinf(law_fit.error_dof):
         return "given"
     return "runs" if law_fit.weighted else "scatter"
@@ -307,32 +307,20 @@ def judge_prediction(
         d2 = float(r @ np.linalg.lstsq(total, r, rcond=None)[0])
         p, q, reference = float(stats.chi2.sf(d2, len(r))), Z95, "chi2"
         sd = np.sqrt(np.diag(total))
-    elif errors == "median":
-        # each held-out setting's median with its own error from its runs, taken as known
-        new = runs_of(rows, space, summary="median")
-        own = np.asarray(new.own_variance, dtype=float)
-        if not np.all(np.isfinite(own)) or np.any(own <= 0):
-            return {
-                **untested,
-                "note": "a held-out setting has too few runs for its median's error",
-            }
-        observed = new.centre
-        test = heldout_statistic(
-            centre, cov, observed, [1] * len(rows), None, math.inf, variances=own
-        )
-        if not test.tested:
-            return {**untested, "note": test.note}
-        d2, p, reference = test.d2, test.p, test.reference
-        r = observed - centre
-        sd = np.sqrt(np.diag(cov) + own)
-        q = Z95
-    elif errors == "varying":
-        # a variance that follows the setting's mean: fitted again to the fit settings' runs
-        # (recorded with the prediction) and these, and the p by simulation (kepler.runs)
+    elif errors in ("varying", "median"):
+        # a variance that follows the setting's value: fitted again to the fit settings'
+        # estimates (recorded with the prediction) and these, and the p by simulation
+        # (kepler.runs); for medians the estimates are their Maritz-Jarrett errors
         parts = np.asarray(prediction["parts"], dtype=float)[:, at]
-        test = varying_heldout_statistic(
-            centre, parts, runs_of(rows, space), prediction["dispersion_design"]
-        )
+        new = runs_of(rows, space, summary="median" if errors == "median" else "mean")
+        if errors == "median":
+            observed = np.asarray(new.centre, dtype=float)
+            r = observed - centre
+            own = np.asarray(new.own_variance, dtype=float)
+            if not np.all(np.isfinite(own)) or np.any(own <= 0):
+                note = "a held-out setting has too few runs for its median's error"
+                return {**untested, "note": note}
+        test = varying_heldout_statistic(centre, parts, new, prediction["dispersion_design"])
         if not test.tested:
             return {**untested, "note": test.note}
         d2, p, reference = test.d2, test.p, test.reference
@@ -352,7 +340,7 @@ def judge_prediction(
         variance = prediction["noise_variance"]
         sd = np.sqrt(np.diag(cov) + variance / np.asarray(counts, dtype=float))
         q = float(stats.t.ppf(0.975, prediction["error_dof"]))
-    if errors != "varying":
+    if errors not in ("varying", "median"):
         inside = np.abs(r) <= q * sd
         with np.errstate(all="ignore"):
             z = np.where(sd > 0, r / sd, np.nan)
@@ -439,16 +427,18 @@ def own_interval(
     """(the setting's value on the fit scale, its standard error from its own runs, the degrees
     of freedom of that error): its runs' scatter over the root of their number, on n - 1; or the
     error a single run reported, taken as exact; or, for a median, the median of its runs and
-    Maritz and Jarrett's error, taken as known. None when none of these is there."""
+    Maritz and Jarrett's error (Kepler's, corrected for its bias at few runs), on the degrees of
+    freedom Kepler gives it. None when none of these is there."""
     value = o.centre(space)
     if value is None or not o.complete:
         return None
     if summary == "median":
         if not o.values or o.n < MEDIAN_MIN_RUNS:
             return None
-        values = np.log(o.values) if space == "log" else np.asarray(o.values, dtype=float)
-        se = maritz_jarrett(values)
-        return (float(np.median(values)), se, math.inf) if se > 0 else None
+        one = summarise([o.x] * len(o.values), o.values, space=space, summary="median")
+        var = float(one.own_variance[0])
+        dof = float(median_error_dof(o.n))
+        return (float(one.centre[0]), math.sqrt(var), dof) if var > 0 else None
     if o.n >= 2:
         within = o.log_within if space == "log" else o.within
         if within is None or within <= 0:

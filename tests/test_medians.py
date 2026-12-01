@@ -51,12 +51,12 @@ def test_a_question_on_medians_finds_the_law_and_judges_medians(tmp_path, capsys
     assert prediction["errors"] == "median" and prediction["noise_unit"] == "median"
     verdict = ledger.of("verdict")[-1]["body"]
     test = next(t for t in verdict["tests"] if t["law"] == "logarithmic")
-    assert test["errors"] == "median" and test["reference"] == "chi2"
+    assert test["errors"] == "median" and test["reference"].startswith("simulated")
     # the fitted constant b is the median's: the Gumbel's median sits 6 (-ln ln 2) above -20
     fit = verdict["combined_fits"]["logarithmic"]["params"]
     assert fit["b"] == pytest.approx(-20.0 - 6.0 * math.log(math.log(2.0)), abs=2.5)
     close = verdict["closeness"]
-    assert close["closest"] == "logarithmic" and close["laws"][0]["bound"] < 0.1
+    assert close["closest"] == "logarithmic" and close["laws"][0]["bound"] < 0.15
     assert ledger.verify() == [] and check_order(ledger, tmp_path / "lab") == []
 
 
