@@ -60,8 +60,13 @@ def pools(question: Question) -> bool:
     for, and possible. The joint fit is for plain values with errors from repeated runs (a
     table's runs are counted when it is read: research_loop.joint says so if it has none)."""
     repeated = question.kind == "table" or question.repeats >= 2
+    means = question.summary == "mean"
     return bool(
-        question.pool_groups and question.data == "values" and not question.robust and repeated
+        question.pool_groups
+        and question.data == "values"
+        and not question.robust
+        and repeated
+        and means
     )
 
 
@@ -165,6 +170,8 @@ def ask_groups(
             why_not = "which constants the groups share is compared for values only"
         elif question.robust:
             why_not = "which constants the groups share is not compared for robust summaries"
+        elif question.summary == "median":
+            why_not = "which constants the groups share is not compared for medians"
         elif len(set(spaces.values())) != 1:
             why_not = (
                 "the groups were fitted on different scales, so their constants are not compared"
