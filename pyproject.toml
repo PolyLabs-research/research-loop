@@ -26,11 +26,11 @@ dev = [
 # Pinned to a commit until Kepler makes releases; every question's ledger entry records the
 # commit installed and whether it had uncommitted changes.
 #
-# The pin is the head of Kepler's PR #14 (groups: the level compared inside the data), merged
-# into its main on 2026-11-30 with the same tree. To work against a local checkout instead:
-#   uv pip install -e ../kepler-experimentation
+# The pin is Kepler's main after its PR #15 (medians as a setting's value, merged 2026-12-01).
+# To work against a local checkout instead:
+#   uv pip install -e ../kepler
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "ff624d8a86ecd5de0ebd4276b199485253790055" }
+kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "88974988d8fb97823b139b40ac0d4a96cb1d96fd" }
 
 [build-system]
 requires = ["hatchling"]
