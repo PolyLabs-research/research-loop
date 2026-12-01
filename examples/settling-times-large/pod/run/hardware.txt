@@ -1,0 +1,9 @@
+Tue Dec  1 16:24:30 UTC 2026
+model name	: AMD EPYC 7702P 64-Core Processor
+cpu quota:   nproc: 32
+Thread(s) per core:                      2
+Core(s) per socket:                      64
+Socket(s):                               1
+               total        used        free      shared  buff/cache   available
+Mem:             503          20         435           0          51         482
+3.12.3 numpy 2.5.5

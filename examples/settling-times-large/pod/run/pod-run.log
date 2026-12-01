@@ -1,0 +1,25 @@
+=== 2026-12-01T16:09:06Z setup
+=== 2026-12-01T16:09:09Z selftest
+hexagon.B1-S126 64 1 4 31 same
+hexagon.B1-S126 128 2 12 27 same
+hexagon.B1-S126 256 3 12 32 same
+hexagon.B134-S01345 64 1 30 25 same
+hexagon.B134-S01345 128 2 30 31 same
+hexagon.B134-S01345 256 3 120 29 same
+triangle-edge.B23-S013 64 1 12 29 same
+triangle-edge.B23-S013 128 2 12 39 same
+triangle-edge.B23-S013 256 3 12 48 same
+=== 2026-12-01T16:09:14Z running (cap 256000)
+=== 2026-12-01T16:24:30Z setup
+=== 2026-12-01T16:24:30Z selftest
+hexagon.B1-S126 64 1 4 31 same
+hexagon.B1-S126 128 2 12 27 same
+hexagon.B1-S126 256 3 12 32 same
+hexagon.B134-S01345 64 1 30 25 same
+hexagon.B134-S01345 128 2 30 31 same
+hexagon.B134-S01345 256 3 120 29 same
+triangle-edge.B23-S013 64 1 12 29 same
+triangle-edge.B23-S013 128 2 12 39 same
+triangle-edge.B23-S013 256 3 12 48 same
+=== 2026-12-01T16:24:33Z running (cap 256000)
+=== 2026-12-01T17:15:45Z done

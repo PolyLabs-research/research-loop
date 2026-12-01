@@ -1,0 +1,1405 @@
+{
+ "completed_soups": 37,
+ "filled": {
+  "hexagon.B1-S126": [
+   60,
+   82
+  ],
+  "hexagon.B134-S01345": [
+   41,
+   45,
+   49,
+   64,
+   67,
+   72,
+   74,
+   76,
+   78,
+   86,
+   88
+  ],
+  "triangle-edge.B23-S013": [
+   3,
+   6,
+   16,
+   22,
+   32,
+   33,
+   35,
+   38,
+   42,
+   45,
+   59,
+   61,
+   66,
+   69,
+   71,
+   72,
+   73,
+   75,
+   81,
+   86,
+   89,
+   91,
+   98,
+   100
+  ]
+ },
+ "still_incomplete": {},
+ "verdict": "none fits",
+ "note": "every candidate's held-out predictions were rejected over all the groups (p < 0.01); the closest, logarithmic, came within 7.8% of every held-out setting's true value (95%, every law at once)",
+ "tests": [
+  {
+   "law": "log_loglog",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 5,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.2786803299175206,
+     "inside": 1
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.08647838040489877,
+     "inside": 1
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.000999750062484379,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.0007498125468632841,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.7468132966758311,
+     "inside": 1
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.34991252186953264,
+     "inside": 1
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.7553111722069482,
+     "inside": 1
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 45.208399171221984,
+     "band_low": 44.311509882702396,
+     "band_high": 46.10528845974157,
+     "z": -1.0907046550624,
+     "inside": true
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 41.88064854638941,
+     "band_low": 40.946500218423424,
+     "band_high": 42.814796874355395,
+     "z": 1.696759101071309,
+     "inside": true
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 415.1615974369134,
+     "band_low": 399.9949902263877,
+     "band_high": 430.32820464743907,
+     "z": -3.190599763867821,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 226.00107747782536,
+     "band_low": 220.0647086615357,
+     "band_high": 231.93744629411503,
+     "z": -3.1950462449849106,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 67.27356342037316,
+     "band_low": 64.00218543485994,
+     "band_high": 70.54494140588639,
+     "z": -3.7411608122164908,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 192.91649218157494,
+     "band_low": 188.10300107651733,
+     "band_high": 197.72998328663255,
+     "z": 0.3231983558501517,
+     "inside": true
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 87.80626251203091,
+     "band_low": 85.99980027530611,
+     "band_high": 89.61272474875571,
+     "z": 0.9249436080240266,
+     "inside": true
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 55.95520846187705,
+     "band_low": 54.81836298134451,
+     "band_high": 57.09205394240959,
+     "z": -0.31032008929848265,
+     "inside": true
+    }
+   ]
+  },
+  {
+   "law": "logarithmic",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 2,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.000999750062484379,
+     "inside": 0
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.11347163209197701,
+     "inside": 1
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.022994251437140716,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.08772806798300425,
+     "inside": 1
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.0032491877030742314,
+     "inside": 0
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.0017495626093476631,
+     "inside": 0
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 46.19997206099604,
+     "band_low": 45.58082873353614,
+     "band_high": 46.81911538845594,
+     "z": -3.5191188009097227,
+     "inside": false
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 42.13922383519156,
+     "band_low": 41.48930786787462,
+     "band_high": 42.789139802508494,
+     "z": 1.6022598797525138,
+     "inside": true
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 401.9620917728298,
+     "band_low": 391.6654997929386,
+     "band_high": 412.258683752721,
+     "z": -2.176619945611866,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 226.8102238278241,
+     "band_low": 222.72304733888254,
+     "band_high": 230.89740031676567,
+     "z": -4.228581855148088,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 57.07754213237433,
+     "band_low": 54.860021496984615,
+     "band_high": 59.29506276776405,
+     "z": 1.6940390364487061,
+     "inside": true
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 201.04164983271525,
+     "band_low": 197.6889956740666,
+     "band_high": 204.3943039913639,
+     "z": -3.032494147803064,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 92.52847030558655,
+     "band_low": 91.2795810492696,
+     "band_high": 93.77735956190351,
+     "z": -4.10666170667519,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 57.537835377437936,
+     "band_low": 56.75402720072242,
+     "band_high": 58.321643554153454,
+     "z": -3.0865628049992897,
+     "inside": false
+    }
+   ]
+  },
+  {
+   "law": "power",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 1,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.5673581604598851,
+     "inside": 1
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 50.516656425579,
+     "band_low": 49.65133485424117,
+     "band_high": 51.38197799691683,
+     "z": -10.699088121404325,
+     "inside": false
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 47.749793964682596,
+     "band_low": 46.784527620000205,
+     "band_high": 48.715060309364986,
+     "z": -7.525204396623444,
+     "inside": false
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 436.64532998167573,
+     "band_low": 422.6989748720764,
+     "band_high": 450.59168509127505,
+     "z": -5.834766533422881,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 248.40219274953768,
+     "band_low": 242.6888426287778,
+     "band_high": 254.11554287029756,
+     "z": -9.602903300545162,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 60.83274338159712,
+     "band_low": 58.05336054698375,
+     "band_high": 63.61212621621049,
+     "z": -0.5653840562121876,
+     "inside": true
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 225.60586599696416,
+     "band_low": 220.6561333322208,
+     "band_high": 230.5555986617075,
+     "z": -10.544269519324944,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 101.38822168386787,
+     "band_low": 99.61331701662985,
+     "band_high": 103.16312635110589,
+     "z": -11.35754391078807,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 62.44683217901611,
+     "band_low": 61.3709517544929,
+     "band_high": 63.522712603539325,
+     "z": -9.590701062949444,
+     "inside": false
+    }
+   ]
+  },
+  {
+   "law": "linear",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 0,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 69.87817988321065,
+     "band_low": 68.52230435494425,
+     "band_high": 71.23405541147704,
+     "z": -32.70433571439631,
+     "inside": false
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 67.21477474862651,
+     "band_low": 65.82695015884018,
+     "band_high": 68.60259933841284,
+     "z": -28.631324138967138,
+     "inside": false
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 602.4110269859367,
+     "band_low": 579.4464691701415,
+     "band_high": 625.3755848017319,
+     "z": -17.36386618474706,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 343.8966838049826,
+     "band_low": 334.8942932018648,
+     "band_high": 352.89907440810043,
+     "z": -26.174150652338636,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 83.83122684081404,
+     "band_low": 78.75793470719547,
+     "band_high": 88.9045189744326,
+     "z": -8.728759362440943,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 314.5960427766835,
+     "band_low": 307.48369999340775,
+     "band_high": 321.7083855599592,
+     "z": -30.28879971190465,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 139.5652847517363,
+     "band_low": 136.85571955684725,
+     "band_high": 142.27484994662535,
+     "z": -33.35692987384236,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 85.98053059673126,
+     "band_low": 84.26100966869075,
+     "band_high": 87.70005152477177,
+     "z": -30.571940596719653,
+     "inside": false
+    }
+   ]
+  },
+  {
+   "law": "exponential",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 0,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 91.17316656973605,
+     "band_low": 87.98825710203,
+     "band_high": 94.3580760374421,
+     "z": -27.767837840077878,
+     "inside": false
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 96.50952908205466,
+     "band_low": 92.57914029342251,
+     "band_high": 100.4399178706868,
+     "z": -24.122342817075214,
+     "inside": false
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 754.7104655302747,
+     "band_low": 704.9915453099394,
+     "band_high": 804.4293857506101,
+     "z": -14.7912129744638,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 447.2629822715914,
+     "band_low": 426.221910852717,
+     "band_high": 468.3040536904658,
+     "z": -21.841880773994284,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 98.41030248461344,
+     "band_low": 89.1006341800918,
+     "band_high": 107.71997078913508,
+     "z": -8.207421201087401,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 441.54028478458656,
+     "band_low": 421.8819673176947,
+     "band_high": 461.1986022514784,
+     "z": -24.327659826113027,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 183.52359966907684,
+     "band_low": 176.93990046556678,
+     "band_high": 190.1072988725869,
+     "z": -27.704505526289186,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 109.75329115736734,
+     "band_low": 105.88335344794459,
+     "band_high": 113.6232288667901,
+     "z": -26.23425938636654,
+     "inside": false
+    }
+   ]
+  },
+  {
+   "law": "exponential_area",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 0,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 267.73203282676076,
+     "band_low": 251.56452965243196,
+     "band_high": 283.8995360010896,
+     "z": -26.68454859338536,
+     "inside": false
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 361.32880804847116,
+     "band_low": 337.5481688475674,
+     "band_high": 385.1094472493749,
+     "z": -23.955669189558545,
+     "inside": false
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 1977.7591225978738,
+     "band_low": 1745.7932352395571,
+     "band_high": 2209.7250099561907,
+     "z": -13.995949946175237,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 1300.195971527179,
+     "band_low": 1194.0270484462483,
+     "band_high": 1406.3648946081096,
+     "z": -20.570689915456647,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 217.84443266364815,
+     "band_low": 180.01633768836513,
+     "band_high": 255.67252763893117,
+     "z": -8.532737383005582,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 1551.7361592784382,
+     "band_low": 1439.179035685359,
+     "band_high": 1664.2932828715175,
+     "z": -23.567508294177095,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 545.0283683884887,
+     "band_low": 511.52511004029503,
+     "band_high": 578.5316267366825,
+     "z": -26.659637844828428,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 303.193332191993,
+     "band_low": 284.44513607648366,
+     "band_high": 321.9415283075024,
+     "z": -25.306469901979845,
+     "inside": false
+    }
+   ]
+  },
+  {
+   "law": "constant",
+   "status": "rejected",
+   "p": 0.00024993751562109475,
+   "m": 8,
+   "inside": 0,
+   "by_group": {
+    "hexagon.B1-S126": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "hexagon.B134-S01345": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B3567-S248": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "square.B358-S034": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B123-S012": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    },
+    "triangle-edge.B23-S013": {
+     "m": 1,
+     "p": 0.00024993751562109475,
+     "inside": 0
+    }
+   },
+   "points": [
+    {
+     "group": "hexagon.B1-S126",
+     "label": 1024.0,
+     "observed": 44.59,
+     "predicted": 25.863999999999997,
+     "band_low": 25.588548985575205,
+     "band_high": 26.13945101442479,
+     "z": 52.481484241543164,
+     "inside": false
+    },
+    {
+     "group": "hexagon.B134-S01345",
+     "label": 1024.0,
+     "observed": 42.94,
+     "predicted": 21.371,
+     "band_low": 21.073249284213947,
+     "band_high": 21.66875071578605,
+     "z": 56.46905995284444,
+     "inside": false
+    },
+    {
+     "group": "square.B3567-S248",
+     "label": 1024.0,
+     "observed": 385.91,
+     "predicted": 240.067,
+     "band_low": 235.5162322154738,
+     "band_high": 244.61776778452622,
+     "z": 25.031837079207268,
+     "inside": false
+    },
+    {
+     "group": "square.B358-S034",
+     "label": 1024.0,
+     "observed": 214.41,
+     "predicted": 127.80600000000001,
+     "band_low": 125.98268997475616,
+     "band_high": 129.62931002524388,
+     "z": 37.60949623226949,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+     "label": 1024.0,
+     "observed": 59.81,
+     "predicted": 39.561,
+     "band_low": 38.59371805707772,
+     "band_high": 40.52828194292228,
+     "z": 15.756891238092775,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+     "label": 1024.0,
+     "observed": 193.87,
+     "predicted": 101.234,
+     "band_low": 99.70710646312385,
+     "band_high": 102.76089353687614,
+     "z": 51.24454278774065,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B123-S012",
+     "label": 1024.0,
+     "observed": 88.84,
+     "predicted": 49.85600000000001,
+     "band_low": 49.29768049152018,
+     "band_high": 50.414319508479835,
+     "z": 56.13355668965375,
+     "inside": false
+    },
+    {
+     "group": "triangle-edge.B23-S013",
+     "label": 1024.0,
+     "observed": 55.73,
+     "predicted": 33.046,
+     "band_low": 32.70074038601848,
+     "band_high": 33.39125961398152,
+     "z": 49.63984190146672,
+     "inside": false
+    }
+   ]
+  }
+ ],
+ "closeness": {
+  "level": 0.95,
+  "settings": 8,
+  "laws": [
+   {
+    "law": "logarithmic",
+    "worst_miss": 0.05783416737943243,
+    "bound": 0.07750969756191729,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": 0.03610612381691042,
+      "bound": 0.06048263539831519
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": -0.018648722981100135,
+      "bound": 0.05725455244713941
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": 0.04159542839737188,
+      "bound": 0.056903054836507386
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": 0.05783416737943243,
+      "bound": 0.07750969756191729
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": -0.04568563563995434,
+      "bound": 0.06517986902910594
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": 0.03699205566985736,
+      "bound": 0.06261801626872014
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": 0.041518125907097574,
+      "bound": 0.06276820443505814
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": 0.032439177775667315,
+      "bound": 0.059000816816655643
+     }
+    ]
+   },
+   {
+    "law": "log_loglog",
+    "worst_miss": 0.12478788530970009,
+    "bound": 0.1457567853329833,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": 0.013868561812558437,
+      "bound": 0.03772188935394968
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": -0.024670504275980172,
+      "bound": 0.06350455359495519
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": 0.07579901385533766,
+      "bound": 0.09160930735194592
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": 0.05406033989937673,
+      "bound": 0.0736656775519008
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": 0.12478788530970009,
+      "bound": 0.1457567853329833
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": -0.004918284512431354,
+      "bound": 0.029751643864791615
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": -0.011635946510232904,
+      "bound": 0.03227633938513108
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": 0.004041063374790104,
+      "bound": 0.0298721020274961
+     }
+    ]
+   },
+   {
+    "law": "power",
+    "worst_miss": 0.1636966317478937,
+    "bound": 0.19245369297237697,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": 0.13291447467097997,
+      "bound": 0.15956860032253178
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": 0.11201196936848155,
+      "bound": 0.15415617814734103
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": 0.13146933218023815,
+      "bound": 0.1480977748482349
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": 0.15853828062841135,
+      "bound": 0.18008688967413544
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": 0.017099872623258933,
+      "bound": 0.03606119486123707
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": 0.1636966317478937,
+      "bound": 0.19245369297237697
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": 0.141245178791849,
+      "bound": 0.1645299868674277
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": 0.12052453219120969,
+      "bound": 0.14935234965621316
+     }
+    ]
+   },
+   {
+    "law": "constant",
+    "worst_miss": -0.502305542617606,
+    "bound": 0.5592415110979365,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": -0.41995963220453025,
+      "bound": 0.45336708113654484
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": -0.502305542617606,
+      "bound": 0.5592415110979365
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": -0.37791972221502423,
+      "bound": 0.3981700802674197
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": -0.40391772771792356,
+      "bound": 0.4300303514894448
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": -0.3385554255141281,
+      "bound": 0.36350949486339107
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": -0.47782534688193123,
+      "bound": 0.5143451002437196
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": -0.43881134624043217,
+      "bound": 0.46816739231778776
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": -0.40703391351157364,
+      "bound": 0.44323277900759434
+     }
+    ]
+   },
+   {
+    "law": "linear",
+    "worst_miss": 0.6227164738055577,
+    "bound": 0.6628167505564777,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": 0.5671267074054865,
+      "bound": 0.6039965621959106
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": 0.5653184617751866,
+      "bound": 0.624642560683871
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": 0.5610142960429547,
+      "bound": 0.5839554717225963
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": 0.6039209169580833,
+      "bound": 0.6337535650092481
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": 0.4016255950646052,
+      "bound": 0.4277554523975655
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": 0.6227164738055577,
+      "bound": 0.6628167505564777
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": 0.570973488875915,
+      "bound": 0.6030260371451855
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": 0.5428051425934194,
+      "bound": 0.582497004535771
+     }
+    ]
+   },
+   {
+    "law": "exponential",
+    "worst_miss": 1.277507013898935,
+    "bound": 1.3337883563477035,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": 1.0446998557913445,
+      "bound": 1.0928055937746113
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": 1.2475437606440303,
+      "bound": 1.3327235573525116
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": 0.9556644438606792,
+      "bound": 0.9844055269441373
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": 1.0860173605316514,
+      "bound": 1.124816917970796
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": 0.6453820846783721,
+      "bound": 0.6760561814430456
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": 1.277507013898935,
+      "bound": 1.3337883563477035
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": 1.0657766734475105,
+      "bound": 1.1079246835877625
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": 0.9693754020701121,
+      "bound": 1.0200416686086273
+     }
+    ]
+   },
+   {
+    "law": "exponential_area",
+    "worst_miss": 7.414737029540549,
+    "bound": 7.733647656369103,
+    "points": [
+     {
+      "group": "hexagon.B1-S126",
+      "label": 1024.0,
+      "miss": 5.00430663437454,
+      "bound": 5.145570204627312
+     },
+     {
+      "group": "hexagon.B134-S01345",
+      "label": 1024.0,
+      "miss": 7.414737029540549,
+      "bound": 7.733647656369103
+     },
+     {
+      "group": "square.B3567-S248",
+      "label": 1024.0,
+      "miss": 4.124923227171811,
+      "bound": 4.200240771922848
+     },
+     {
+      "group": "square.B358-S034",
+      "label": 1024.0,
+      "miss": 5.064064043315045,
+      "bound": 5.176854572106852
+     },
+     {
+      "group": "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11",
+      "label": 1024.0,
+      "miss": 2.642274413369807,
+      "bound": 2.7101756497085012
+     },
+     {
+      "group": "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12",
+      "label": 1024.0,
+      "miss": 7.004003503783145,
+      "bound": 7.201796994388638
+     },
+     {
+      "group": "triangle-edge.B123-S012",
+      "label": 1024.0,
+      "miss": 5.134943363220269,
+      "bound": 5.260114519621871
+     },
+     {
+      "group": "triangle-edge.B23-S013",
+      "label": 1024.0,
+      "miss": 4.4403971324599505,
+      "bound": 4.5803626316221955
+     }
+    ]
+   }
+  ],
+  "closest": "logarithmic",
+  "bound": 0.07750969756191729
+ },
+ "means": {
+  "hexagon.B1-S126": {
+   "n": 100,
+   "failed": 0,
+   "mean": 44.59
+  },
+  "hexagon.B134-S01345": {
+   "n": 100,
+   "failed": 0,
+   "mean": 42.94
+  },
+  "square.B3567-S248": {
+   "n": 100,
+   "failed": 0,
+   "mean": 385.91
+  },
+  "square.B358-S034": {
+   "n": 100,
+   "failed": 0,
+   "mean": 214.41
+  },
+  "triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11": {
+   "n": 100,
+   "failed": 0,
+   "mean": 59.81
+  },
+  "triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12": {
+   "n": 100,
+   "failed": 0,
+   "mean": 193.87
+  },
+  "triangle-edge.B123-S012": {
+   "n": 100,
+   "failed": 0,
+   "mean": 88.84
+  },
+  "triangle-edge.B23-S013": {
+   "n": 100,
+   "failed": 0,
+   "mean": 55.73
+  }
+ }
+}

@@ -96,22 +96,89 @@ rules (B123, p = 0.35; B3.7.8.9, p = 0.75) and fails badly in three: it overshoo
 rules (B3567: 415 predicted, 386 measured) and B2.5.7.8.10 (67 against 60). The logarithm fails
 alone in four of the five and passes only in B2.5.7.8.10 (p = 0.09).
 
+## Completion: the three untested rules (2026-12-01, after the verdict)
+
+This was done after the verdict above and does not change it: the ledger stands as it is. It
+follows lattice-lab's rule for soups that do not repeat within the cap, which is to run them
+again with a longer one. Every one of the 37 unsettled soups was run again from its seed, with a
+cap of 256,000 generations, on a rented 32-vCPU CPU pod (`pod/`; 70 minutes, $1.10). The rerun
+scripts were committed before the pod was rented (7337310). All 37 entered their final cycle:
+
+- They began it at generation 37 to 66, like the soups that had settled (completed and settled
+  soups average 41 and 44.7 for B1, 42.0 and 43.1 for B134, 56.5 and 55.5 for B23).
+- Their cycles are 9,240 to 65,520 generations long (14 distinct lengths, products of small
+  numbers like 27,720 and 55,440). The 8,000-generation cap could not see them close. Nothing
+  was settling late.
+
+Two changes were needed to run them, and each was checked against LatticeLife before it was used:
+
+- **Fingerprints for the repeat check.** LatticeLife's cycle detector keeps every generation's
+  grid, 130 KB a generation at this size, so 33 GB per soup at the cap. `pod/complete.py` keeps
+  a 128-bit BLAKE2b digest of each generation's grid instead.
+- **A lean stepper.** On the pod, LatticeLife's step ran at 0.3 to 0.5 s a generation (8 times
+  slower than on the lab's machine), too slow to reach the cap. With one species, its step
+  spends most of its time on tie-break keys and per-species bookkeeping that cannot change the
+  grid. `complete.Lean` steps the soup LatticeLife seeded with the same adjacency and the same
+  birth and survival sets.
+
+The checks:
+
+- Lean's grid is LatticeLife's, cell for cell, after every generation of 22 of 22 soups
+  (35,600 generations, including the three rules at L = 1024; `pod/lean-check.json`).
+- The whole loop gives LatticeLife's exact period and transient on 120 of 120 soups. Among
+  them are lattice-lab's recorded soups with cycles up to 27,720 generations long
+  (`pod/digest-check-lean.json`).
+- The pod repeated a short form of the second check before it ran the soups.
+
+The soups were first started with LatticeLife's step and restarted with Lean 15 minutes in.
+
+`completion.py` puts the completed settling times in place of the missing ones and runs the
+loop's own judging (`decide_joint`) on the predictions recorded before L = 1024 was run, now
+over all eight rules (`completion.json`). Given no completed soups, it gives the ledger's
+verdict back exactly.
+
+| Rule | Measured at 1024 | Logarithm predicted | Eased law predicted | Eased law alone | Logarithm alone |
+| --- | --- | --- | --- | --- | --- |
+| hexagon.B1-S126 | 44.6 ± 0.4 | 46.2 | 45.2 | p = 0.28 | p = 0.001 |
+| hexagon.B134-S01345 | 42.9 ± 0.6 | 42.1 | 41.9 | p = 0.086 | p = 0.11 |
+| triangle-edge.B23-S013 | 55.7 ± 0.5 | 57.5 | 56.0 | p = 0.76 | p = 0.002 |
+
+**The verdict over all eight rules is the same: none fits.** Every law is rejected (p below
+0.00025). The logarithm is still the closest: within 7.8% of every setting's true value (95%).
+The eased law is within 14.6%, the power law within 19.2%.
+
+**P1 holds as written, exactly at its bar.** In 6 of the 8 rules the mean at 1024 lies below
+the logarithm's recorded prediction. The three new rules add two below (B1 by 3.5%, B23 by
+3.1%) and one above (B134 by 1.9%), to the earlier five's four below and one above.
+
+**P2 is unchanged (held). P3 still fails.** Over the eight rules at once, both the eased law
+and the logarithm are rejected. Rule by rule, the eased law passes in all three new rules, so in
+5 of 8: B1, B134, B23, B123 and B3.7.8.9. It fails in both square rules and in B2.5.7.8.10.
+The logarithm passes alone in 3 of 8: B134, B2.5.7.8.10, and square.B3567-S248 (p = 0.023).
+
+**A correction to "What happened" above.** It says the logarithm "fails alone in four of the
+five and passes only in B2.5.7.8.10". At the question's level (1%), its p of 0.023 in
+square.B3567-S248 is a pass, so it failed alone in three of the five and passed in two. The
+report's table has the p right (`lab/reports/settling-times-large-0.md`); my sentence did not.
+
 ## What this says
 
-About the rules: out to L = 1024, settling time still grows like the logarithm of the torus to
-within about 6%, and in four of the five rules measured it grows a little more slowly than the
-logarithm fitted to 8 to 512 says, so the easing seen at 128 to 512 goes on. The ln ln form
-lattice-lab's reasoning suggests describes that easing in two triangle rules and not in the
-square ones, where it bends the wrong way when extrapolated; no single form of the seven
-covers every rule. This is one registered question with one failed prediction and one not
-judged; it says what the next one should ask, not what the law is.
+About the rules (brought up to date by the completion): out to L = 1024, settling time still
+grows like the logarithm of the torus to within about 6%. In six of the eight rules it grows a
+little more slowly than the logarithm fitted to 8 to 512 says, so the easing seen at 128 to 512
+goes on. The ln ln form lattice-lab's reasoning suggests describes that easing in five rules:
+both hexagon rules and three triangle rules. It does not describe the square ones, where it
+bends the wrong way when extrapolated, or B2.5.7.8.10. No single form of the seven covers every
+rule. This is one registered question with one prediction held at its bar, one held and one
+failed. It says what the next one should ask, not what the law is.
 
 About the loop:
 
 1. **A run that times out should be run again with a longer cap, as lattice-lab does.** Here a
-   cap set without looking at the earlier records cost three of eight rules their test. The
-   loop has no way to ask for that; an experiment can (this one could have raised its cap
-   until the soup repeated).
+   cap set without looking at the earlier records cost three of eight rules their test, until
+   the completion above. The loop has no way to ask for that; an experiment can (this one
+   could have raised its cap until the soup repeated). The completion also showed how long the
+   cap had to be: cycles of up to 65,520 generations, against at most 47,880 at L = 512.
 2. **The closeness bound earned its place:** "none fits" alone would have hidden that the
    logarithm is within 7.6% everywhere it was tested.
 3. **Time:** a hexagon soup at L = 1024 takes about two and a half minutes to run, against
