@@ -18,6 +18,10 @@ record.
       not fragile (`verdict`, citing every prediction, the run and the observations).
    g. A law found, or every law rejected, ends the question. Otherwise the held-out settings
       join the fit and, if rounds and runs remain, another round starts.
+4. With `confirm_at`, a law found does not end the question yet. The settings kept aside are the
+   held-out settings of one more round, planned and predicted in the same way but chosen by the
+   question: the law is found when it is found again there. When it is not, the verdict says
+   which law was named and where it failed.
 
 This is lattice-lab's loop with one change in how it is driven. There it ran from start to
 finish in one call. Here every step first looks in the ledger for its own entry and makes it
@@ -33,7 +37,8 @@ the ledger, so a report can be rebuilt from the ledger alone (`report.render`).
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from math import inf
 
 from kepler import rank
 
@@ -188,6 +193,7 @@ def ask(
     fit_obs = [o for o in rows(fit_entry) if o.complete]
     fit_entries = [fit_entry["hash"]]
     pool = list(question.heldout_pool)
+    kept_for_last = question.cost(question.confirm_at)
     space = choose_space(question, fit_obs)
 
     def absorb(held_entry: dict) -> None:
@@ -199,11 +205,14 @@ def ask(
         done = {xkey(o.label) for o in heldout}
         pool = [label for label in pool if xkey(label) not in done]
 
-    outcome = None
-    for round_no in range(1, question.max_rounds + 1):
+    outcome, named = None, None  # named: a law found, whose confirmation is still to come
+    for round_no in range(1, question.max_rounds + 2):  # the one more is for `confirm_at`
+        if round_no > question.max_rounds and named is None:
+            break
         earlier = mine("verdict", round=round_no)
         if earlier:  # this round was judged in an earlier call, and was not the last
             outcome = outcome_of(earlier[0])
+            named = earlier[0]["body"].get("to_confirm")
             absorb(ledger.get(earlier[0]["body"]["cites"]["heldout_observations"]))
             continue
         if len(fit_obs) < question.min_points:
@@ -232,9 +241,13 @@ def ask(
                 )
             # Choose the next experiment.
             if not plans:
-                plan = plan_heldout(
-                    question, ranking, fit_obs, pool, space, question.max_runs - spent()
-                )
+                if named is None:
+                    left = question.max_runs - spent() - kept_for_last
+                    plan = plan_heldout(question, ranking, fit_obs, pool, space, left)
+                else:
+                    last = replace(question, heldout_per_round=len(question.confirm_at))
+                    plan = plan_heldout(last, ranking, fit_obs, question.confirm_at, space, inf)
+                    plan |= {"chosen": list(question.confirm_at), "confirms": named}
                 plans = [
                     record(
                         "plan",
@@ -286,6 +299,7 @@ def ask(
         # Judge.
         decision = decide(question, fit_obs, heldout, predictions, space)
         verdict, note = decision["verdict"], decision["note"]
+        at = f"{question.x} = " + ", ".join(f"{x:g}" for x in question.confirm_at)
         # For readers only: every law, rejected or not, refitted to every setting. It shows
         # whether a rejection rests on the law's shape or only on its reach beyond the fit.
         everything = [
@@ -304,7 +318,15 @@ def ask(
                     f"{decision['law']} {PASSED[decision['verdict']]}, but the verdict flips "
                     f"{'; '.join(v['variant'] + ' (' + str(v['leading']) + ')' for v in flips)}"
                 )
-        last_round = round_no == question.max_rounds or verdict in FINAL
+        to_confirm = None
+        if named is not None:
+            verdict, note = _confirmed(named, at, verdict, note, decision)
+        elif verdict in NAMED and question.confirm_at:
+            to_confirm = decision["law"]
+            note += f"; to be confirmed at {at}, kept aside for it"
+        last_round = to_confirm is None and (
+            named is not None or round_no == question.max_rounds or verdict in FINAL
+        )
         outcome = finish(
             round_no,
             verdict,
@@ -325,6 +347,8 @@ def ask(
             space=space,
             scatter=scatter_summary(question, everything, space),
             final=last_round,
+            **({"to_confirm": to_confirm} if to_confirm else {}),
+            **({"confirms": named} if named is not None else {}),
             cites={
                 "predictions": [e["hash"] for e in registered],
                 "run_started": run["hash"],
@@ -336,5 +360,22 @@ def ask(
         if last_round:
             return outcome
         # Not settled: the held-out settings join the fit, and the next round looks further.
+        named = to_confirm
         absorb(held_entry)
     return outcome
+
+
+def _confirmed(named: str, at: str, verdict: str, note: str, decision: dict) -> tuple[str, str]:
+    """The verdict of a confirmation round. The law named before must be the law named again;
+    another law that comes through where it failed had already been ruled out or outweighed, so
+    it is not named on the strength of this one test."""
+    if verdict in NAMED and decision["law"] == named:
+        return verdict, f"{note}; confirmed at {at}, kept aside for it"
+    test = next((t for t in decision["tests"] if t["law"] == named), None)
+    if test is None or test["status"] != "rejected":
+        return verdict if verdict not in NAMED else "inconclusive", (
+            f"{named} was found, and its confirmation at {at} does not settle it: {note}"
+        )
+    if verdict in NAMED or verdict == "fragile":
+        verdict = "inconclusive"
+    return verdict, f"{named} was found, and then failed at {at}, kept aside for it: {note}"

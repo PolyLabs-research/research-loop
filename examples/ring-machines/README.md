@@ -4,6 +4,11 @@ Small machines whose outcome jumps about with their size, and `lab relate`, whic
 nothing about them. Can it work out, from measurements alone, which other size would settle the
 answer at a size nobody has run?
 
+**Yes, on these. It found the right multipliers in all seven systems that have a relation, and
+claimed none in the four that do not. Every prediction it made at a size nobody had run came out
+exactly right: 66 of 66. The nearest size measured would have been right at 5 of those 66.** Five
+of the six predictions below held; the one that failed is about how many targets it could reach.
+
 ## Why these systems
 
 A ring of N cells, one of them switched on, every cell replaced at each step by the sum of its
@@ -70,3 +75,79 @@ question is closed.
   worlds.
 - A relation that held at every size tried can fail at one not tried. The report says how often
   it could still be failing.
+
+## Results
+
+Run on 23 December 2026 at 22:58, once, at the commit that holds the predictions (a9b1cb6). The
+ledger is in `lab/`, a report for each system in `lab/reports/`, and the scores in `scores.json`;
+`lab verify` passes, with 44 of 44 sample runs made again the same.
+
+Before this was published, the folder that the files lay in was taken out of the paths in the ledger
+and the reports, which now name `examples/ring-machines/experiments.py` from the root of the
+repository (run `lab verify examples/ring-machines/lab` from there), and an e-mail address out of
+the commits. The commits since 23 December therefore have new names, and the ledger new hashes;
+where one is named, here or in the ledger, it is by its new name. Nothing else was changed: no
+prediction, run, verdict, order or date, and `records/` is as it was written.
+
+| System | Multipliers reported | What y does | Known to fail in | Held-out predictions right | Targets predicted, and right of those that ran | Nothing in the pool settles |
+| --- | --- | --- | --- | --- | --- | --- |
+| ring7 | 7 | 7 times as long | | 11 of 11 | 0 | 24 |
+| trio2 | 2 | twice as long | the class of 6 | 17 of 17 | 7: 6 of 6 | 15 |
+| trio3 | 3 | 3 times as long | the classes of 9, 27 | 21 of 21 | 6: 6 of 6 | 16 |
+| digits12 | 2, 3 | the same | | 24 of 24, 24 of 24 | 15: 15 of 15 | 9 |
+| digits15 | 3, 5 | the same | | 25 of 25, 16 of 16 | 12: 12 of 12 | 12 |
+| collatz | 2 | one more | | 21 of 21 | 9: 9 of 9 | 15 |
+| rule106 | 2, 3, 5, 7 | 2, 3, 5, 7 times | | 21, 22, 16 and 12, all right | 18: 18 of 18 | 6 |
+| fibonacci | none | 5 was right at 13 of 16 | | | | 24 |
+| totient | none | 7 was right at 10 of 12, 5 at 13 of 16 | | | | 24 |
+| rule45 | none | nothing near half its pairs | | | | 24 |
+| rule54 | none (inconclusive) | 4 at every size from 6 up | | | | 24 |
+
+| | Prediction | Outcome |
+| --- | --- | --- |
+| P1 | Exactly the multipliers listed, in seven systems | Held, 7 of 7 |
+| P2 | None reported in the other four | Held |
+| P3 | Every target predicted and run comes out as predicted | Held: 66 of 66, to the last digit |
+| P4 | At least 40% of the 168 targets are predicted | **Failed**: 67, which is 39.9% |
+| P5 | The nearest size is right at fewer than one in five of the same targets | Held: 5 of 66 |
+| P6 | The nearest size is right at fewer than one in five of the targets out of reach | Held: 1 of 50 |
+
+- **It asked for as few measurements as can be.** Where targets needed a size not yet measured, the
+  number it asked for was the smallest possible in every system: one for each class.
+- **P4 failed for want of time, not of a relation.** The size that would settle six of the targets
+  (23 and 39 cells for ring7, 69 and 71 for trio2, 87 and 89 for trio3) had not repeated within
+  the 4 million steps allowed, so there was nothing to predict from.
+- **One prediction went further than the experiment could.** trio2 at 150 cells: 2,097,150, from
+  75 cells. The machine itself did not finish within its steps.
+- **trio2 fails in a class I did not list** (6 cells, where the ring settles at once). It was seen
+  while fitting, so the class got no advice, as intended.
+- **rule54 is a constant, which I had not expected.** The report says that the same predictions
+  dealt out at random would do as well. Asked for the law, a constant is the answer.
+- **The near misses are the instructive ones.** For the Fibonacci numbers "5 times as long at 5N"
+  is right at 13 of 16 sizes held out. A looser rule would have named it, and targets would have
+  been wrong without warning. So would "3" for decimals (`tests/test_relations.py`), which an
+  earlier version of this program accepted.
+
+### Asked for a law instead
+
+Not registered, and looked at afterwards: `lab ask` on the same systems and sizes names no law in
+ten of the eleven, and for trio2 names a power law. With one run at each size it takes the jumps
+for noise about a law. For an outcome that repeats exactly, a scatter that large is itself a
+sign that size is not all that matters, and `lab relate` is the next question to ask.
+
+### What this does and does not show
+
+- Fact, on these systems: the relation, the setting to measure and the list of settings that
+  cannot help were found from outcomes alone, by a plain scan and a strict test. No network was
+  used and none was needed.
+- The form was given: y at a whole number times x, from y at x. Relations of another form (between
+  x and x + d, or taking two measurements together, as the digits of 1/77 follow from those of
+  1/7 and 1/11) would not be found.
+- The systems were chosen by me, knowing the theory of most of them. Their outcomes at these
+  sizes I had not seen. A system nobody understands would be the better test.
+- The source for the ring of 0s and 1s, checked after the run: the cycle at 2N is twice that at N
+  when N is not a power of 2 is Lemma 3.6 of Martin, Odlyzko and Wolfram, *Algebraic properties of
+  cellular automata* (1984), as quoted by Vadali and Turner (arXiv 2502.10898, appendix B.4). I
+  have not read the 1984 paper itself. For sums modulo 3, 5 and 7 the same argument serves with p
+  in place of 2 (p steps of a pattern spread p times as wide are one step of the pattern); that
+  is my working, and what was measured here agrees with it.

@@ -88,3 +88,45 @@ near_named_min = 0.70
 # in truth missed by more than the tolerance (the looks: none named at all): this is the mark
 # above, restated for the cells where it matters, and counted the same way.
 
+
+[missing_law]
+# scripts/missing_law.py, registered run on salts 81 and 82 (no run has used them), 15 questions a
+# salt for each of 11 truths on normal and on thin data, in three arms: today, reach and confirm.
+# 300 questions an arm have a true law on the list and 360 one that is off it. Written 2026-12-23 after
+# the look on salts 71 and 72 (docs/missing-law.md) and before the registered run.
+#
+# A name misleads when the true value at twice the pool's furthest setting lies outside the named
+# law's own 95% band there. Off the list, the misleading names with `confirm_at` are at most this
+# share of those without it (the look: 14 against 63, 0.22).
+max_misleading_share = 0.40
+# What it costs in right names: with `confirm_at` the loop names at least this share of the true
+# laws it names without it (the look: 95 of 97).
+min_right_kept = 0.90
+# And on the list it still names a wrong law in at most this share of questions (the look: 0).
+max_wrong_on_list = 0.02
+# The same setting put in the pool instead, at the same cost in runs, does not do this: it leaves
+# at least this many times as many misleading names as keeping it aside (the look: 58 against 14).
+min_reach_over_confirm = 2.0
+# Nor do further tests on the data already there: each of the two tried leaves at least this
+# share of the misleading names standing (the look: 59 and 56 of 63).
+min_left_by_tests = 0.75
+
+[relations]
+# scripts/relations_check.py, registered run on salts 93 and 94 (no run has used them), 100
+# questions a salt for each of five worlds and three regimes, 3,000 in all. Written 2026-12-23 after
+# looks on salts 91 and 92 and before the registered run.
+#
+# A multiplier is named that does not hold, in at most this share of all the questions (the last
+# look: 2 of 3,000, one of them among the 1,200 worlds with no relation).
+max_false_rate = 0.01
+# In a world tied by one multiplier, each target gets the right advice (the setting that settles
+# it, or that none in the pool does) in at least this share of questions: with exact outcomes
+# (the look: 0.985 or more), and with 20 runs a setting of spread 0.35 (0.90 and 0.68).
+min_right_exact = 0.95
+min_right_normal = 0.60
+# The bands given for predicted targets hold the true value at least this often, exact and normal
+# together, in the worlds with a relation (the look: 0.98, for bands meant to hold 95%).
+min_band_coverage = 0.90
+# With normal noise the median error of a predicted target is at most this share of the median
+# error of the nearest setting's own reading (the look: 0.10 in both worlds).
+max_error_ratio = 0.25

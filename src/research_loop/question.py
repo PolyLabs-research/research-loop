@@ -77,6 +77,14 @@ plus that (research_loop.analysis.closeness_of). With a tolerance set, when no l
 closest law whose bound is inside it is named with the verdict "approximate". It is for values
 with plain means.
 
+`confirm_at = [6000]` keeps settings aside for a last test. The loop neither fits them nor plans
+with them; when a law has been named, every law still eligible, refitted to all the data, writes
+its prediction there, and only then are they measured. The law is "found" when it passes there
+too. Choose the setting you want to use the law at, or the furthest you can afford: when the
+true law is not among those asked about, a wrong one often passes over the range it was tested
+in, and goes wrong soon after (docs/missing-law.md). It costs one setting's runs and applies to
+a question asked of one group, or of each group on its own.
+
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
 """
@@ -227,6 +235,8 @@ class Question:
     # with groups: the x at which the groups' level is compared (the law is written about it,
     # so that its amplitude or offset is its value there); left out, the middle of the settings
     compare_at: float | None = None
+    # settings kept aside for a named law's last test (see the module docstring); empty for none
+    confirm_at: tuple[float, ...] = ()
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
@@ -322,6 +332,13 @@ class Question:
             out.append("fit_at repeats a value")
         if set(keys) & {xkey(v) for v in self.heldout_pool}:
             out.append("a value cannot be both fitted and held out")
+        aside = {xkey(v) for v in self.confirm_at}
+        if len(aside) != len(self.confirm_at) or aside & {
+            *keys, *(xkey(v) for v in self.heldout_pool)
+        }:  # fmt: skip
+            out.append("confirm_at names settings of its own, not in fit_at or heldout_pool")
+        if self.confirm_at and self.groups and self.pool_groups:
+            out.append("confirm_at is for one group at a time: set pool_groups = false")
         if len(self.fit_at) < self.min_points:
             out.append(f"fit_at needs at least min_points = {self.min_points} values")
         if not self.heldout_pool:
@@ -346,6 +363,9 @@ class Question:
         data = asdict(self)
         data["fit_at"] = list(self.fit_at)
         data["heldout_pool"] = list(self.heldout_pool)
+        data["confirm_at"] = list(self.confirm_at)
+        if not self.confirm_at:  # a question without it reads as it did before there was one
+            del data["confirm_at"]
         data["laws"] = list(self.laws)
         data["groups"] = list(self.groups)
         data["max_runs"] = None if math.isinf(self.max_runs) else self.max_runs
@@ -409,10 +429,14 @@ class Question:
                 rows = [r for r in rows if r["group"] in names]  # the groups asked about
             have = {xkey(r["x"]) for r in rows}
             if "fit_at" not in data:
-                fit, held = split_table([r["x"] for r in rows])
+                aside = {xkey(v) for v in values.get("confirm_at", [])}
+                fit, held = split_table([r["x"] for r in rows if xkey(r["x"]) not in aside])
                 values["fit_at"] = fit
                 values.setdefault("heldout_pool", held)
-            wanted = [*values.get("fit_at", []), *values.get("heldout_pool", [])]
+            wanted = [
+                *values.get("fit_at", []), *values.get("heldout_pool", []),
+                *values.get("confirm_at", []),
+            ]  # fmt: skip
             for name in names if experiment.get("group_column") else [None]:
                 here = have if name is None else {xkey(r["x"]) for r in rows if r["group"] == name}
                 absent = [v for v in wanted if xkey(v) not in here]
@@ -425,8 +449,11 @@ class Question:
         try:
             values["fit_at"] = tuple(sorted(float(v) for v in values["fit_at"]))
             values["heldout_pool"] = tuple(sorted(float(v) for v in values["heldout_pool"]))
+            values["confirm_at"] = tuple(sorted(float(v) for v in values.get("confirm_at") or ()))
         except (TypeError, ValueError):
-            raise QuestionError("fit_at and heldout_pool are lists of numbers") from None
+            raise QuestionError(
+                "fit_at, heldout_pool and confirm_at are lists of numbers"
+            ) from None
         if "laws" in values:
             values["laws"] = tuple(values["laws"])
         if "groups" in values:

@@ -1,0 +1,2814 @@
+{
+ "counts": {
+  "targets": 168,
+  "predicted": 67,
+  "predicted and ran": 66,
+  "right": 66,
+  "nearest size right there": 5,
+  "out of reach and ran": 50,
+  "nearest size right at those": 1
+ },
+ "held": {
+  "P1": true,
+  "P2": true,
+  "P3": true,
+  "P4": false,
+  "P5": true,
+  "P6": true
+ },
+ "systems": {
+  "ring7": {
+   "verdict": "relations hold",
+   "runs": 73,
+   "note": "y(7x) = 7 y(x) held at 11 of 11 settings held out, so it fails at no more than 24% of settings like them (95%); no target is within reach",
+   "relations": [
+    "y(7x) = 7 y(x)"
+   ],
+   "multipliers": [
+    7
+   ],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 150.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 2400,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 260.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 235296,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    }
+   ]
+  },
+  "trio2": {
+   "verdict": "relations hold",
+   "runs": 83,
+   "note": "y(2x) = 2 y(x) held at 17 of 17 settings held out, so it fails at no more than 16% of settings like them (95%); it is known to fail in the classes of 6; 6 of the 6 targets predicted and measured came out as predicted",
+   "relations": [
+    "y(2x) = 2 y(x)"
+   ],
+   "multipliers": [
+    2
+   ],
+   "known to fail": [
+    6.0
+   ],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "measure",
+     "by": 69.0,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 142.0,
+     "status": "measure",
+     "by": 71.0,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 148.0,
+     "status": "settled",
+     "by": 74.0,
+     "predicted": 116507.99999999993,
+     "truth": 116508,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "measure",
+     "by": 75.0,
+     "predicted": 2097150.0000000002,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 156.0,
+     "status": "settled",
+     "by": 39.0,
+     "predicted": 16379.999999999996,
+     "truth": 16380,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 1023,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 218.0,
+     "status": "measure",
+     "by": 109.0,
+     "predicted": 524285.99999999994,
+     "truth": 524286,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "settled",
+     "by": 128.0,
+     "predicted": 127.99999999999997,
+     "truth": 128,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "measure",
+     "by": 65.0,
+     "predicted": 252.00000000000003,
+     "truth": 252,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": null
+    },
+    {
+     "target": 272.0,
+     "status": "settled",
+     "by": 34.0,
+     "predicted": 240.0000000000002,
+     "truth": 240,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4095,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 32766,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    }
+   ]
+  },
+  "trio3": {
+   "verdict": "relations hold",
+   "runs": 86,
+   "note": "y(3x) = 3 y(x) held at 21 of 21 settings held out, so it fails at no more than 13% of settings like them (95%); it is known to fail in the classes of 9, 27; 6 of the 6 targets predicted and measured came out as predicted",
+   "relations": [
+    "y(3x) = 3 y(x)"
+   ],
+   "multipliers": [
+    3
+   ],
+   "known to fail": [
+    9.0,
+    27.0
+   ],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "settled",
+     "by": 46.0,
+     "predicted": 531438.0,
+     "truth": 531438,
+     "right": true,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 19682,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "measure",
+     "by": 50.0,
+     "predicted": 177143.99999999985,
+     "truth": 177144,
+     "right": true,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "measure",
+     "by": 52.0,
+     "predicted": 1091.9999999999993,
+     "truth": 1092,
+     "right": true,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 201.0,
+     "status": "measure",
+     "by": 67.0,
+     "predicted": 531438.0,
+     "truth": 531438,
+     "right": true,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 3280,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "settled",
+     "by": 69.0,
+     "predicted": 797156.9999999995,
+     "truth": 797157,
+     "right": true,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 260.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 265720,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 261.0,
+     "status": "measure",
+     "by": 87.0,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 267.0,
+     "status": "measure",
+     "by": 89.0,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    },
+    {
+     "target": 273.0,
+     "status": "settled",
+     "by": 91.0,
+     "predicted": 1091.9999999999993,
+     "truth": 1092,
+     "right": true,
+     "nearest": 126.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 126.0,
+     "nearest right": null
+    }
+   ]
+  },
+  "digits12": {
+   "verdict": "relations hold",
+   "runs": 123,
+   "note": "y(2x) = y(x) held at 24 of 24 settings held out, so it fails at no more than 12% of settings like them (95%); y(3x) = y(x) held at 24 of 24 settings held out, so it fails at no more than 12% of settings like them (95%); 15 of the 15 targets predicted and measured came out as predicted",
+   "relations": [
+    "y(2x) = y(x)",
+    "y(3x) = y(x)"
+   ],
+   "multipliers": [
+    2,
+    3
+   ],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "settled",
+     "by": 46.0,
+     "predicted": 11.000000000000002,
+     "truth": 11,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 138,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 141.0,
+     "status": "settled",
+     "by": 47.0,
+     "predicted": 23.0,
+     "truth": 23,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 142.0,
+     "status": "measure",
+     "by": 71.0,
+     "predicted": 34.99999999999999,
+     "truth": 35,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 148.0,
+     "status": "settled",
+     "by": 74.0,
+     "predicted": 9.000000000000002,
+     "truth": 9,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "settled",
+     "by": 50.0,
+     "predicted": 19.999999999999996,
+     "truth": 20,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "settled",
+     "by": 52.0,
+     "predicted": 2.0,
+     "truth": 2,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 3,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 66,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 172,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 201.0,
+     "status": "measure",
+     "by": 67.0,
+     "predicted": 65.99999999999997,
+     "truth": 66,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 40,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "settled",
+     "by": 69.0,
+     "predicted": 11.000000000000002,
+     "truth": 11,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "measure",
+     "by": 109.0,
+     "predicted": 54.00000000000001,
+     "truth": 54,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "settled",
+     "by": 128.0,
+     "predicted": 1.0,
+     "truth": 1,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "settled",
+     "by": 130.0,
+     "predicted": 4.0,
+     "truth": 4,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 261.0,
+     "status": "settled",
+     "by": 87.0,
+     "predicted": 4.0,
+     "truth": 4,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 65,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 131,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 267.0,
+     "status": "measure",
+     "by": 89.0,
+     "predicted": 7.999999999999998,
+     "truth": 8,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 54,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 272.0,
+     "status": "settled",
+     "by": 68.0,
+     "predicted": 15.999999999999998,
+     "truth": 16,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "settled",
+     "by": 91.0,
+     "predicted": 6.0,
+     "truth": 6,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    }
+   ]
+  },
+  "digits15": {
+   "verdict": "relations hold",
+   "runs": 117,
+   "note": "y(3x) = y(x) held at 25 of 25 settings held out, so it fails at no more than 11% of settings like them (95%); y(5x) = y(x) held at 16 of 16 settings held out, so it fails at no more than 17% of settings like them (95%); 12 of the 12 targets predicted and measured came out as predicted",
+   "relations": [
+    "y(3x) = y(x)",
+    "y(5x) = y(x)"
+   ],
+   "multipliers": [
+    3,
+    5
+   ],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "settled",
+     "by": 46.0,
+     "predicted": 22.000000000000004,
+     "truth": 22,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 138,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 141.0,
+     "status": "settled",
+     "by": 47.0,
+     "predicted": 46.0,
+     "truth": 46,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 35,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 36,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "settled",
+     "by": 30.0,
+     "predicted": 1.0,
+     "truth": 1,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "measure",
+     "by": 52.0,
+     "predicted": 12.0,
+     "truth": 12,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 156,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 22,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 86,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 201.0,
+     "status": "measure",
+     "by": 67.0,
+     "predicted": 11.000000000000002,
+     "truth": 11,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "settled",
+     "by": 41.0,
+     "predicted": 40.0,
+     "truth": 40,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "settled",
+     "by": 69.0,
+     "predicted": 22.000000000000004,
+     "truth": 22,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 27,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 16,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "measure",
+     "by": 52.0,
+     "predicted": 12.0,
+     "truth": 12,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 261.0,
+     "status": "settled",
+     "by": 87.0,
+     "predicted": 27.999999999999996,
+     "truth": 28,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 65,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 262,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 267.0,
+     "status": "measure",
+     "by": 89.0,
+     "predicted": 88.00000000000003,
+     "truth": 88,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 270,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 8,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "settled",
+     "by": 91.0,
+     "predicted": 12.0,
+     "truth": 12,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 290.0,
+     "status": "settled",
+     "by": 58.0,
+     "predicted": 27.999999999999996,
+     "truth": 28,
+     "right": true,
+     "nearest": 130.0,
+     "nearest right": false
+    }
+   ]
+  },
+  "collatz": {
+   "verdict": "relations hold",
+   "runs": 98,
+   "note": "y(2x) = 1 y(x) +1 held at 21 of 21 settings held out, so it fails at no more than 13% of settings like them (95%); 9 of the 9 targets predicted and measured came out as predicted",
+   "relations": [
+    "y(2x) = 1 y(x) +1"
+   ],
+   "multipliers": [
+    2
+   ],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "measure",
+     "by": 69.0,
+     "predicted": 15.0,
+     "truth": 15,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 41,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 15,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 142.0,
+     "status": "measure",
+     "by": 71.0,
+     "predicted": 103.0,
+     "truth": 103,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 148.0,
+     "status": "settled",
+     "by": 37.0,
+     "predicted": 23.0,
+     "truth": 23,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "measure",
+     "by": 75.0,
+     "predicted": 15.0,
+     "truth": 15,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "settled",
+     "by": 78.0,
+     "predicted": 36.0,
+     "truth": 36,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 36,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 98,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 31,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 18,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 26,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 88,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "measure",
+     "by": 109.0,
+     "predicted": 114.0,
+     "truth": 114,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "settled",
+     "by": 128.0,
+     "predicted": 8.0,
+     "truth": 8,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "measure",
+     "by": 65.0,
+     "predicted": 29.0,
+     "truth": 29,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 29,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 29,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 78,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 21,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 42,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 272.0,
+     "status": "settled",
+     "by": 68.0,
+     "predicted": 16.0,
+     "truth": 16,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 29,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 117,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    }
+   ]
+  },
+  "fibonacci": {
+   "verdict": "none holds",
+   "runs": 90,
+   "note": "y(5x) = 5 y(x): 13 of 16 held-out predictions agreed (mostly right, and wrong where nothing had said it would be: a guess, no relation); y(2x) = y(x): 7 of 16 held-out predictions agreed (too few of its predictions agreed); y(7x) = 2 y(x): 5 of 12 held-out predictions agreed (too few of its predictions agreed); y(8x) = 3 y(x): 3 of 10 held-out predictions agreed (too few of its predictions agreed)",
+   "relations": [],
+   "multipliers": [],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 48,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 46,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 32,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 210,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 228,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 600,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 168,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 316,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 48,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 348,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 136,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 40,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 48,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 108,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 384,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 420,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 168,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 390,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 176,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 88,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 270,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 72,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 112,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 420,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    }
+   ]
+  },
+  "totient": {
+   "verdict": "none holds",
+   "runs": 100,
+   "note": "y(7x) = 6 y(x): 10 of 12 held-out predictions agreed (mostly right, and wrong where nothing had said it would be: a guess, no relation); y(5x) = 4 y(x): 13 of 16 held-out predictions agreed (mostly right, and wrong where nothing had said it would be: a guess, no relation); y(3x) = 2 y(x): 14 of 18 held-out predictions agreed (too few of its predictions agreed); y(2x) = y(x): 11 of 17 held-out predictions agreed (too few of its predictions agreed); y(4x) = 4 y(x): 8 of 18 held-out predictions agreed (too few of its predictions agreed); y(8x) = 8 y(x): 5 of 10 held-out predictions agreed (too few of its predictions agreed)",
+   "relations": [],
+   "multipliers": [],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 44,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 138,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 92,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 70,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 72,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 40,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 48,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 156,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 132,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 172,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 132,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 160,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 132,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 108,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 128,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 96,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 168,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 130,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 262,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 176,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 270,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 128,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 144,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 112,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": false
+    }
+   ]
+  },
+  "rule45": {
+   "verdict": "none holds",
+   "runs": 46,
+   "note": "no multiplier ties even half of its measured pairs together (pairs that agree, by multiplier: 4: 1 of 5, 2: 2 of 12, 3: 1 of 6)",
+   "relations": [],
+   "multipliers": [],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 150.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 156.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 260.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": null,
+     "right": null,
+     "nearest": 28.0,
+     "nearest right": null
+    }
+   ]
+  },
+  "rule54": {
+   "verdict": "inconclusive",
+   "runs": 99,
+   "note": "y(2x) = y(x): 20 of 20 held-out predictions agreed (its predictions agreed, but so would the same values dealt out at random); y(3x) = y(x): 22 of 22 held-out predictions agreed (its predictions agreed, but so would the same values dealt out at random); y(4x) = y(x): 18 of 18 held-out predictions agreed (its predictions agreed, but so would the same values dealt out at random); y(5x) = y(x): 15 of 15 held-out predictions agreed (its predictions agreed, but so would the same values dealt out at random); y(6x) = y(x): 12 of 12 held-out predictions agreed (its predictions agreed, but so would the same values dealt out at random); y(7x) = 4 y(x): 0 of 12 held-out predictions agreed (too few of its predictions agreed); y(8x) = 4 y(x): 0 of 10 held-out predictions agreed (too few of its predictions agreed)",
+   "relations": [],
+   "multipliers": [],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 141.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 142.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 148.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 150.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 156.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 161.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 201.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 205.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 207.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 218.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 256.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 260.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 261.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 267.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 272.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 273.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    },
+    {
+     "target": 290.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 4,
+     "right": null,
+     "nearest": 130.0,
+     "nearest right": true
+    }
+   ]
+  },
+  "rule106": {
+   "verdict": "relations hold",
+   "runs": 119,
+   "note": "y(2x) = 2 y(x) held at 21 of 21 settings held out, so it fails at no more than 13% of settings like them (95%); y(3x) = 3 y(x) held at 22 of 22 settings held out, so it fails at no more than 13% of settings like them (95%); y(5x) = 5 y(x) held at 16 of 16 settings held out, so it fails at no more than 17% of settings like them (95%); y(7x) = 7 y(x) held at 12 of 12 settings held out, so it fails at no more than 22% of settings like them (95%); 18 of the 18 targets predicted and measured came out as predicted",
+   "relations": [
+    "y(2x) = 2 y(x)",
+    "y(3x) = 3 y(x)",
+    "y(5x) = 5 y(x)",
+    "y(7x) = 7 y(x)"
+   ],
+   "multipliers": [
+    2,
+    3,
+    5,
+    7
+   ],
+   "known to fail": [],
+   "targets": [
+    {
+     "target": 138.0,
+     "status": "settled",
+     "by": 46.0,
+     "predicted": 137.99999999999994,
+     "truth": 138,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 139.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 139,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 141.0,
+     "status": "settled",
+     "by": 47.0,
+     "predicted": 141.00000000000003,
+     "truth": 141,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 142.0,
+     "status": "measure",
+     "by": 71.0,
+     "predicted": 142.00000000000003,
+     "truth": 142,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 148.0,
+     "status": "settled",
+     "by": 74.0,
+     "predicted": 148.00000000000009,
+     "truth": 148,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 150.0,
+     "status": "settled",
+     "by": 30.0,
+     "predicted": 149.99999999999997,
+     "truth": 150,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 156.0,
+     "status": "settled",
+     "by": 52.0,
+     "predicted": 156.0,
+     "truth": 156,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 157.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 157,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 161.0,
+     "status": "settled",
+     "by": 23.0,
+     "predicted": 161.00000000000003,
+     "truth": 161,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 173.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 173,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 201.0,
+     "status": "measure",
+     "by": 67.0,
+     "predicted": 201.0,
+     "truth": 201,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 205.0,
+     "status": "settled",
+     "by": 41.0,
+     "predicted": 205.00000000000006,
+     "truth": 205,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 207.0,
+     "status": "settled",
+     "by": 69.0,
+     "predicted": 207.0000000000001,
+     "truth": 207,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 218.0,
+     "status": "measure",
+     "by": 109.0,
+     "predicted": 217.99999999999997,
+     "truth": 218,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 256.0,
+     "status": "settled",
+     "by": 128.0,
+     "predicted": 255.99999999999994,
+     "truth": 256,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 260.0,
+     "status": "settled",
+     "by": 52.0,
+     "predicted": 259.99999999999994,
+     "truth": 260,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 261.0,
+     "status": "settled",
+     "by": 87.0,
+     "predicted": 260.99999999999983,
+     "truth": 261,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 262.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 262,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 263.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 263,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 267.0,
+     "status": "measure",
+     "by": 89.0,
+     "predicted": 266.9999999999998,
+     "truth": 267,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 271.0,
+     "status": "out of reach",
+     "by": null,
+     "predicted": null,
+     "truth": 271,
+     "right": null,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 272.0,
+     "status": "settled",
+     "by": 68.0,
+     "predicted": 272.0000000000001,
+     "truth": 272,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 273.0,
+     "status": "settled",
+     "by": 39.0,
+     "predicted": 273.0,
+     "truth": 273,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    },
+    {
+     "target": 290.0,
+     "status": "settled",
+     "by": 58.0,
+     "predicted": 289.99999999999994,
+     "truth": 290,
+     "right": true,
+     "nearest": 128.0,
+     "nearest right": false
+    }
+   ]
+  }
+ }
+}

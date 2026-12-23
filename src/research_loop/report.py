@@ -652,7 +652,7 @@ def render(ledger: Ledger, question_hash: str) -> str:
             headline += f" (leading: {body['leading']})"
         lines += [headline, "", body["note"] + ".", ""]
         if law:
-            lines += _answer(body, law)
+            lines += [*_answer(body, law)[:-1], _reach(entries, law, body, spec["x"]), ""]
 
     lines += [
         "| | |",
@@ -681,6 +681,22 @@ def render(ledger: Ledger, question_hash: str) -> str:
 
     lines += CHECKING
     return "\n".join(lines)
+
+
+def _reach(entries: list[dict], law: str, body: dict, x: str) -> str:
+    """How far out a named law has been tested, and what that does not say."""
+    seen = [
+        row["x"] for e in entries if e["kind"] == "observations" for row in e["body"]["rows"]
+        if row.get("complete")
+    ]  # fmt: skip
+    text = f"- Tested between {x} = {_fmt(min(seen))} and {_fmt(max(seen))}. "
+    if body.get("confirms"):
+        return text + f"The furthest was kept aside until {law} had been named."
+    return text + (
+        "Nothing here says it goes on beyond that: when the true law is not among those "
+        "considered, a wrong one often holds over the range tested and fails soon after. "
+        "`confirm_at` in the question keeps a further setting aside for a last test."
+    )
 
 
 def _answer(body: dict, law: str) -> list[str]:
@@ -824,7 +840,8 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
     body = verdict["body"]
     round_no = body["round"]
     cites = body.get("cites") or {}
-    lines = [f"## Round {round_no}: {body['verdict']}", ""]
+    last = f", the confirmation of {body['confirms']}" if body.get("confirms") else ""
+    lines = [f"## Round {round_no}{last}: {body['verdict']}", ""]
     plan = ledger.get(cites["plan"]) if cites.get("plan") else None
     ranking = (plan["body"]["ranking"] if plan else body.get("ranking")) or {}
     fits = (plan["body"]["fits"] if plan else body.get("fits")) or {}
@@ -856,6 +873,8 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             if len(names) > 1
             else f"the furthest from anything fitted ({names[0]} is the only law in play)"
         )
+        if plan["body"].get("confirms"):
+            why = f"kept aside by the question to confirm {plan['body']['confirms']}"
         lines += [f"Held-out settings chosen: {spec['x']} = {chosen}, {why}.", ""]
     design = plan["body"].get("design") if plan else None
     if design:

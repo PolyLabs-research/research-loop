@@ -191,6 +191,26 @@ def test_noise_is_allowed_for_and_too_much_of_it_is_said_to_be_too_much():
     assert any(x["status"] == "undecided" for x in ledger.of("verdict")[-1]["body"]["tests"])
 
 
+def test_a_constant_is_no_relation():
+    out, ledger = ask(lambda x: 4.0, targets=(176,))
+    assert out.verdict == "inconclusive" and out.relations == []
+    assert "a constant says as much" in ledger.of("verdict")[-1]["body"]["tests"][0]["note"]
+
+
+def test_steps_on_the_linear_scale():
+    """The steps from x down to 1, halving evens and taking 3x + 1 of odds: one more at 2x."""
+
+    def steps(x):
+        n = 0
+        while x != 1:
+            x, n = (x // 2 if x % 2 == 0 else 3 * x + 1), n + 1
+        return float(n)
+
+    out = ask_relations(question(space="linear"), Known(steps), Ledger(None), targets=(176,))
+    assert [r.formula() for r in out.relations] == ["y(2x) = y(x) + 1"]
+    assert out.targets[0]["predicted"] == pytest.approx(steps(176))
+
+
 def test_a_free_slope_needs_more_than_two_values():
     exact = lambda a, b: (0, Reading(math.log(a)), Reading(math.log(b)))  # noqa: E731
     two = [exact(1, 6), exact(1, 6), exact(1, 6), exact(6, 42), exact(1, 6)]

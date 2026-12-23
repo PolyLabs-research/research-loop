@@ -28,7 +28,8 @@ hold there was; how often each target got the right advice, no advice, or wrong 
 where a target was predicted, how often its 95% band (its 1% reach, when exact) held the truth,
 and its median error beside that of the nearest setting's own reading.
 
-Draws are seeded by (world, regime, replicate, salt).
+Draws are seeded by (world, regime, replicate, salt). With `--judge` the run is compared with the
+marks of thresholds.toml, [relations].
 """
 
 from __future__ import annotations
@@ -38,10 +39,12 @@ import json
 import math
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 import numpy as np
 
+import research_loop
 from research_loop.experiment import Measurement, observe
 from research_loop.ledger import Ledger
 from research_loop.question import Question
@@ -171,11 +174,55 @@ def tally(rows: list[dict]) -> dict:
     return out
 
 
+def judge(table: dict) -> int:
+    """The run against the marks. Exit status 1 when a mark is missed."""
+    marks = tomllib.loads(
+        (Path(research_loop.__file__).parent / "thresholds.toml").read_text()
+    )["relations"]  # fmt: skip
+
+    def right(regime: str) -> float:
+        return min(
+            table[f"{regime}/{w}"][f"target {t}"]["advice"]["right"]
+            / table[f"{regime}/{w}"]["questions"]
+            for w in SETTLED_BY for t in TARGETS
+        )  # fmt: skip
+
+    told = [
+        table[f"{r}/{w}"][f"target {t}"]
+        for r in ("exact", "normal") for w in SETTLED_BY for t in TARGETS if SETTLED_BY[w][t]
+    ]  # fmt: skip
+    noisy = [table[f"normal/{w}"][f"target {t}"] for w in SETTLED_BY for t in TARGETS
+             if SETTLED_BY[w][t]]  # fmt: skip
+    asked = sum(c["questions"] for c in table.values())
+    found = [
+        ("questions in which a multiplier that does not hold was named",
+         sum(c["false"] for c in table.values()) / asked, "<=", marks["max_false_rate"]),
+        ("right advice, exact outcomes, worst world and target", right("exact"), ">=",
+         marks["min_right_exact"]),
+        ("right advice, normal noise, worst world and target", right("normal"), ">=",
+         marks["min_right_normal"]),
+        ("bands that held the truth, exact and normal",
+         sum(e["held"] for e in told) / sum(e["predicted"] for e in told), ">=",
+         marks["min_band_coverage"]),
+        ("median error over the nearest setting's, normal noise, worst world",
+         max(e["median error"] / e["median error, nearest setting"] for e in noisy), "<=",
+         marks["max_error_ratio"]),
+    ]  # fmt: skip
+    print(f"\n{asked} questions\n\n| Mark | Measured | Required | |\n| --- | --- | --- | --- |")
+    good = True
+    for what, value, sense, mark in found:
+        ok = value <= mark if sense == "<=" else value >= mark
+        good &= ok
+        print(f"| {what} | {value:.4f} | {sense} {mark:g} | {'passed' if ok else 'MISSED'} |")
+    return 0 if good else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--salts", default="91,92")
     parser.add_argument("--per-salt", type=int, default=100)
     parser.add_argument("--out", default=None)
+    parser.add_argument("--judge", action="store_true", help="compare with the marks")
     args = parser.parse_args()
     started, table = time.time(), {}
     for regime in REGIMES:
@@ -206,7 +253,7 @@ def main() -> int:
         Path(args.out + ".json").write_text(
             json.dumps({"salts": args.salts, "per_salt": args.per_salt, "table": table}, indent=1)
         )
-    return 0
+    return judge(table) if args.judge else 0
 
 
 if __name__ == "__main__":

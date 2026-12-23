@@ -118,8 +118,9 @@ class Relation:
     def formula(self, x: str = "x") -> str:
         k = f"y({self.multiplier}{x})"
         if self.space != "log":
-            tail = "" if abs(self.shift) < 1e-12 else f" {self.shift:+.4g}"
-            return f"{k} = {self.slope:.4g} y({x}){tail}"
+            front = "" if abs(self.slope - 1) < 1e-9 else f"{self.slope:.4g} "
+            tail = f" {'-' if self.shift < 0 else '+'} {abs(self.shift):.4g}"
+            return f"{k} = {front}y({x})" + ("" if abs(self.shift) < 1e-12 else tail)
         factor = math.exp(self.shift)
         front = "" if abs(factor - 1) < 1e-9 else f"{factor:.4g} "
         power = "" if self.slope == 1.0 else f"^{self.slope:.4g}"
@@ -546,6 +547,8 @@ def judge(
         return {**out, "status": "rejected", "note": note}
     if out["p"] >= alpha:
         note = "its predictions agreed, but so would the same values dealt out at random"
+        if out["luck"] > 0.95:
+            note += ": the settings all read alike, and a constant says as much"
         return {**out, "status": "undecided", "note": note}
     if noisy and out["luck"] > MAX_LUCK:
         note = (
