@@ -1,6 +1,8 @@
 """The `lab` command.
 
     lab ask QUESTION.toml [--lab DIR] [--workers N]   run the experiment, analyse it, report
+    lab relate QUESTION.toml [--targets 176,104] [--check]   which settings tell about which others,
+                                                  and what to measure to know y at the targets
     lab report [--lab DIR] [--question ID]        rebuild a question's report from the ledger
     lab laws                                      the laws a question may name
     lab selfcheck [--replicates N] [--out FILE]   the loop against laws it was not told
@@ -427,6 +429,69 @@ def cmd_ask(args) -> int:
     return 0
 
 
+def cmd_relate(args) -> int:
+    """`lab relate`: research_loop.relations on a question's experiment and settings. It is kept
+    in the ledger as a question of its own, `<id>.relations`."""
+    import dataclasses
+
+    from research_loop import relations
+    from research_loop.experiment import experimenter_for
+    from research_loop.question import Question
+    from research_loop.report import render
+
+    question = Question.from_toml(args.question)
+    if question.groups or question.data != "values":
+        raise ProjectError("lab relate takes one group's values: no groups, counts or successes")
+    question = dataclasses.replace(question, id=f"{question.id}.relations")
+    try:
+        targets = [float(t) for t in args.targets.split(",") if t.strip()] if args.targets else []
+    except ValueError:
+        raise ProjectError(f"--targets wants numbers, not {args.targets!r}") from None
+    lab = _lab_dir(args.lab, args.question)
+    ledger = Ledger(lab / "ledger.jsonl")
+    asked = {"targets": targets, "check": args.check, "max_multiplier": args.max_multiplier,
+             "agree": args.agree, "tests": args.tests}  # fmt: skip
+    earlier = [q for q in ledger.questions() if q["body"].get("id") == question.id]
+    resume = None
+    if earlier and not args.again:
+        last = earlier[-1]["body"]
+        if last.get("spec") == clean(question.to_dict()) and last.get("relations") == clean(asked):
+            resume = earlier[-1]
+            _stderr(f"carrying on with {question.id} (entry {resume['seq']})")
+        elif not _final(ledger, earlier[-1]):
+            raise ProjectError(
+                f"{question.id} has changed since it was asked and is not finished: ask with "
+                "--again to start it afresh"
+            )
+    seq = resume["seq"] if resume else len(ledger)
+    records = f"records/{question.id}-{seq}.jsonl"
+    if resume:
+        records = resume["body"]["records_file"]
+    project = find(args.question)
+    outcome = relations.ask_relations(
+        question,
+        experimenter_for(
+            question, lab / records, args.workers, progress=_stderr,
+            results=lab / "results" / f"{question.id}.csv",
+        ),
+        ledger, targets=targets, check=args.check, max_multiplier=args.max_multiplier,
+        agree=args.agree, tests=args.tests, records_file=records, log=_stderr, resume=resume,
+        provenance=provenance(project.root if project else args.question.resolve().parent),
+    )  # fmt: skip
+    report = lab / "reports" / f"{question.id}-{seq}.md"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(render(ledger, outcome.question_hash))
+    if outcome.verdict == relations.AWAITING:
+        print(outcome.note, file=sys.stderr)
+    print(json.dumps(clean({
+        "question": question.id, "verdict": outcome.verdict,
+        "relations": [r.formula() for r in outcome.relations], "note": outcome.note,
+        "targets": outcome.targets, "runs": outcome.runs, "report": str(report),
+        "ledger": str(ledger.path),
+    }), indent=1))  # fmt: skip
+    return 0
+
+
 def _find_question(ledger: Ledger, key: str | None) -> dict:
     questions = ledger.questions()
     if not questions:
@@ -549,6 +614,17 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--again", action="store_true", help="ask an answered question anew")
 
+    p = sub.add_parser("relate", help="Find which settings tell about which others.")
+    p.add_argument("question", type=Path)
+    p.add_argument("--targets", default="", help="settings to advise on, as 176,104")
+    p.add_argument("--check", action="store_true", help="measure the predicted targets, last")
+    p.add_argument("--max-multiplier", type=int, default=12)
+    p.add_argument("--agree", type=float, default=0.01, help="how close a prediction must come")
+    p.add_argument("--tests", type=int, default=16, help="held-out settings per multiplier")
+    p.add_argument("--lab", type=Path, default=None, help="where the ledger and reports go")
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--again", action="store_true", help="ask an answered question anew")
+
     p = sub.add_parser("report", help="Rebuild a question's report from the ledger.")
     p.add_argument("--lab", type=Path, default=None)
     p.add_argument("--question", default=None, help="question id, entry number or hash prefix")
@@ -608,6 +684,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     commands = {
         "ask": cmd_ask,
+        "relate": cmd_relate,
         "report": cmd_report,
         "laws": cmd_laws,
         "selfcheck": cmd_selfcheck,

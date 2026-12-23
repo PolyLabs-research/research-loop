@@ -500,9 +500,134 @@ def render_pooled(ledger: Ledger, question_hash: str) -> str:
     return "\n".join(lines)
 
 
+def _list(xs) -> str:
+    return ", ".join(_fmt(x) for x in xs)
+
+
+def _advice(a: dict, x: str) -> str:
+    """One target's advice, in words (research_loop.relations.settle)."""
+    if a["status"] == "settled":
+        return f"settled by {_fmt(a['by'])}, already measured"
+    if a["status"] == "exception":
+        return f"no advice: the relation failed in its class, at {_list(a['failed_at'])}"
+    if a["status"] == "measure":
+        others = [o for o in a.get("options", []) if o != a["by"]]
+        told = f"measure {_fmt(a['by'])}" + (f" (or {_list(others)})" if others else "")
+        return told + ("" if a.get("predicted") is not None else "; it gave no number")
+    return "nothing in the pool settles it"
+
+
+def render_relations(ledger: Ledger, question_hash: str) -> str:
+    """The report of `lab relate`: which multipliers were scanned, how the candidates' recorded
+    predictions did, and what settles each target."""
+    entries = entries_for(ledger, question_hash)
+    question, spec = entries[0], entries[0]["body"]["spec"]
+    asked = question["body"]["relations"]
+    of = lambda kind: [e for e in entries if e["kind"] == kind]  # noqa: E731
+    verdicts, plans = of("verdict"), of("plan")
+    final = verdicts[-1]["body"] if verdicts else None
+    lines = [f"# {question['body']['title']}", ""]
+    if final is None:
+        lines += ["**No verdict yet**: the question has not reached its first verdict.", ""]
+    else:
+        lines += [f"**Verdict: {final['verdict']}**", "", final["note"] + ".", ""]
+    lines += [
+        "| | |",
+        "| --- | --- |",
+        f"| Question | `{question['body']['id']}`, ledger entry {question['seq']} "
+        f"{_short(question_hash)} |",
+        f"| Asked | {question['time']} |",
+        f"| x, y | {spec['x']}; {spec['y']} |",
+        f"| Experiment | {_experiment(spec)} |",
+        f"| Multipliers considered | 2 to {asked['max_multiplier']} |",
+        f"| A prediction agrees | within {asked['agree']:.0%}, or 2.6 standard errors when the "
+        "runs scatter |",
+        f"| Code | {_code(question['body'].get('provenance') or {})} |",
+        f"| Records | `{question['body'].get('records_file') or '-'}` |",
+    ]
+    if final is not None:
+        lines.append(f"| Runs of the experiment | {_fmt(final.get('runs'))} |")
+    lines.append("")
+    if final is not None and final.get("targets"):
+        checked = any("measured" in a for a in final["targets"])
+        lines += [
+            f"## What settles each {spec['x']} asked about", "",
+            "| Target | What settles it | Predicted |" + (" Measured |" if checked else ""),
+            "| --- | --- | --- |" + (" --- |" if checked else ""),
+        ]  # fmt: skip
+        for a in final["targets"]:
+            told = _fmt(a.get("predicted"), 7)
+            if a.get("low") is not None:
+                told += f" ({_fmt(a['low'])} to {_fmt(a['high'])})"
+            row = f"| {_fmt(a['target'])} | {_advice(a, spec['x'])} | {told} |"
+            if checked:
+                seen = _fmt(a.get("measured"), 7)
+                if "right" in a:
+                    seen += ", as predicted" if a["right"] else ", NOT as predicted"
+                elif a.get("predicted") is not None:
+                    seen = "gave no number"
+                row += f" {seen} |"
+            lines.append(row)
+        lines += [
+            "",
+            "A setting settles a target when the relations lead from one to the other. Every "
+            "other setting, however near, says nothing about it by these relations.",
+            "",
+        ]
+    tested = next((v["body"]["tests"] for v in verdicts if v["body"].get("tests")), [])
+    if plans:
+        body = plans[0]["body"]
+        lines += [
+            "## The multipliers", "",
+            f"Measured first: {len(of('observations')[0]['body']['rows'])} settings. For each "
+            "multiplier, the map the most measured pairs agree with; those that at least half "
+            f"agree with were tested at {_list(body['chosen']) or 'no setting'}, their "
+            "predictions written first.", "",
+            "| Relation | Measured pairs that agree | Held-out predictions that agreed | "
+            "Agreeing by luck | p | May still fail at | |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]  # fmt: skip
+        by_k = {t["multiplier"]: t for t in tested}
+        for r in body["scanned"]:
+            t = by_k.get(r["multiplier"])
+            fails = f" (not {_list(r['exceptions'])})" if t and r["exceptions"] else ""
+            row = f"| `{r['formula']}` | {r['agreed']} of {r['pairs']}{fails} | "
+            if t is None:
+                row += "not tested | | | | |"
+            else:
+                misses = f" (not {_list(t['missed'])})" if t["missed"] else ""
+                luck, rest = ("" if t[k] is None else f"{t[k]:.0%}" for k in ("luck", "may_fail"))
+                row += (
+                    f"{t['agreed']} of {t['tested']}{misses} | {luck} | {_fmt(t['p'], 2)} | "
+                    f"{rest if t['status'] == 'holds' else ''} | "
+                    f"{t['status']}{': ' + t['note'] if t['note'] else ''} |"
+                )
+            lines.append(row)
+        lines += [
+            "",
+            '"Agreeing by luck": how many would have agreed, on average, had the same '
+            "predictions been dealt out to the settings at random; p is how often that does at "
+            'least as well. "May still fail at": the largest share of settings like these at which '
+            "the relation could be failing, given that it failed at none (95%). Settings in a "
+            "class where it was already known to fail are not counted. A multiplier that is a "
+            "product of others that hold adds nothing.",
+            "",
+        ]
+    for entry in of("observations"):
+        body = entry["body"]
+        name = {"fit": "Measured first", "advised": "Measured for the targets"}.get(
+            body["role"], "Held out" if body["round"] == 1 else "The targets, measured last"
+        )
+        lines += [f"## {name}", "", *_data_table(body, spec)]
+    lines += CHECKING
+    return "\n".join(lines)
+
+
 def render(ledger: Ledger, question_hash: str) -> str:
     entries = entries_for(ledger, question_hash)
     question = entries[0]
+    if question["body"].get("relations"):
+        return render_relations(ledger, question_hash)
     if question["body"].get("pooled"):
         return render_pooled(ledger, question_hash)
     if question["body"].get("groups"):
