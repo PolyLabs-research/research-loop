@@ -1,0 +1,441 @@
+{
+ "salts": "93,94",
+ "per_salt": 100,
+ "table": {
+  "exact/double": {
+   "questions": 200,
+   "named": 196,
+   "false": 0,
+   "multipliers": {
+    "2": 196
+   },
+   "target 104": {
+    "advice": {
+     "right": 196,
+     "none": 4,
+     "wrong": 0
+    },
+    "predicted": 196,
+    "held": 195,
+    "median error": 0.0,
+    "median error, nearest setting": 0.6853619252848131
+   },
+   "target 117": {
+    "advice": {
+     "right": 196,
+     "none": 4,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 1.7962582555210305
+   }
+  },
+  "exact/triple": {
+   "questions": 200,
+   "named": 194,
+   "false": 0,
+   "multipliers": {
+    "3": 194
+   },
+   "target 104": {
+    "advice": {
+     "right": 194,
+     "none": 6,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.4188021472387429
+   },
+   "target 117": {
+    "advice": {
+     "right": 194,
+     "none": 6,
+     "wrong": 0
+    },
+    "predicted": 194,
+    "held": 194,
+    "median error": 0.0,
+    "median error, nearest setting": 0.6947030557634855
+   }
+  },
+  "exact/none": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.4744242166408348
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.5605134360898958
+   }
+  },
+  "exact/trend": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.48319736015275305
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.4359604469268922
+   }
+  },
+  "exact/smooth": {
+   "questions": 200,
+   "named": 200,
+   "false": 0,
+   "multipliers": {
+    "2": 200,
+    "3": 200
+   },
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 200,
+    "held": 200,
+    "median error": 8.881784197001248e-16,
+    "median error, nearest setting": 0.0373340092809889
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 200,
+    "held": 200,
+    "median error": 0.0,
+    "median error, nearest setting": 0.024099900340050624
+   }
+  },
+  "normal/double": {
+   "questions": 200,
+   "named": 176,
+   "false": 5,
+   "multipliers": {
+    "2": 176,
+    "3": 5
+   },
+   "target 104": {
+    "advice": {
+     "right": 176,
+     "none": 24,
+     "wrong": 0
+    },
+    "predicted": 176,
+    "held": 159,
+    "median error": 0.06641673204698367,
+    "median error, nearest setting": 0.7092714265435704
+   },
+   "target 117": {
+    "advice": {
+     "right": 171,
+     "none": 24,
+     "wrong": 5
+    },
+    "predicted": 5,
+    "held": 1,
+    "median error": 0.29533848328853873,
+    "median error, nearest setting": 1.94034174645132
+   }
+  },
+  "normal/triple": {
+   "questions": 200,
+   "named": 136,
+   "false": 4,
+   "multipliers": {
+    "3": 134,
+    "2": 4
+   },
+   "target 104": {
+    "advice": {
+     "right": 132,
+     "none": 64,
+     "wrong": 4
+    },
+    "predicted": 4,
+    "held": 1,
+    "median error": 0.5689394970327195,
+    "median error, nearest setting": 0.4579857657523292
+   },
+   "target 117": {
+    "advice": {
+     "right": 134,
+     "none": 66,
+     "wrong": 0
+    },
+    "predicted": 134,
+    "held": 124,
+    "median error": 0.07724622329417755,
+    "median error, nearest setting": 0.7591117381819952
+   }
+  },
+  "normal/none": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.4660630315645358
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.4623547638595319
+   }
+  },
+  "normal/trend": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.5387599959922365
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.4859501607909773
+   }
+  },
+  "normal/smooth": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.05374244545992285
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.0570298358340046
+   }
+  },
+  "thin/double": {
+   "questions": 200,
+   "named": 6,
+   "false": 0,
+   "multipliers": {
+    "2": 6
+   },
+   "target 104": {
+    "advice": {
+     "right": 6,
+     "none": 194,
+     "wrong": 0
+    },
+    "predicted": 6,
+    "held": 6,
+    "median error": 0.25625481920252335,
+    "median error, nearest setting": 0.818074881318217
+   },
+   "target 117": {
+    "advice": {
+     "right": 6,
+     "none": 194,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 2.0234176329850673
+   }
+  },
+  "thin/triple": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 200,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.474264042244099
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 200,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.69128872273216
+   }
+  },
+  "thin/none": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.5291005541376431
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.5888938145763162
+   }
+  },
+  "thin/trend": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.5183911652761939
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.528054595272391
+   }
+  },
+  "thin/smooth": {
+   "questions": 200,
+   "named": 0,
+   "false": 0,
+   "multipliers": {},
+   "target 104": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.1823526736148203
+   },
+   "target 117": {
+    "advice": {
+     "right": 0,
+     "none": 0,
+     "wrong": 0
+    },
+    "predicted": 0,
+    "held": 0,
+    "median error": null,
+    "median error, nearest setting": 0.2027995215294793
+   }
+  }
+ }
+}

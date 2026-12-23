@@ -256,11 +256,62 @@ misses on either side of a 10% tolerance) passed every mark: every law's bound h
 held-out setting in 98.5% of questions, and of the 46 laws named approximate none was in truth
 more than 10% off ([docs/closeness-history.md](docs/closeness-history.md)).
 
+### A last test, kept aside
+
+The loop chooses among the laws you give it. When the true one is not among them, a wrong one
+often fits the range it was tested in, passes, and goes wrong soon after. `confirm_at` guards
+against that:
+
+```toml
+heldout_pool = [28, 40, 56, 80]
+confirm_at = [120]                       # touched only once a law has been named
+```
+
+The setting is never fitted and never planned with. When a law has been found, every law still
+eligible, refitted to all the data, writes its prediction there; then it is measured; and the law
+is found only if it is found again. Choose the setting you want to use the law at, or the
+furthest you can afford.
+
+In a registered check on 660 synthetic questions, 360 of them with a true law the loop did not
+have, it named a wrong law in 60, and 53 of those names misled (the truth at twice the pool's
+reach lay outside the named law's own 95% band). With one setting kept aside 14 did, for 3% more
+runs and 5 right names fewer in 102. The same setting put in the pool instead left 47
+([docs/missing-law.md](docs/missing-law.md)).
+
+### When no law fits: which setting tells you about which
+
+Some outcomes follow no law and are tied together all the same. The cycle a ring of N cells ends
+in jumps about with N, and is exactly twice as long at 2N. `lab relate` looks for such ties, one
+whole number k at a time, tests them on settings it has not seen, and says what to measure:
+
+```bash
+lab relate ring.toml --targets 176,148,175
+```
+
+```
+y(2x) = 2 y(x) held at 14 of 14 settings held out, so it fails at no more than 19% of settings
+like them (95%); it is known to fail in the classes of 8, 16.
+
+| Target | What settles it                 | Predicted |
+| 176    | settled by 44, already measured | 496       |
+| 148    | measure 37 (or 74)              | 349524    |
+| 175    | nothing in the pool settles it  | -         |
+```
+
+It takes the same question file. A relation may miss only in classes of settings where the fit
+settings had already shown it to fail; one clean miss anywhere else sinks it. On eleven real
+systems it had not seen it reported exactly the right multipliers, and none where there is none,
+and 66 of its 66 predictions at sizes nobody had run came out right
+([examples/ring-machines](examples/ring-machines/README.md)). It can only find what the
+measurements show: [docs/relations.md](docs/relations.md) has its error rates, and a case where it
+fails.
+
 A question that stops part-way (a killed process, a manual experiment) carries on from the
 ledger when asked again. A question that has been answered is not run again; `--again` asks it
 anew, and the ledger counts every question asked, since asking many turns up chance fits.
 
 ```bash
+lab relate q.toml   # which settings tell about which others (when no law fits)
 lab verify lab      # no entry edited; predictions before runs; sample records made again
 lab report          # rebuild the last report from the ledger alone
 lab selfcheck       # the loop against laws it was not told
@@ -296,6 +347,10 @@ less often for the hard laws (a logarithm about half as often). See
 The practical reading: inconclusive is the common answer on hard cases, and is meant to be;
 with few runs per setting, prefer more repeats to more settings.
 
+All of that is for true laws the loop has on its list. When the true law is not among those
+asked about, a law it names is usually wrong in a way that matters further out, and nothing in
+the data it has says so: see "A last test, kept aside", above.
+
 ### On real data with known answers
 
 `scripts/realdata.py` asks the loop about Kepler's benchmark tables, real measurements whose law
@@ -312,7 +367,8 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - Errors in x are used when a table reports them with each single measurement (`x_err_column`,
   with `y_err_column`); not yet with repeated runs.
 - The laws come from Kepler's library or from the question itself (above). Nothing proposes a new
-  form.
+  form. `lab relate` finds one kind of tie between settings, y at a whole number times x from y at
+  x, and no other (not x to x + d, and none that takes two measurements together).
 - Counts and successes are handled (`data = "counts"` or `"successes"`). Times that are only
   bounds (a run stopped before its event) are not yet used.
 - Groups are pooled to find the law only for values with repeated runs; counts, successes,

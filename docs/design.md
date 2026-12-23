@@ -59,6 +59,19 @@ space), not the median, and the question's `statistic` and `error_floor` are gon
 per setting the scatter about each law stands in, on K - k degrees of freedom; an experiment
 may also report its own standard error (`y_err`), which is then used as exact.
 
+### Added on 2026-12-23: a last test, and ties between settings
+
+Both follow the golden-spectrum missing-law study of that day, which used the loop as its judge
+and found that it names a wrong law in 15% to 24% of questions whose true law was left out.
+
+- **`confirm_at`** (`loop.py`): a setting kept aside until a law has been named, and then one more
+  round there, planned and judged like any other. Kept aside rather than added to the pool: the
+  same setting in the pool wins more right names and leaves the misleading ones
+  ([missing-law.md](missing-law.md)).
+- **`lab relate`** (`relations.py`): when no law fits, which setting tells about which other. The
+  loop's own steps with relations in place of laws: scan, predict at settings not seen, measure,
+  judge. A plain scan and a strict test, no network ([relations.md](relations.md)).
+
 ### What the loop does not do
 
 One x, one y. Laws from Kepler's library only. Gaussian scatter about a centre: Kepler's

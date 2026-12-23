@@ -653,6 +653,12 @@ def render(ledger: Ledger, question_hash: str) -> str:
         lines += [headline, "", body["note"] + ".", ""]
         if law:
             lines += [*_answer(body, law)[:-1], _reach(entries, law, body, spec["x"]), ""]
+        if body["verdict"] == "none fits" and spec.get("data", "values") == "values":
+            lines += [
+                "Settings can be tied together without following a law: `lab relate` on the same "
+                "question looks for that, and for the setting that would settle one you name.",
+                "",
+            ]
 
     lines += [
         "| | |",

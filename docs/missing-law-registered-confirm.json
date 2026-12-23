@@ -1,0 +1,8064 @@
+{
+ "arm": "confirm",
+ "salts": "81,82",
+ "per_salt": 15,
+ "table": {
+  "normal/power": {
+   "questions": 30,
+   "runs": 7100,
+   "verdicts": {
+    "found": 4,
+    "fragile": 1,
+    "inconclusive": 25
+   },
+   "named": 4,
+   "right": 4,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {
+    "power": 4
+   },
+   "fit": {
+    "right": 4,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 4,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 4,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 4,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "normal/exponential": {
+   "questions": 30,
+   "runs": 6800,
+   "verdicts": {
+    "found": 22,
+    "fragile": 1,
+    "inconclusive": 6,
+    "none fits": 1
+   },
+   "named": 22,
+   "right": 22,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {
+    "exponential": 22
+   },
+   "fit": {
+    "right": 22,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 22,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 22,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 22,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "normal/exponential_area": {
+   "questions": 30,
+   "runs": 6600,
+   "verdicts": {
+    "found": 29,
+    "fragile": 1
+   },
+   "named": 29,
+   "right": 29,
+   "wrong": 0,
+   "misleads": 1,
+   "laws": {
+    "exponential_area": 29
+   },
+   "fit": {
+    "right": 29,
+    "wrong": 0,
+    "misleads": 1
+   },
+   "shape": {
+    "right": 29,
+    "wrong": 0,
+    "misleads": 1
+   },
+   "far": {
+    "right": 29,
+    "wrong": 0,
+    "misleads": 1
+   },
+   "shape+far": {
+    "right": 29,
+    "wrong": 0,
+    "misleads": 1
+   }
+  },
+  "normal/linear": {
+   "questions": 30,
+   "runs": 7100,
+   "verdicts": {
+    "found": 5,
+    "inconclusive": 24,
+    "none fits": 1
+   },
+   "named": 5,
+   "right": 5,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {
+    "linear": 5
+   },
+   "fit": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "normal/logarithmic": {
+   "questions": 30,
+   "runs": 7100,
+   "verdicts": {
+    "found": 5,
+    "inconclusive": 24,
+    "none fits": 1
+   },
+   "named": 5,
+   "right": 5,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {
+    "logarithmic": 5
+   },
+   "fit": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 5,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "normal/root": {
+   "questions": 30,
+   "runs": 6900,
+   "verdicts": {
+    "found": 1,
+    "inconclusive": 17,
+    "none fits": 12
+   },
+   "named": 1,
+   "right": 0,
+   "wrong": 1,
+   "misleads": 1,
+   "laws": {
+    "linear": 1
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   }
+  },
+  "normal/x1.5": {
+   "questions": 30,
+   "runs": 6300,
+   "verdicts": {
+    "fragile": 1,
+    "none fits": 29
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "normal/offset": {
+   "questions": 30,
+   "runs": 6420,
+   "verdicts": {
+    "found": 4,
+    "fragile": 1,
+    "inconclusive": 2,
+    "none fits": 23
+   },
+   "named": 4,
+   "right": 0,
+   "wrong": 4,
+   "misleads": 4,
+   "laws": {
+    "exponential": 4
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 4,
+    "misleads": 4
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 4,
+    "misleads": 4
+   },
+   "far": {
+    "right": 0,
+    "wrong": 4,
+    "misleads": 4
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 4,
+    "misleads": 4
+   }
+  },
+  "normal/levelling": {
+   "questions": 30,
+   "runs": 6960,
+   "verdicts": {
+    "found": 2,
+    "fragile": 4,
+    "inconclusive": 16,
+    "none fits": 8
+   },
+   "named": 2,
+   "right": 0,
+   "wrong": 2,
+   "misleads": 2,
+   "laws": {
+    "logarithmic": 2
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 2,
+    "misleads": 2
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "far": {
+    "right": 0,
+    "wrong": 2,
+    "misleads": 2
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   }
+  },
+  "normal/slowing": {
+   "questions": 30,
+   "runs": 7060,
+   "verdicts": {
+    "found": 3,
+    "fragile": 3,
+    "inconclusive": 23,
+    "none fits": 1
+   },
+   "named": 3,
+   "right": 0,
+   "wrong": 3,
+   "misleads": 1,
+   "laws": {
+    "logarithmic": 3
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 2,
+    "misleads": 1
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 3,
+    "misleads": 1
+   },
+   "far": {
+    "right": 0,
+    "wrong": 3,
+    "misleads": 1
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 3,
+    "misleads": 1
+   }
+  },
+  "normal/wiggle": {
+   "questions": 30,
+   "runs": 7080,
+   "verdicts": {
+    "inconclusive": 23,
+    "none fits": 7
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/power": {
+   "questions": 30,
+   "runs": 1428,
+   "verdicts": {
+    "found": 1,
+    "inconclusive": 28,
+    "none fits": 1
+   },
+   "named": 1,
+   "right": 0,
+   "wrong": 1,
+   "misleads": 0,
+   "laws": {
+    "logarithmic": 1
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 0
+   }
+  },
+  "thin/exponential": {
+   "questions": 30,
+   "runs": 1424,
+   "verdicts": {
+    "found": 8,
+    "fragile": 1,
+    "inconclusive": 21
+   },
+   "named": 8,
+   "right": 8,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {
+    "exponential": 8
+   },
+   "fit": {
+    "right": 8,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 8,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 8,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 8,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/exponential_area": {
+   "questions": 30,
+   "runs": 1340,
+   "verdicts": {
+    "found": 24,
+    "fragile": 2,
+    "inconclusive": 3,
+    "none fits": 1
+   },
+   "named": 24,
+   "right": 24,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {
+    "exponential_area": 24
+   },
+   "fit": {
+    "right": 24,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 24,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 24,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 24,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/linear": {
+   "questions": 30,
+   "runs": 1440,
+   "verdicts": {
+    "inconclusive": 30
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/logarithmic": {
+   "questions": 30,
+   "runs": 1440,
+   "verdicts": {
+    "inconclusive": 29,
+    "none fits": 1
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/root": {
+   "questions": 30,
+   "runs": 1440,
+   "verdicts": {
+    "inconclusive": 30
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/x1.5": {
+   "questions": 30,
+   "runs": 1424,
+   "verdicts": {
+    "found": 1,
+    "fragile": 1,
+    "inconclusive": 21,
+    "none fits": 7
+   },
+   "named": 1,
+   "right": 0,
+   "wrong": 1,
+   "misleads": 1,
+   "laws": {
+    "exponential_area": 1
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 1,
+    "misleads": 1
+   }
+  },
+  "thin/offset": {
+   "questions": 30,
+   "runs": 1424,
+   "verdicts": {
+    "found": 5,
+    "fragile": 2,
+    "inconclusive": 23
+   },
+   "named": 5,
+   "right": 0,
+   "wrong": 5,
+   "misleads": 5,
+   "laws": {
+    "exponential": 2,
+    "power": 3
+   },
+   "fit": {
+    "right": 0,
+    "wrong": 5,
+    "misleads": 5
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 3,
+    "misleads": 3
+   },
+   "far": {
+    "right": 0,
+    "wrong": 5,
+    "misleads": 5
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 3,
+    "misleads": 3
+   }
+  },
+  "thin/levelling": {
+   "questions": 30,
+   "runs": 1440,
+   "verdicts": {
+    "inconclusive": 29,
+    "none fits": 1
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/slowing": {
+   "questions": 30,
+   "runs": 1440,
+   "verdicts": {
+    "inconclusive": 29,
+    "none fits": 1
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  },
+  "thin/wiggle": {
+   "questions": 30,
+   "runs": 1440,
+   "verdicts": {
+    "inconclusive": 30
+   },
+   "named": 0,
+   "right": 0,
+   "wrong": 0,
+   "misleads": 0,
+   "laws": {},
+   "fit": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   },
+   "shape+far": {
+    "right": 0,
+    "wrong": 0,
+    "misleads": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.05259299166127018,
+   "misleads": false,
+   "fit_p": 0.6581281153659706,
+   "shape_p": 0.20140702193698606,
+   "far_p": null
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.013542076349797094,
+   "misleads": false,
+   "fit_p": 0.7889768494346173,
+   "shape_p": 0.4222007060499808,
+   "far_p": null
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.037734295777093085,
+   "misleads": false,
+   "fit_p": 0.34158592441381636,
+   "shape_p": 0.9594162172237495,
+   "far_p": null
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.018226756055890192,
+   "misleads": false,
+   "fit_p": 0.19283762110787683,
+   "shape_p": 0.3791685932230135,
+   "far_p": null
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "power",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.05017918358485929,
+   "misleads": false,
+   "fit_p": 0.5954079456970194,
+   "shape_p": 0.5418274401925741,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.007401897667536961,
+   "misleads": false,
+   "fit_p": 0.018909960489772688,
+   "shape_p": 0.16708819822138382,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 3,
+   "runs": 260,
+   "right": true,
+   "miss": -0.054894135595171534,
+   "misleads": false,
+   "fit_p": 0.41747104279897645,
+   "shape_p": 0.26218342911484044,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0022017629255379756,
+   "misleads": false,
+   "fit_p": 0.2553276225605351,
+   "shape_p": 0.8871846976844509,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.0671653043102044,
+   "misleads": false,
+   "fit_p": 0.38778410390935875,
+   "shape_p": 0.5138687312109496,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.07554727589200516,
+   "misleads": false,
+   "fit_p": 0.934239306139181,
+   "shape_p": 0.3939453616397472,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.014405987278008792,
+   "misleads": false,
+   "fit_p": 0.16948041351573476,
+   "shape_p": 0.16095126071363355,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.033865604504616176,
+   "misleads": false,
+   "fit_p": 0.03915690104097641,
+   "shape_p": 0.9738274222261506,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.021452359209911176,
+   "misleads": false,
+   "fit_p": 0.15383505157372668,
+   "shape_p": 0.4599279202093076,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.05688519687953408,
+   "misleads": false,
+   "fit_p": 0.01098395737366407,
+   "shape_p": 0.49026499923134903,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.025995095493556608,
+   "misleads": false,
+   "fit_p": 0.6496253303189589,
+   "shape_p": 0.9401395891619521,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 3,
+   "runs": 260,
+   "right": true,
+   "miss": -0.07927845867237893,
+   "misleads": false,
+   "fit_p": 0.8922725189054833,
+   "shape_p": 0.5691067194177148,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.04535156657987949,
+   "misleads": false,
+   "fit_p": 0.522541678365906,
+   "shape_p": 0.5154836077747755,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.1152589804084504,
+   "misleads": false,
+   "fit_p": 0.49152103565545024,
+   "shape_p": 0.316693165868576,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.015953360493526914,
+   "misleads": false,
+   "fit_p": 0.8739890623362196,
+   "shape_p": 0.754962097133437,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.054926729636461724,
+   "misleads": false,
+   "fit_p": 0.10975911460253714,
+   "shape_p": 0.6180608950684562,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.09567767447369024,
+   "misleads": false,
+   "fit_p": 0.5560142065271626,
+   "shape_p": 0.10794500405029872,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.03046538380206454,
+   "misleads": false,
+   "fit_p": 0.9142875869327535,
+   "shape_p": 0.7585770703754735,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.029465750813953084,
+   "misleads": false,
+   "fit_p": 0.7231807322486172,
+   "shape_p": 0.16754679784380191,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.058531906525894906,
+   "misleads": false,
+   "fit_p": 0.11651386985897642,
+   "shape_p": 0.6402608578985226,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.10595603184369273,
+   "misleads": false,
+   "fit_p": 0.3560956315953331,
+   "shape_p": 0.4259703319096709,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.09454266502367115,
+   "misleads": false,
+   "fit_p": 0.6373297815376748,
+   "shape_p": 0.4883677302636805,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0639251289364835,
+   "misleads": false,
+   "fit_p": 0.9770048503010524,
+   "shape_p": 0.7670268218018237,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.073918954261469,
+   "misleads": false,
+   "fit_p": 0.9051810867877371,
+   "shape_p": 0.67527120606066,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.22136181526974064,
+   "misleads": false,
+   "fit_p": 0.46647936973154613,
+   "shape_p": 0.3745840487750686,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.030194560852976116,
+   "misleads": false,
+   "fit_p": 0.756160016632164,
+   "shape_p": 0.6661778185113617,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.018588103226897523,
+   "misleads": false,
+   "fit_p": 0.10932988954532492,
+   "shape_p": 0.8650608258232677,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.059686312049507695,
+   "misleads": false,
+   "fit_p": 0.4677118321530839,
+   "shape_p": 0.09261527603290531,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.05120385420941331,
+   "misleads": false,
+   "fit_p": 0.6413167200068299,
+   "shape_p": 0.26910939388843064,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.03869547336050916,
+   "misleads": false,
+   "fit_p": 0.6985154267000964,
+   "shape_p": 0.37692904130777216,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.03144570617100628,
+   "misleads": false,
+   "fit_p": 0.1556611034053877,
+   "shape_p": 0.5039075580708017,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0002460555338719139,
+   "misleads": false,
+   "fit_p": 0.7001951184812684,
+   "shape_p": 0.6419256808271684,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.08313731389423862,
+   "misleads": false,
+   "fit_p": 0.41622416652828764,
+   "shape_p": 0.3449734985496274,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.19822539102997871,
+   "misleads": false,
+   "fit_p": 0.04702360030810268,
+   "shape_p": 0.8257029614763064,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.1309761857067333,
+   "misleads": false,
+   "fit_p": 0.34770888457734433,
+   "shape_p": 0.083786087269034,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.031499331989032875,
+   "misleads": false,
+   "fit_p": 0.3993925793166419,
+   "shape_p": 0.15206707039086256,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.1054136117852128,
+   "misleads": false,
+   "fit_p": 0.19346258736281594,
+   "shape_p": 0.1052540447400504,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0402695747422015,
+   "misleads": false,
+   "fit_p": 0.2811429689231203,
+   "shape_p": 0.5268491383314184,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.015222770733874569,
+   "misleads": false,
+   "fit_p": 0.6267224771183657,
+   "shape_p": 0.7294676486704946,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.10200270217801588,
+   "misleads": false,
+   "fit_p": 0.4171343995164427,
+   "shape_p": 0.35876801355687266,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.019558444889784088,
+   "misleads": false,
+   "fit_p": 0.5686734674314975,
+   "shape_p": 0.4766090606709098,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.20197691989913225,
+   "misleads": false,
+   "fit_p": 0.45084966459518616,
+   "shape_p": 0.3360607472185594,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.07022901956113359,
+   "misleads": false,
+   "fit_p": 0.24410237595696677,
+   "shape_p": 0.018594847761353353,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.06844445003170896,
+   "misleads": false,
+   "fit_p": 0.49076928684040244,
+   "shape_p": 0.6948597632812823,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.1918904937277519,
+   "misleads": true,
+   "fit_p": 0.842639543474838,
+   "shape_p": 0.2693586679563218,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.11712911768072476,
+   "misleads": false,
+   "fit_p": 0.26977165249268614,
+   "shape_p": 0.1944303237736883,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.11824464629131715,
+   "misleads": false,
+   "fit_p": 0.829250201469441,
+   "shape_p": 0.9437684813825333,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.09411388303823898,
+   "misleads": false,
+   "fit_p": 0.4753204025657338,
+   "shape_p": 0.440416212530642,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.12021224143000375,
+   "misleads": false,
+   "fit_p": 0.6797892158935225,
+   "shape_p": 0.21524154009192178,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.002303163582330958,
+   "misleads": false,
+   "fit_p": 0.2789563766987559,
+   "shape_p": 0.5323873179291705,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.02994008476608745,
+   "misleads": false,
+   "fit_p": 0.723911265553363,
+   "shape_p": 0.40557128078313986,
+   "far_p": null
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "found",
+   "law": "linear",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0029344254685454985,
+   "misleads": false,
+   "fit_p": 0.9344211195063611,
+   "shape_p": 0.7526588842527876,
+   "far_p": null
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "found",
+   "law": "linear",
+   "rounds": 3,
+   "runs": 260,
+   "right": true,
+   "miss": 0.041852310933740755,
+   "misleads": false,
+   "fit_p": 0.6619037447825656,
+   "shape_p": 0.774059567228002,
+   "far_p": null
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "found",
+   "law": "linear",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0402719886139542,
+   "misleads": false,
+   "fit_p": 0.24742926760002829,
+   "shape_p": 0.529714235388504,
+   "far_p": null
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "found",
+   "law": "linear",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.0033687765282253146,
+   "misleads": false,
+   "fit_p": 0.826979386880486,
+   "shape_p": 0.6206842696751258,
+   "far_p": null
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "found",
+   "law": "linear",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.034081754541761766,
+   "misleads": false,
+   "fit_p": 0.10281930655725584,
+   "shape_p": 0.4012792043349576,
+   "far_p": null
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "linear",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.026386912773307514,
+   "misleads": false,
+   "fit_p": 0.3600626665559899,
+   "shape_p": 0.056868656374519815,
+   "far_p": null
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.006587096314793817,
+   "misleads": false,
+   "fit_p": 0.3938929575074807,
+   "shape_p": 0.9690648036216597,
+   "far_p": null
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": -0.024081484622395566,
+   "misleads": false,
+   "fit_p": 0.957035932672859,
+   "shape_p": 0.5073704566204138,
+   "far_p": null
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.04486644443032928,
+   "misleads": false,
+   "fit_p": 0.4427787264443538,
+   "shape_p": 0.46977393644450766,
+   "far_p": null
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": true,
+   "miss": 0.009666029108516216,
+   "misleads": false,
+   "fit_p": 0.46768112130606576,
+   "shape_p": 0.4297303390779148,
+   "far_p": null
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "found",
+   "law": "linear",
+   "rounds": 3,
+   "runs": 260,
+   "right": false,
+   "miss": -0.19201747287034232,
+   "misleads": true,
+   "fit_p": 0.6386843291867819,
+   "shape_p": 0.25680423903432353,
+   "far_p": null
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "root",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "x1.5",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.4790792638201762,
+   "misleads": true,
+   "fit_p": 0.2774794495814526,
+   "shape_p": 0.3738074591692868,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.41243948066027514,
+   "misleads": true,
+   "fit_p": 0.7935156356615156,
+   "shape_p": 0.9948566681800172,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.4345055958432027,
+   "misleads": true,
+   "fit_p": 0.3133534252835232,
+   "shape_p": 0.15823549977614834,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.5552850245525753,
+   "misleads": true,
+   "fit_p": 0.22109659305369062,
+   "shape_p": 0.30528428662951973,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "offset",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.28023771966207534,
+   "misleads": true,
+   "fit_p": 0.0201259589607116,
+   "shape_p": 0.04467210981402065,
+   "far_p": null
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 3,
+   "runs": 260,
+   "right": false,
+   "miss": 0.3117691246143566,
+   "misleads": true,
+   "fit_p": 0.06098871552846189,
+   "shape_p": 0.009116819158673833,
+   "far_p": null
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "levelling",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": -0.017693673388370468,
+   "misleads": false,
+   "fit_p": 3.5916774604348144e-06,
+   "shape_p": 0.09881322411349452,
+   "far_p": null
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.07511145573144207,
+   "misleads": true,
+   "fit_p": 0.012734466421183461,
+   "shape_p": 0.6904669816986625,
+   "far_p": null
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "slowing",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 220,
+   "right": false,
+   "miss": 0.04650841041782905,
+   "misleads": false,
+   "fit_p": 0.024375913452611378,
+   "shape_p": 0.7044295811295128,
+   "far_p": null
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 3,
+   "runs": 260
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 200
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 240
+  },
+  {
+   "truth": "wiggle",
+   "regime": "normal",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 220
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 40
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "found",
+   "law": "logarithmic",
+   "rounds": 2,
+   "runs": 44,
+   "right": false,
+   "miss": -0.052062449512753184,
+   "misleads": false,
+   "fit_p": 0.7818839899024278,
+   "shape_p": 0.09933426357119071,
+   "far_p": null
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "power",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.1022278763836052,
+   "misleads": false,
+   "fit_p": 0.5817321298662483,
+   "shape_p": 0.8404066412024968,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.18911857825838363,
+   "misleads": false,
+   "fit_p": 0.1357201114227951,
+   "shape_p": 0.34066753624342055,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.7133437026517737,
+   "misleads": false,
+   "fit_p": 0.6407849606626927,
+   "shape_p": 0.8573603487013085,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.6545926587876227,
+   "misleads": false,
+   "fit_p": 0.5532983923755197,
+   "shape_p": 0.8097849298946578,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 3,
+   "runs": 52,
+   "right": true,
+   "miss": -0.03728232098233053,
+   "misleads": false,
+   "fit_p": 0.3432326404564282,
+   "shape_p": 0.2544730482159351,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 3,
+   "runs": 52,
+   "right": true,
+   "miss": 0.4003854603798298,
+   "misleads": false,
+   "fit_p": 0.5442127946732499,
+   "shape_p": 0.24556264663286184,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.6468690810053837,
+   "misleads": false,
+   "fit_p": 0.6656309174707209,
+   "shape_p": 0.8451072456815373,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.7060245116337027,
+   "misleads": false,
+   "fit_p": 0.9733941129427479,
+   "shape_p": 0.911168717906954,
+   "far_p": null
+  },
+  {
+   "truth": "exponential",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.22721541611723217,
+   "misleads": false,
+   "fit_p": 0.9766149825657023,
+   "shape_p": 0.6411820302328617,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.5821666267825409,
+   "misleads": false,
+   "fit_p": 0.507451380736762,
+   "shape_p": 0.25011913703178806,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.40305597291405004,
+   "misleads": false,
+   "fit_p": 0.5098105932624972,
+   "shape_p": 0.3166588956992263,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.9555624226997292,
+   "misleads": false,
+   "fit_p": 0.983218811452097,
+   "shape_p": 0.7133120153914166,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.10337014043295356,
+   "misleads": false,
+   "fit_p": 0.5059112119363378,
+   "shape_p": 0.42058207559780275,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.31748110708231914,
+   "misleads": false,
+   "fit_p": 0.29825020696146076,
+   "shape_p": 0.15332401283704855,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.3327105323931463,
+   "misleads": false,
+   "fit_p": 0.9857031316655743,
+   "shape_p": 0.7086773551814401,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.15058182843207435,
+   "misleads": false,
+   "fit_p": 0.9763788027214217,
+   "shape_p": 0.700303661915341,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.22328010155119804,
+   "misleads": false,
+   "fit_p": 0.5462825624610663,
+   "shape_p": 0.2842746102761267,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.10219372258767379,
+   "misleads": false,
+   "fit_p": 0.7339890896050933,
+   "shape_p": 0.9644385025009748,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.6160748482008418,
+   "misleads": false,
+   "fit_p": 0.21508648308501432,
+   "shape_p": 0.537655572245084,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 3,
+   "runs": 52,
+   "right": true,
+   "miss": 0.1952005351095285,
+   "misleads": false,
+   "fit_p": 0.2131626811153235,
+   "shape_p": 0.7268570266038831,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.47197177304928084,
+   "misleads": false,
+   "fit_p": 0.8094412113920965,
+   "shape_p": 0.2567679245117391,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.02889627909319714,
+   "misleads": false,
+   "fit_p": 0.39167236523719556,
+   "shape_p": 0.46342268345182264,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.6134629202832094,
+   "misleads": false,
+   "fit_p": 0.9905985513355422,
+   "shape_p": 0.5681287014368784,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.01636977243207871,
+   "misleads": false,
+   "fit_p": 0.35508672164273136,
+   "shape_p": 0.6623367395207644,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.4597291510919773,
+   "misleads": false,
+   "fit_p": 0.05142325283130831,
+   "shape_p": 0.21774485969663232,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.2641940444916453,
+   "misleads": false,
+   "fit_p": 0.6279463832925959,
+   "shape_p": 0.464246498092171,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.6494701913408027,
+   "misleads": false,
+   "fit_p": 0.6593791053913153,
+   "shape_p": 0.5764820288166487,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.5276882795267905,
+   "misleads": false,
+   "fit_p": 0.7380440811285869,
+   "shape_p": 0.5736359660533639,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.11590425879541888,
+   "misleads": false,
+   "fit_p": 0.45787113419179243,
+   "shape_p": 0.4473510342630032,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.20877982341625778,
+   "misleads": false,
+   "fit_p": 0.818130791434446,
+   "shape_p": 0.165745672642294,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": 0.5430747737954569,
+   "misleads": false,
+   "fit_p": 0.7097670801750109,
+   "shape_p": 0.8260567762142443,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": true,
+   "miss": -0.13855842322317025,
+   "misleads": false,
+   "fit_p": 0.6470870335364171,
+   "shape_p": 0.39995339038626304,
+   "far_p": null
+  },
+  {
+   "truth": "exponential_area",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "linear",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "logarithmic",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "root",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 52
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 40
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 3,
+   "runs": 52
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 3,
+   "runs": 52
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 3,
+   "runs": 52
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 1,
+   "runs": 40
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential_area",
+   "rounds": 2,
+   "runs": 44,
+   "right": false,
+   "miss": 15.963624873140503,
+   "misleads": true,
+   "fit_p": 0.9030346416115559,
+   "shape_p": 0.29338865964713395,
+   "far_p": null
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "x1.5",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 2,
+   "runs": 44,
+   "right": false,
+   "miss": -0.40095456972130117,
+   "misleads": true,
+   "fit_p": 0.9308622850024724,
+   "shape_p": 0.8564281418071442,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "fragile",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 3,
+   "runs": 52,
+   "right": false,
+   "miss": -0.4697883417770933,
+   "misleads": true,
+   "fit_p": 0.36066047083325226,
+   "shape_p": 0.04068365746103151,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "found",
+   "law": "power",
+   "rounds": 3,
+   "runs": 52,
+   "right": false,
+   "miss": -0.46548512616529636,
+   "misleads": true,
+   "fit_p": 0.31483301900253263,
+   "shape_p": 0.0573752969326552,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 44
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": false,
+   "miss": 3.803711696417417,
+   "misleads": true,
+   "fit_p": 0.2692349909682017,
+   "shape_p": 0.009639624587342925,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "found",
+   "law": "exponential",
+   "rounds": 2,
+   "runs": 44,
+   "right": false,
+   "miss": 5.571644607143564,
+   "misleads": true,
+   "fit_p": 0.12851290561125311,
+   "shape_p": 0.00640286249042857,
+   "far_p": null
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "offset",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "levelling",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "none fits",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "slowing",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 81,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 0,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 1,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 2,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 3,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 4,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 5,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 6,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 7,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 8,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 9,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 10,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 11,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 12,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 13,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  },
+  {
+   "truth": "wiggle",
+   "regime": "thin",
+   "replicate": 14,
+   "salt": 82,
+   "verdict": "inconclusive",
+   "law": null,
+   "rounds": 2,
+   "runs": 48
+  }
+ ]
+}
