@@ -40,6 +40,8 @@ What makes the answer worth having:
 - **A name has to be earned.** The leading law must fit everything measured, be `decisive_bic`
   points ahead of every law or curve that is as simple, and keep its lead with any one setting left
   out.
+- **It tries to break its own answer first.** Where the runs made at a setting speak against the
+  law, and leave room for y to lie further from it than the tolerance, as many are made again.
 - **When nothing fits, that has to be seen twice.** A low draw can make a true law miss, so the
   settings that miss most are measured again first. One setting on its own that stays odd, by more
   than the tolerance and with the settings on either side of it in order, is set apart and said to
@@ -109,6 +111,9 @@ GROWTH = 4  # the most by which one step may multiply the runs at a setting
 CLOSER = 3  # looks between the settings where laws miss, when nothing fits
 SLACK = 0.2  # no going back for less than this share of what a setting needs
 MORE = 24  # settings between those of the check at which an exact outcome is measured
+DOUBT = 0.1  # the chance of too large a miss at a setting at which it is measured once more,
+AT_ODDS = 1.5  # when its mean lies so many standard errors off the law
+DOUBTS = 2  # and how often the loop does that before it gives an answer
 ALONE = 1 / 3  # an odd setting's neighbours miss with it when they do by this share of its miss
 STRETCH = 1.5  # a better answer is tried for when it costs at most this many times what is left
 HOPELESS = 0.001  # below this nobody needs to see a misfit twice
@@ -117,10 +122,10 @@ STANDS_OUT = 2.5  # standard errors from the best law at which a setting is meas
 LASTS = 3  # last tests that may fail before the loop gives up
 
 FOUND, KNOWN, OPEN, NONE, AWAITING = "found", "known", "inconclusive", "none fits", "awaiting"
-FIRST, EVERY, AGAIN, REPEAT, BESIDE, ROW, NEARER, NAME, KNOW, ACROSS, LAST = (
+FIRST, EVERY, AGAIN, REPEAT, BESIDE, ROW, NEARER, LATER, NAME, KNOW, ACROSS, LAST, BREAK = (
     "first look", "measure every setting", "look again", "everything again", "look beside it",
-    "a row of settings", "look closer", "tell the laws apart", "pin y down", "check the range",
-    "last test",
+    "a row of settings", "look closer", "the same again, later", "tell the laws apart",
+    "pin y down", "check the range", "last test", "try to break it",
 )  # fmt: skip
 
 
@@ -242,9 +247,10 @@ class Going:
         self.rounds = 0
         self.looked: dict[float, int] = {}  # how often a setting was looked into on its own
         self.apart: float | None = None  # the one setting left out because it stays odd
-        self.repeated = self.described = self.rowed = False
+        self.repeated = self.described = self.rowed = self.waited = False
         self.sides: list[float] = []  # settings that were looked right beside
         self.closer = 0  # looks taken between the settings where laws miss
+        self.doubted = 0  # times that an answer was tried where it seemed weakest
         self.tries: dict[tuple[str, float], int] = {}  # rounds on the way to each goal
         self.own_errors = False  # whether the experiment gives errors with its values
         self.before = Taken()  # every run taken over, from outside the range as well
@@ -770,6 +776,11 @@ class Going:
         if picture is None:
             return Decision(End(OPEN, answer.too_little(self)), None, apart)
         if picture.drifts:
+            usual = 2 * int(np.median(list(picture.counts.values())))
+            later = {x: max(self.unit(picture), min(n, usual)) for x, n in picture.counts.items()}
+            if not self.waited and self.covers({x: 2 * n for x, n in later.items()}):
+                why = "what a setting gives goes with when it was measured; does that go on?"
+                return Decision(Step(LATER, why, later), picture, apart, self.aside)
             return Decision(End(OPEN, answer.drifts(self, picture)), picture, apart)
         if picture.repeats and self.seen_all():  # nothing is left to be surprised by
             once = {x: 1 for x in self.unproved(self.menu.settings)}
@@ -852,11 +863,24 @@ class Going:
             return Step(ACROSS, why, self.steady(picture, batch), level=bill.level)
         if bill.last:
             return Step(LAST, answer.why_last(self, picture, bill), bill.last, level=bill.level)
+        weak = self.weakest(picture, bill.level)
+        if weak:
+            return Step(BREAK, answer.why_break(picture, bill, weak), weak, level=bill.level)
         if bill.goal == NAME:
             return End(FOUND, answer.found(self, picture, apart), picture.leader.name)
         if bill.level <= self.tolerance:
             return End(KNOWN, answer.known(self, picture, apart))
         return End(OPEN, answer.roughly(self, picture, apart, bill, bills))
+
+    def weakest(self, picture: Picture, level: float) -> dict[float, int]:
+        """What to measure again before an answer is given: the few settings where the runs made
+        there speak against the law and leave the most room for a miss of more than `level`, if
+        that can be paid for."""
+        if self.closed or self.doubted >= DOUBTS:
+            return {}
+        far = [x for x, p, z in picture.doubtful(level) if p > DOUBT and z > AT_ODDS][:FEW]
+        batch = {x: max(self.unit(picture), self.taken.count(x)) for x in far if self.may(x)}
+        return batch if batch and self.covers(batch) else {}
 
     def steady(self, picture: Picture, batch: dict[float, int]) -> dict[float, int]:
         """No more runs at a setting in one step than four times those it has, for few runs say
@@ -1372,6 +1396,10 @@ class Going:
             self.repeated = True
         elif kind == ROW:
             self.rowed = True
+        elif kind == LATER:
+            self.waited = True
+        elif kind == BREAK:
+            self.doubted += 1
         elif kind == NEARER:
             self.closer += 1
         elif kind == ACROSS and not plan.get("standing"):

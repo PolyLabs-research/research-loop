@@ -142,6 +142,12 @@ def why_check(picture, bill, tolerance: float, only_back: bool) -> str:
     return f"{_so_far(picture, bill)}; is that so across the whole range{how}"
 
 
+def why_break(picture, bill, weak) -> str:
+    where = f"{settings(weak)}, where the runs so far leave the most room for it"
+    return (f"{_so_far(picture, bill)}; but does {picture.leader.name} miss by more than "
+            f"{bill.level:.0%} at {where}?")  # fmt: skip
+
+
 def why_last(going, picture, bill) -> str:
     at = settings(bill.last)
     if going.lasts:

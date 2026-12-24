@@ -82,9 +82,14 @@ def power(x):
 def test_a_law_is_named_after_a_check_and_a_last_test():
     out = go(Drawn(power, key=3), runs=2000)
     assert (out.verdict, out.law) == ("found", "power")
-    # the furthest setting is kept aside until the rest is done, and is the last thing measured
-    assert out.plans[-1]["step"] == "last test" and out.plans[-1]["runs"] == {"256.0": 20}
-    assert not any("256.0" in p["runs"] for p in out.plans[:-1])
+    # the furthest setting is kept aside until the rest is done; after it the answer is only tried
+    # where the runs speak against it
+    steps = [p["step"] for p in out.plans]
+    last = steps.index("last test")
+    assert out.plans[last]["runs"] == {"256.0": 20} and set(steps[last + 1 :]) <= {
+        "try to break it"
+    }
+    assert not any("256.0" in p["runs"] for p in out.plans[:last])
     # every round: a plan with its reason, predictions, then the runs, then a verdict
     kinds = [e["kind"] for e in out.ledger.entries if e["body"].get("round") == 1]
     assert kinds[0] == "plan" and kinds[-1] == "verdict"
@@ -93,6 +98,20 @@ def test_a_law_is_named_after_a_check_and_a_last_test():
     at = [m["x"] for m in out.body["measured"]]
     assert max(b / a for a, b in zip(at, at[1:], strict=False)) <= 1.5 + 1e-9
     assert out.body["constants"]["params"]["b"] == pytest.approx(0.6, abs=0.03)
+
+
+def test_an_answer_is_tried_where_the_runs_speak_against_it():
+    """A resonance, on no list: a curve that comes near was once named after 220 of 600 runs, 14%
+    off at one place."""
+    a, m, q = 1.1018, 44.482, 2.5245
+    truth = lambda x: a / math.sqrt((1 - (x / m) ** 2) ** 2 + (2 * x / m / q) ** 2)  # noqa: E731
+    bad = tried = 0
+    for key in range(8):
+        out = go(Drawn(truth, 0.15, key=key), runs=600, repeats=5)
+        tried += any(p["step"] == "try to break it" for p in out.plans)
+        if out.verdict in ("found", "known") and "over_the_range" in out.body:
+            bad += any(abs(b["y"] / truth(b["x"]) - 1) > 0.11 for b in out.body["over_the_range"])
+    assert bad <= 1 and tried >= 1
 
 
 def test_every_run_has_a_number_of_its_own():

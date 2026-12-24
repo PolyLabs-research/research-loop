@@ -439,6 +439,22 @@ class Picture:
         se = np.zeros(len(off)) if self.exact else self._errors(entry.fit)
         return np.abs(self._share(np.sqrt(np.maximum(off**2 - se**2, 0.0))))
 
+    def doubtful(self, level: float) -> list[tuple[float, float, float]]:
+        """(setting, the chance that y lies further than `level` from the leading law there, by
+        that setting's own runs and nothing else, how many standard errors its mean lies off); the
+        likeliest first."""
+        if self.scatter is None:
+            return []
+        fit = self.leader.fit
+        scale = self.scale_at(self.xs)
+        off, se = np.abs(self._off(fit)) * scale, self._errors(fit) * scale
+        want = self.allowance(level)
+        with np.errstate(all="ignore"):
+            p = stats.norm.sf((want - off) / se) + stats.norm.sf((want + off) / se)
+            z = off / se
+        told = zip(self.xs, map(float, p), map(float, z), strict=True)
+        return sorted(told, key=lambda t: -t[1])
+
     def closest(self):
         """The law that comes closest to every measured setting, whether or not it fits: (its
         entry, `direct` for it); None without repeated runs."""

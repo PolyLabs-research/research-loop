@@ -4,6 +4,7 @@ people and tables, and the questions that an answer raises."""
 import csv
 import json
 import math
+import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -115,7 +116,8 @@ def test_the_files_beside_the_report(tmp_path, capsys):
     with open(out["table"], newline="") as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == out["runs"] == records_of(tmp_path)
-    assert rows[0]["step"] == "first settings" and rows[-1]["step"] == "last test"
+    assert rows[0]["step"] == "first settings"
+    assert rows[-1]["step"] in ("last test", "try to break it")
     assert all(r["predicted"] for r in rows if int(r["round"]) > 0)
     # all three are rebuilt from the ledger alone
     before = {k: open(out[k]).read() for k in ("report", "chart", "table")}
@@ -615,6 +617,84 @@ def test_a_tie_by_a_sum_is_found(tmp_path, capsys):
     out = lab(capsys, "go", ask(tmp_path, "halvings", repeats=2), "--runs", 500)
     ties = next(a for a in out["asked_next"] if a["question"].endswith(".relations"))
     assert ties["relations"] == ["y(2x) = y(x) + 1"]
+
+
+def test_after_a_warm_up_the_same_is_asked_of_later_runs(tmp_path, capsys):
+    """Every run writes down that it was made, and the first ones come out higher for it."""
+    count = tmp_path / "count.txt"
+    out = lab(capsys, "go", program(tmp_path, f"""
+with open({str(count)!r}, "a") as f: f.write("x"); made = f.tell()
+rng = random.Random(f"{{x}}:{{seed}}")
+print(3.0 * x**0.5 * math.exp(0.6 * math.exp(-made / 25) + rng.gauss(0, 0.04)))
+"""), "--runs", 500)  # fmt: skip
+    assert out["verdict"] == "inconclusive" and "does not stay the same" in out["note"]
+    assert "a warm-up" in out["note"] and "known_to" not in out and "standing" not in out
+    (after,) = out["asked_next"]
+    assert after["question"] == "p.go.settled" and after["verdict"] in ("found", "known")
+    law = after["constants"]
+    y = eval(law["formula"], {"sqrt": math.sqrt, "exp": math.exp, "log": math.log}, {
+        "x": 64.0, **law["params"]})  # fmt: skip
+    assert y == pytest.approx(24.0, rel=0.08)
+    ledger = ledger_of(tmp_path)
+    assert ledger.questions()[-1]["body"]["going"]["takes_over"] == []
+    text = open(out["report"]).read()
+    assert "would depend on when they are made" in text and "`sim.py`" in text
+
+
+def test_a_person_is_not_told_that_rows_the_loop_asked_for_are_strange(tmp_path, capsys):
+    """The odd and the even settings are asked of the same file, each by a question of its own."""
+    path = tmp_path / "bench.toml"
+    path.write_text('id = "bench"\nx = "load"\nrange = [8, 256]\nrepeats = 3\n'
+                    '[experiment]\nkind = "manual"\n')  # fmt: skip
+    rng, results = np.random.default_rng(5), tmp_path / "lab/results/bench.csv"
+    for _ in range(25):
+        assert cli.main(["go", str(path), "--runs", "700"]) == 0
+        said = capsys.readouterr().err
+        assert "nobody asked for" not in said
+        asked = re.findall(r"load = (\S+): (\d+) more", said)
+        if not asked:
+            break
+        with results.open("a") as f:
+            for x, n in asked:
+                for _ in range(int(n)):
+                    odd = 1.25 if float(x) % 2 else 1.0
+                    f.write(f"{x},{3 * float(x) ** 1.5 * odd * math.exp(rng.normal(0, 0.05))}\n")
+    assert len(ledger_of(tmp_path).questions()) == 3
+    with results.open("a") as f:
+        f.write("3000,1\n")  # and this one is
+    assert cli.main(["go", str(path), "--runs", "900"]) == 0
+    said = capsys.readouterr().err
+    assert "3000" in said or "Measure" not in said
+
+
+def test_errors_that_the_experiment_gives_are_not_passed_over_in_silence(tmp_path, capsys):
+    out = lab(capsys, "go", program(tmp_path, """
+print('{"y": %r, "y_err": 0.1}' % (3.0 * x**0.5 * math.exp(random.Random(seed).gauss(0, 0.05))))
+"""), "--runs", 200)  # fmt: skip
+    assert any("errors of its own" in c for c in out["caveats"])
+
+
+def test_a_ledger_that_lost_its_end_is_noticed(tmp_path, capsys):
+    lab(capsys, "go", ask(tmp_path), "--runs", 200)
+    path = tmp_path / "lab/ledger.jsonl"
+    lines = path.read_text().splitlines(keepends=True)
+    last = max(i for i, line in enumerate(lines) if json.loads(line)["kind"] == "prediction")
+    path.write_text("".join(lines[: last + 1]))
+    (told,) = lab(capsys, "verify", tmp_path / "lab")["questions"]
+    assert any("are in no entry" in w for w in told["warnings"])
+
+
+def test_a_part_that_follows_another_law_than_it_seemed_to_says_so(tmp_path, capsys):
+    q = Question.from_dict({"id": "t", "range": (8, 256), "experiment": FUNCTION})
+    misses = {"kind": "end", "law": "power", "kept": [8.0, 180.0], "left_out": [223.0, 256.0]}
+    body = {"verdict": "none fits", "from": 8.0, "to": 256.0, "misses": misses}
+    (part,) = follow_ups(q, body, 1000)
+    assert part.law == "power"
+    out = lab(capsys, "go", ask(tmp_path, "step"), "--runs", 1500)
+    follows = ledger_of(tmp_path).questions()[1]["body"]["follows"]
+    part = out["asked_next"][0]
+    said = any("seemed to fit here" in c for c in part["caveats"])
+    assert said == (part.get("law") not in (None, follows["law"]))
 
 
 FUNCTION = {"kind": "function", "function": "a.py:run"}

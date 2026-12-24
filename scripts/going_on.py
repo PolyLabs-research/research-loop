@@ -57,7 +57,7 @@ import research_loop
 from research_loop import curves
 from research_loop import go as going
 from research_loop.analysis import fit_laws, usable
-from research_loop.experiment import Measurement, Observation, observe
+from research_loop.experiment import Measurement, Observation, mixed, observe
 from research_loop.ledger import Ledger
 from research_loop.loop import ask
 from research_loop.menu import menu_for
@@ -98,12 +98,12 @@ class World:
 
     def measure(self, labels, since: int, runs=None, stop_after=math.inf) -> Measurement:
         runs = runs or {x: (1, self.repeats) for x in labels}
-        rows, taken = [], []
-        for x in sorted(labels):
-            first, count = runs[x]
-            mine = [(float(x), seed, self.one(x, seed)) for seed in range(first, first + count)]
-            taken += mine
-            rows.append(observe(x, [{"y": y} for _, _, y in mine]))
+        wanted = [(float(x), runs[x][0] + i) for x in sorted(labels) for i in range(runs[x][1])]
+        taken = [(x, seed, self.one(x, seed)) for x, seed in mixed(wanted)]  # as experiments do
+        mine: dict[float, list[dict]] = {float(x): [] for x in sorted(labels)}
+        for x, _, y in sorted(taken):
+            mine[x].append({"y": y})
+        rows = [observe(x, found) for x, found in mine.items()]
         return Measurement(rows, runs=len(taken), taken=taken)
 
 
