@@ -40,6 +40,8 @@ FITS = 0.05  # a law fits "everything else" when its lack of fit there is no wor
 ALIKE = 0.25  # neighbours miss together when this share of the misses' squares says so
 DRIFT = 0.001  # how sure to be before saying that visits differ
 SHUFFLES = 4000
+MOST_CLASSES = 12  # x modulo m is looked at for m up to this
+A_CLASS = 30  # runs that must be left for each class, for each to be asked on its own
 
 
 def _screen(picture: Picture, sets: Sequence[Sequence[float]]) -> list[list[tuple[float, str]]]:
@@ -150,24 +152,27 @@ def one_end(picture: Picture) -> tuple[list[float], str] | None:
 
 
 def classes(misses: Sequence[tuple[float, float]]) -> tuple[int, float] | None:
-    """(m, p) when the misses at whole-number settings go with x modulo m, for m from 2 to 6: how
-    much of their spread lies between the classes, against the same misses dealt out to the
-    settings at random, with the level shared out over the m tried. Each of two classes at least
-    has to have three settings. The smallest m that shows it is the one told: what 2 explains, 4
-    and 6 explain as well."""
+    """(m, p) when the misses at whole-number settings go with x modulo m, for m from 2 to
+    `MOST_CLASSES` (7 for days of the week, 12 for months or hours): how much of their spread lies
+    between the classes, against the same misses dealt out to the settings at random, with the
+    level shared out over the m tried. Each of two classes at least has to have three settings.
+    The smallest m that shows it is the one told: what 2 explains, 4 and 6 explain as well."""
     if len(misses) < 8 or not whole([x for x, _ in misses]):
         return None
     x = np.array([int(v) for v, _ in misses])
-    # misses are ranked, so that one far setting cannot make a class
-    z = stats.rankdata([v for _, v in misses]) - (len(misses) + 1) / 2
+    z = np.array([v for _, v in misses])
+    most = 2 * float(np.median(np.abs(z)))  # so that one far setting does not drown the others
+    z = np.clip(z, -most, most) if most > 0 else z
+    z = z - np.mean(z)
     dealt = np.random.default_rng([len(z), 7]).permuted(np.tile(z, (SHUFFLES, 1)), axis=1)
-    for m in range(2, 7):
+    for m in range(2, MOST_CLASSES + 1):
         members = [i for r in range(m) if len(i := np.flatnonzero(x % m == r))]
         if sum(len(i) >= 3 for i in members) < 2:
             continue
         between = sum(float(np.sum(z[i])) ** 2 / len(i) for i in members)
         by_luck = sum(np.sum(dealt[:, i], axis=1) ** 2 / len(i) for i in members)
-        p = min(1.0, 5 * (1 + int(np.sum(by_luck >= between * (1 - 1e-12)))) / (SHUFFLES + 1))
+        p = (1 + int(np.sum(by_luck >= between * (1 - 1e-12)))) / (SHUFFLES + 1)
+        p = min(1.0, (MOST_CLASSES - 1) * p)
         if p < 0.01:
             return m, p
     return None
@@ -331,7 +336,7 @@ def follow_ups(question: Question, body: dict, left: float) -> list[FollowUp]:
     misses = body.get("misses") or {"kind": None}
     left, kind, out = min(left, 1e6), misses["kind"], []  # 1e6: only minutes were set
     whole_numbers = question.step == 1.0
-    if kind == "classes" and whole_numbers:
+    if kind == "classes" and whole_numbers and left >= A_CLASS * misses["modulus"]:
         m = misses["modulus"]
         for r in range(m):
             named = {0: "even", 1: "odd"}[r] if m == 2 else f"{r}-mod-{m}"

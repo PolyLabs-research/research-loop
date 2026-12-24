@@ -734,7 +734,7 @@ class Going:
         unsure = how["kind"] == "jumpy" or how["kind"] == "classes" and how["p"] > 0.001
         if unsure and self.question.step == 1.0 and not self.rowed:
             x = how["near"][0] if how.get("near") else how["largest"][0]
-            row = self.to_see(picture, self.row(x), how["largest"][1] or self.tolerance)
+            row = self.row(picture, x, how["largest"][1] or self.tolerance)
             ahead = next_step(ROW, f"what is it that makes {x:.12g} miss and not its neighbours? "
                               "Settings one after another show whether it comes back in steps",
                               row, x)  # fmt: skip
@@ -771,7 +771,7 @@ class Going:
                 if not self.rowed and self.question.step == 1.0:
                     yield ROW, (f"only {x:.12g} is odd so far; does that come back in steps? "
                                 "Settings one after another would show it"), (
-                        self.to_see(picture, self.row(x), off)), x  # fmt: skip
+                        self.row(picture, x, off)), x  # fmt: skip
                 yield float(x)
         if picture.exact:
             return
@@ -811,10 +811,18 @@ class Going:
         lack = self.to_see(picture, near, off or self.tolerance)
         return ([] if lack else near), lack
 
-    def row(self, x: float) -> list[float]:
-        """Whole numbers one after another around a setting, with the setting itself left out."""
-        near = (x + i for i in range(-6, 7) if i)
-        return [v for v in near if self.menu.low <= v <= self.menu.high and v not in self.aside]
+    def row(self, picture: Picture, x: float, off: float) -> dict[float, int]:
+        """Whole numbers one after another around a setting that misses by `off`, each measured
+        well enough to show whether it does as well: twelve on either side, or six when twelve
+        would take more than a quarter of what is left."""
+        batch: dict[float, int] = {}
+        for reach in (12, 6):
+            near = [x + i for i in range(-reach, reach + 1) if i]
+            near = [v for v in near if self.menu.low <= v <= self.menu.high]
+            batch = self.to_see(picture, [v for v in near if v not in self.aside], off)
+            if self.covers({v: 4 * n for v, n in batch.items()}):
+                break
+        return batch
 
     def to_see(self, picture: Picture, settings: Sequence[float], off: float) -> dict[float, int]:
         """The runs that these settings lack for a miss of `off` (a share of y) to stand out there:

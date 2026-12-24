@@ -72,10 +72,38 @@ and found that it names a wrong law in 15% to 24% of questions whose true law wa
   loop's own steps with relations in place of laws: scan, predict at settings not seen, measure,
   judge. A plain scan and a strict test, no network ([relations.md](relations.md)).
 
+### Added on 2026-12-24: a loop that chooses its own next data
+
+`lab go` ([going-on.md](going-on.md)). `lab ask` is unchanged: on 54 synthetic questions its ledgers
+come out the same to the last hash as before.
+
+- **Two ways to settle a question** (`go.py`): a law is named, or y is known to a tolerance whichever
+  law is right. The second is what a next experiment usually needs, and it is often had where a name
+  is not.
+- **Curves that stand in for a law nobody listed** (`curves.py`), so that a law is named only when
+  nothing as simple comes near it.
+- **Runs planned by what they would do to the answer** (`picture.py`): the leading law is taken to be
+  right and each further run's effect on every law's fit added up, which gives a route and its price.
+  Without fitting, since a plan is needed at every step. Tried first: choosing the settings that lie
+  furthest apart, or where the laws differ most, a batch at a time. They took two to four times the
+  runs for the same answers (development only).
+- **A check across the range and a last test before anything is claimed.** Without the check, five
+  questions in 78 were settled and wrong by more than 10% (development only): the runs that tell laws
+  apart sit where a ripple does not show.
+- **How laws miss is looked into, and asked about next** (`misses.py`, `chain.py`).
+- **Deciding is kept apart from doing.** `Going.decide` reads the runs and gives the next step, and
+  changes nothing; what a step rests on is written in its plan. An earlier version changed its mind
+  while deciding, and wrote plans, predictions and verdicts from a reading it had just given up.
+- **Runs are made in child processes**, numbered over all settings, and used again later only while the
+  experiment's files are the same or give the same numbers (`experiment.py`, `provenance.py`).
+
+Not taken: a learned policy for choosing the next measurement. A sibling project is looking at those;
+in the studies so far simple rules came close to them.
+
 ### What the loop does not do
 
 One x, one y. Laws from Kepler's library only. Gaussian scatter about a centre: Kepler's
-binomial, Poisson and censored likelihoods are not used. No plot in the report.
+binomial, Poisson and censored likelihoods are not used. No plot in the report (`lab go` draws one).
 
 ## The self-check failed one mark
 
