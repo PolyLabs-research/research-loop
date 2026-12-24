@@ -91,6 +91,20 @@ class Observation:
         return cls(**{k: data[k] for k in cls.__dataclass_fields__ if k in data})
 
 
+EQUAL = 1e-12  # runs that differ by no more than this share of their value repeat exactly
+
+
+def _mean_and_squares(values: np.ndarray, reach: float) -> tuple[float, float]:
+    """The mean of some runs and their sum of squares about it. Runs that are all equal, to
+    within `reach`, have exactly their own value and 0: the arithmetic alone leaves a sum of some
+    1e-32, which a fit then takes for a tiny error bar, and a law that is exactly right fails."""
+    first = float(values[0])
+    if np.all(np.abs(values - first) <= reach):
+        return first, 0.0
+    mean = float(np.mean(values))
+    return mean, float(np.sum((values - mean) ** 2))
+
+
 def observe(label: float, records: list[dict], data: str = "values") -> Observation:
     """One setting's records as an observation. For counts and successes, the setting's
     tally: its total over its trials (exposure), and the scatter of its runs about it."""
@@ -112,12 +126,10 @@ def observe(label: float, records: list[dict], data: str = "values") -> Observat
             total=float(one.total[0]), size=float(one.size[0]), pearson=float(one.pearson[0]),
             informative=bool(one.informative[0]),
         )  # fmt: skip
-    mean = float(np.mean(values))
+    mean, within = _mean_and_squares(values, EQUAL * abs(float(values[0])))
     log_mean = log_within = None
     if np.all(values > 0):
-        logs = np.log(values)
-        log_mean = float(np.mean(logs))
-        log_within = float(np.sum((logs - log_mean) ** 2))
+        log_mean, log_within = _mean_and_squares(np.log(values), EQUAL)
     se = x_se = None
     if values.size == 1:
         se = next((r.get("y_err") for r in records if r.get("y") is not None), None)
@@ -129,7 +141,7 @@ def observe(label: float, records: list[dict], data: str = "values") -> Observat
         n=int(values.size),
         failed=failed,
         complete=failed == 0,
-        within=float(np.sum((values - mean) ** 2)),
+        within=within,
         log_mean=log_mean,
         log_within=log_within,
         se=se,
@@ -230,7 +242,6 @@ class RecordsExperimenter:
         wanted = {xkey(v) for v in labels}
         done = {(xkey(r["x"]), r["seed"]) for _, _, r in self._since(since)}
         todo = self.tasks(labels, done)
-        made = 0
         if todo:
             self.progress(f"{len(todo)} runs at x = {sorted({x for x, _ in todo})}")
             self.records_path.parent.mkdir(parents=True, exist_ok=True)
@@ -238,7 +249,6 @@ class RecordsExperimenter:
                 for record in self.produce(todo):
                     out.write(canonical(record) + "\n")
                     out.flush()
-                    made += self.costs_runs
         by_x: dict[str, list[dict]] = {}
         refs = []
         for offset, digest, record in self._since(since):
@@ -252,7 +262,8 @@ class RecordsExperimenter:
             observe(x, by_x.get(xkey(x), []), self.question.data) for x in sorted(labels)
         ]
         notes = [f"x = {o.label:g}: {o.note}" for o in observations if o.note]
-        return Measurement(observations, refs, made, notes)
+        # every record of this measurement is a run it took, also those made before a stop
+        return Measurement(observations, refs, len(refs) if self.costs_runs else 0, notes)
 
     def rerun(self, record: dict) -> dict | None:
         """One stored record made again, or None when this kind of experiment cannot."""

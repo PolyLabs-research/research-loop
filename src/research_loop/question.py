@@ -330,6 +330,8 @@ class Question:
         keys = [xkey(v) for v in self.fit_at]
         if len(set(keys)) != len(keys):
             out.append("fit_at repeats a value")
+        if len({xkey(v) for v in self.heldout_pool}) != len(self.heldout_pool):
+            out.append("heldout_pool repeats a value")
         if set(keys) & {xkey(v) for v in self.heldout_pool}:
             out.append("a value cannot be both fitted and held out")
         aside = {xkey(v) for v in self.confirm_at}
