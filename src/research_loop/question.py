@@ -14,6 +14,10 @@ held-out settings are chosen from:
     kind = "function"                # function | command | table | manual
     function = "experiment.py:run"   # run(x, seed) -> a number
 
+Files that an experiment reads, and that `lab go` cannot see it reading, are named in
+`[experiment] files = ["params.json"]`: when one of them changes, runs made before are checked
+before they are used again.
+
 The four kinds of experiment (`research_loop.experiment`):
 
     function   a Python function `run(x, seed)` in a file beside the question
@@ -180,15 +184,19 @@ def table_rows(
     `group_column` every row carries its "group", and `group` keeps that group's rows only."""
     delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
     rows = []
-    with path.open(newline="") as f:
-        reader = csv.DictReader(f, delimiter=delimiter)
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        reader = _reader(f, delimiter)
         wanted = (
             x_column, y_column, err_column, x_err_column, trials_column, exposure_column,
             group_column,
         )  # fmt: skip
-        missing = [c for c in wanted if c and c not in reader.fieldnames]
+        missing = [c for c in wanted if c and c not in (reader.fieldnames or [])]
         if missing:
-            raise QuestionError(f"{path.name} has no column {', '.join(missing)}")
+            there = ", ".join(repr(c) for c in reader.fieldnames or []) or "nothing: it is empty"
+            hint = "; is it divided by semicolons?" if ";" in there and delimiter == "," else ""
+            raise QuestionError(
+                f"{path.name} has no column {', '.join(missing)} (its first line has {there}{hint})"
+            )
         for row in reader:
             try:
                 x = float(row[x_column])
@@ -211,6 +219,13 @@ def table_rows(
     return rows
 
 
+def _reader(f, delimiter: str) -> csv.DictReader:
+    """The rows of a file by the names in its first line, without the spaces around them."""
+    reader = csv.DictReader(f, delimiter=delimiter)
+    reader.fieldnames = [str(name).strip() for name in reader.fieldnames or []]
+    return reader
+
+
 NO_NUMBER = ("", "-", "na", "n/a", "nan", "none", "null", "inf", "-inf", "failed", "missing")
 
 
@@ -219,8 +234,8 @@ def unreadable(path: Path, x_column: str, y_column: str) -> list[str]:
     none ("12 cm", "1O"), each with its row."""
     delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
     out = []
-    with path.open(newline="") as f:
-        for n, row in enumerate(csv.DictReader(f, delimiter=delimiter), 1):
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        for n, row in enumerate(_reader(f, delimiter), 1):
             for column in (x_column, y_column):
                 value = str(row.get(column) or "").strip()
                 if _number(value) is None and value.lower() not in NO_NUMBER:
@@ -538,6 +553,8 @@ class Question:
             for key in ("table", "results", "cwd"):
                 if experiment.get(key):
                     experiment[key] = str((base / experiment[key]).resolve())
+            if experiment.get("files"):
+                experiment["files"] = [str((base / f).resolve()) for f in experiment["files"]]
             if experiment.get("function") and ":" in experiment["function"]:
                 file, _, name = experiment["function"].rpartition(":")
                 experiment["function"] = f"{(base / file).resolve()}:{name}"
@@ -568,6 +585,12 @@ class Question:
             if "fit_at" not in data:
                 aside = {xkey(v) for v in values.get("confirm_at", [])}
                 there = [r["x"] for r in rows if xkey(r["x"]) not in aside]
+                if len(set(there)) < values.get("min_points", cls.min_points):
+                    slips = unreadable(path, experiment["x_column"], experiment["y_column"])
+                    raise QuestionError(
+                        f"{path.name} has readings at only {len(set(there))} settings"
+                        + (f" that can be read: {slips[0]}" if slips else "")
+                    )
                 fit, held = split_table(there)
                 if len(fit) < values.get("min_points", cls.min_points):  # few: hold out one
                     fit, held = sorted(set(there))[:-1], sorted(set(there))[-1:]

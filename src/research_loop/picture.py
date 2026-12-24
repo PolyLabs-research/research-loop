@@ -7,22 +7,24 @@ law from being named. `Picture.route` then plans the runs that would settle it.
 
 **Standing.** A law stands when it fits everything measured, at 1%, and is within `decisive_bic`
 points of the best that does. Whether it fits is asked in up to three ways, with the level shared
-between them: Kepler's lack-of-fit test, which adds up the misses of every setting against the
-runs' own scatter; the largest sum of misses over one to five neighbouring settings, which sees a
-hump that the first spreads too thin to notice; and, where the settings are whole numbers, whether
-the odd ones miss otherwise than the even ones, the commonest way for a law of size alone to be
-wrong (`_patterns`).
+between them: all the misses together, against the runs' own scatter; the largest sum of misses
+over one to five neighbouring settings, which sees a hump that the first spreads too thin to notice;
+and, where the settings are whole numbers, whether the odd ones miss otherwise than the even ones,
+the commonest way for a law of size alone to be wrong. How runs scatter, how laws are fitted with
+that, and how these three are asked is in `research_loop.scatter`.
 
 **Outcomes that repeat exactly** have no scatter to hide behind. When at least three settings were
 measured twice or more and gave the same every time, a law is judged by the largest share of y by
 which it misses a measured setting: it stands when that is inside the tolerance, and it is right
-only when it is nothing (`right`).
+only when it is nothing (`right`). At a setting that was not measured such a law can miss by more:
+`width` allows for half as much again.
 
 **How well y is known.** Each standing law has a band that holds over the whole range at once with
 95% confidence (Scheffe's: the reach is sqrt(k F) for k constants). The envelope of those bands is
-what can be said of y without choosing a law, and `width` is its half-width where it is widest, as
-a share of y. That takes one of the laws to be right. `direct` does not: it is how far y can be
-from the leading law at the settings that were measured, by their own runs.
+what can be said of y without choosing a law, and `width` is the furthest that it goes from the
+leading law's curve, which is the one given as y, as a share of it. That takes one of the laws to be
+right. `direct` does not: it is how far y can be from the leading law at the settings that were
+measured, by their own runs.
 
 On the linear scale a share of y means nothing where y passes through zero. There it is a share of
 a tenth of the largest y measured (`small` says where).
@@ -49,25 +51,26 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from kepler import Ranking, lack_of_fit, predict_covariance, rank
+from kepler import Fit, Ranking, predict_covariance, rank
 from scipy import stats
 
 from research_loop.analysis import Z95, fit_laws, runs_of, usable
 from research_loop.experiment import Observation
 from research_loop.menu import Menu
 from research_loop.question import Question
+from research_loop.scatter import Drift, Scatter, Visits, drift, without_repeats
 
 LACK_OF_FIT = 0.01  # a law that fits everything measured worse than this does not stand
 SIMPLER = 2.0  # a law with fewer constants leads one that is ahead by less than this (BIC)
 SURE = 0.84  # a route aims this many standard deviations past the margin: 80% of the time
 CHECK = 2.0  # a check measures a setting until its standard error is the accuracy over this
 SCAN = 3.0  # laws further than this many margins behind the best are not looked at further
-STRETCH = 5  # the most neighbouring settings whose misses are added up
-DRAWS = 4000  # simulated sets of misses, for the level of that sum
 EXACT = 3  # settings whose runs agree exactly, before an outcome is taken to repeat
 RIGHT = 1e-6  # a law this near every exact outcome, as a share of it, is right
 ROUNDING = 1e-9  # and below this it is the arithmetic that differs
 FLOOR = 0.1  # on the linear scale: a share of y, but of no less than this share of the largest y
+UNSEEN = 1.5  # times its largest miss: what an exact outcome's law may miss by where nobody looked
+DRIFTS = 0.001  # how sure to be that what a setting gives goes with when it was measured
 
 
 @dataclass
@@ -96,11 +99,13 @@ class Route:
 
 
 class Picture:
-    """See the module docstring. `laws` are the names in play; `rows` one observation a setting."""
+    """See the module docstring. `laws` are the names in play; `rows` one observation a setting.
+    `visits`: each setting's runs, a list for every measurement that made some of them. `repeats`:
+    the experiment is known to give the same every time."""
 
     def __init__(
         self, question: Question, laws: Sequence[str], rows: Sequence[Observation], space: str,
-        menu: Menu, tolerance: float,
+        menu: Menu, tolerance: float, visits: Visits | None = None, repeats: bool = False,
     ) -> None:  # fmt: skip
         self.question, self.space, self.menu, self.tolerance = question, space, menu, tolerance
         self.rows = usable(rows, space)
@@ -109,12 +114,19 @@ class Picture:
         self.runs = runs_of(self.rows, space)
         self.counts = dict(zip(self.xs, (o.n for o in self.rows), strict=True))
         self.largest = 1.0 if space == "log" else float(np.max(np.abs(self.seen))) or 1.0
+        self.scatter = Scatter.of(self.runs, question.scatter == "varying", visits)
+        # (the rows of a table may stand in any order)
+        self.drift: Drift | None = None
+        if self.scatter and visits and question.kind != "table":
+            by_hand = question.kind == "manual"
+            self.drift = drift(self.runs, self.scatter.variance, visits, in_order=not by_hand)
         repeated = [c for o, c in zip(self.rows, self.seen, strict=True) if o.n > 1]
-        self.exact = not (self.runs.variance or 0) > 0 and len(repeated) >= EXACT
+        self.exact = self.scatter is None and (repeats or len(repeated) >= EXACT)
         # runs that agree where every setting gives the same may be a rare thing not yet seen
-        self.repeats = self.exact and len({float(f"{c:.9g}") for c in repeated}) >= EXACT
+        distinct = {float(f"{c:.9g}") for c in repeated}
+        self.repeats = self.exact and (repeats or len(distinct) >= EXACT)
         self.laws = tuple(dict.fromkeys(laws))
-        self.ranking: Ranking = rank(fit_laws(question, self.laws, self.rows, space))
+        self.ranking: Ranking = rank(self.fitted(self.laws))
         self.bics = {e.name: self._bic(e) for e in self.ranking.entries if e.eligible}
         self.eligible = sorted(
             (e for e in self.ranking.entries if e.eligible), key=lambda e: self.bics[e.name]
@@ -130,6 +142,30 @@ class Picture:
         self.standing = self._stands()
         if self.standing:
             self._measure_up()
+
+    @property
+    def visit(self) -> float:
+        """The variance of the error that each visit to a setting has of its own; mostly 0."""
+        return self.scatter.visit if self.scatter else 0.0
+
+    @property
+    def drifts(self) -> bool:
+        """Whether what a setting gives goes with when it was measured, by enough to matter."""
+        if self.drift is None or self.drift.p >= DRIFTS:
+            return False
+        size = abs(self.drift.size)
+        if self.space != "log":
+            size *= float(np.median(self.scale_at(self.xs)))
+        return size > self.allowance(self.tolerance) / 2
+
+    def fitted(self, laws: Sequence[str], keep: np.ndarray | None = None) -> list[Fit]:
+        """Laws fitted to all the settings, or to some of them, with the scatter that all show."""
+        if self.scatter is None:
+            rows = self.rows if keep is None else [
+                o for o, k in zip(self.rows, keep, strict=True) if k]  # fmt: skip
+            return fit_laws(self.question, laws, rows, self.space)
+        scatter = self.scatter if keep is None else self.scatter.only(keep)
+        return [scatter.fit(law) for law in laws]
 
     # ---- which stand -----------------------------------------------------------------------------
 
@@ -157,44 +193,8 @@ class Picture:
     def _misfit(self, fit) -> float | None:
         """How well a law fits everything measured: the chance of misses as bad as these, were it
         right (module docstring); None where nothing can be asked (no setting measured twice)."""
-        whole = lack_of_fit(fit, self.runs)
-        if whole is None:
-            return None
-        asked = [whole.p, *self._patterns(fit)]
-        return min(1.0, len(asked) * min(asked))
-
-    def _patterns(self, fit) -> list[float]:
-        """The chance, if a law is right, of a sum of misses over one to `STRETCH` neighbouring
-        settings as large as the largest there is; and of odd settings that miss as differently
-        from even ones as these do, where there are three of each. By simulation: runs are drawn
-        about the law, and what a fit takes up of them (its constants, weighted by the counts) is
-        taken out."""
-        n, k = len(self.rows), fit.n_constants
-        centre, cov = predict_covariance(fit, self.xs)
-        centre, cov = np.asarray(centre, dtype=float), np.asarray(cov, dtype=float)
-        if n - k < 2 or not (np.all(np.isfinite(centre)) and np.all(np.isfinite(cov))):
-            return [1.0]
-        counts = np.array([o.n for o in self.rows], dtype=float)
-        sd = np.sqrt(self._spread(fit, centre) / counts)
-        if not np.all(sd > 0):
-            return [1.0]
-        span = np.linalg.eigh(cov)[1][:, -k:]  # the directions the constants can move the law in
-        taken = span @ np.linalg.pinv((span.T * counts) @ span) @ (span.T * counts)
-        left = (np.eye(n) - taken) * sd[None, :] / sd[:, None]
-        rng = np.random.default_rng([n, k, 11])
-        dof = max(self.runs.error_dof, 1.0)
-        off = np.sqrt(rng.chisquare(dof, DRAWS) / dof)[:, None]
-        drawn = rng.normal(size=(DRAWS, n)) @ left.T / off
-        seen = ((self.seen - centre) / sd)[None, :]
-        out = [float((1 + np.sum(_largest_sum(drawn) >= _largest_sum(seen)[0])) / (DRAWS + 1))]
-        odd = np.array([x % 2 for x in self.xs])
-        if np.all((odd == 0) | (odd == 1)) and min(np.sum(odd == 0), np.sum(odd == 1)) >= 3:
-            # the mean miss of each kind, every setting weighted by how well it was measured
-            weigh = [np.where(odd == r, 1 / sd, 0) / np.sum(1 / sd[odd == r] ** 2) for r in (0, 1)]
-            apart = np.abs(drawn @ (weigh[1] - weigh[0]))
-            told = abs(float((seen @ (weigh[1] - weigh[0]))[0]))
-            out.append(float((1 + np.sum(apart >= told)) / (DRAWS + 1)))
-        return out
+        asked = self.scatter.asks(fit) if self.scatter else without_repeats(fit, self.runs)
+        return min(1.0, len(asked) * min(asked)) if asked else None
 
     def fits(self, name: str) -> bool:
         """Whether a law fits everything measured."""
@@ -262,41 +262,37 @@ class Picture:
     def leader(self):
         return self.standing[self.lead]
 
+    @property
+    def about_zero(self) -> bool:
+        """Whether y is close to zero over most of the range, next to the largest y measured or to
+        how well the settings' means are known."""
+        if not self.standing or self.space == "log" or self.exact:
+            return False
+        noise = 2 * float(np.median(self._errors(self.leader.fit)))
+        near = np.abs(self.centre[self.lead]) < max(FLOOR * self.largest, noise)
+        return bool(np.mean(near) > 0.5)
+
     def names(self, which: np.ndarray | None = None) -> list[str]:
         keep = np.ones(len(self.standing), dtype=bool) if which is None else which
         return [e.name for e, k in zip(self.standing, keep, strict=True) if k]
 
-    def _spread(self, fit, centre: np.ndarray) -> np.ndarray:
-        """One run's variance about a law where it says `centre`: Kepler's variance that follows
-        the mean, or the pooled one. Without repeats, the scatter of the settings about the law."""
-        design = getattr(fit, "dispersion_design", None) or {}
-        level = float(fit.noise_variance or self.runs.variance or 0.0)
-        if design.get("kind") != "values" or not design.get("b"):
-            return np.full(len(centre), level)
-        z = centre if self.space == "log" else np.log(np.maximum(np.abs(centre), 1e-300))
-        return np.exp(np.clip(design["a"] + design["b"] * (z - design["zbar"]), -690, 690))
-
     def _one_run(self) -> np.ndarray:
-        """One run's variance at each setting of the menu, about the leading law. Where there are
-        runs it is held to what they themselves allow (a chi-square interval that errs one time in
-        a thousand); elsewhere to within a factor of two of the measured settings'."""
-        fit = self.leader.fit
-        out = self._spread(fit, self.centre[self.lead])
-        if self.exact or not (self.runs.variance or 0) > 0:
-            return out
-        there = []
-        for o in self.rows:
-            if o.x not in self.menu:
-                continue
-            i, dof = self.menu.index(o.x), o.n - 1
-            within = float((o.log_within if self.space == "log" else o.within) or 0.0)
-            if dof > 0 and within > 0:
-                low, high = within / stats.chi2.ppf([0.9995, 0.0005], dof)
-                out[i] = min(max(out[i], low), high)
-            there.append(i)
-        measured = out[there] if there else out
-        free = np.setdiff1d(np.arange(len(out)), there)
-        out[free] = np.clip(out[free], 0.5 * np.min(measured), 2.0 * np.max(measured))
+        """One run's variance at each setting of the menu. Where there are runs, as the scatter
+        model has it; elsewhere from the power of the mean, within a factor of two of what the
+        measured settings show, or on a line between those when no power describes them."""
+        if self.scatter is None:
+            return np.full(len(self.menu.settings), float(self.leader.fit.noise_variance or 0.0))
+        s, centre = self.scatter, self.centre[self.lead]
+        here = np.array([self.menu.at(x) for x in self.xs])
+        if math.isinf(s.prior) and s.follows:
+            z = centre if self.space == "log" else np.log(np.maximum(np.abs(centre), 1e-300))
+            out = np.clip(s.function(z), 0.5 * np.min(s.variance), 2.0 * np.max(s.variance))
+        else:
+            floor = 1e-9 * float(np.max(s.variance))
+            out = np.exp(np.interp(self.menu.where, here, np.log(np.maximum(s.variance, floor))))
+        for x, v in zip(self.xs, s.variance, strict=True):
+            if x in self.menu:
+                out[self.menu.index(x)] = v
         return np.maximum(out, 1e-9 * float(np.max(out)))
 
     def _at(self, settings) -> np.ndarray:
@@ -340,8 +336,8 @@ class Picture:
         if not rivals or len(self.rows) - 1 < max(self.question.min_points, 3):
             return None
         for i, o in enumerate(self.rows):
-            rest = [*self.rows[:i], *self.rows[i + 1 :]]
-            left = rank(fit_laws(self.question, [leader.name, *rivals], rest, self.space)).entries
+            keep = np.arange(len(self.rows)) != i
+            left = rank(self.fitted([leader.name, *rivals], keep)).entries
             first = min((e for e in left if e.eligible), key=lambda e: e.bic, default=None)
             if first is None or first.name != leader.name:
                 return o.x
@@ -374,16 +370,22 @@ class Picture:
         return np.array([1 / max(abs(seen[x]), FLOOR * self.largest) for x in xs])
 
     def widths(self, low: np.ndarray, high: np.ndarray) -> np.ndarray:
-        """The half-width of a band at each setting of the menu, as a share of y."""
-        half = (high - low) / 2 * self.scale
-        return np.expm1(np.minimum(half, 700.0)) if self.space == "log" else half
+        """How far a band goes from the leading law's curve at each setting of the menu, as a share
+        of y."""
+        far = np.maximum(high - self.centre[self.lead], self.centre[self.lead] - low) * self.scale
+        return np.expm1(np.minimum(far, 700.0)) if self.space == "log" else far
 
     @property
     def width(self) -> float:
-        """How well y is known over the range, as a share of it: the envelope where it is widest;
-        for an exact outcome no better than the leading law's own largest miss."""
-        out = float(np.max(self.widths(*self.envelope())))
-        return max(out, self.miss[self.leader.name]) if self.exact else out
+        """How well y is known over the range, as a share of it: the envelope where it is widest,
+        and no better than `least`."""
+        return max(float(np.max(self.widths(*self.envelope()))), self.least)
+
+    @property
+    def least(self) -> float:
+        """What no further runs can bring `width` below: for an exact outcome, half as much again
+        as the leading law's largest miss."""
+        return UNSEEN * self.miss[self.leader.name] if self.exact else 0.0
 
     def direct(self, entry=None) -> list[tuple[float, float, float]] | None:
         """(setting, a law's miss there as a share of y, how far y itself can be from the law
@@ -395,22 +397,27 @@ class Picture:
         if self.exact:
             told = self._share(off)
             return [(x, float(m), abs(float(m))) for x, m in zip(self.xs, told, strict=True)]
-        if not (self.runs.variance or 0) > 0:
+        if self.scatter is None:
             return None
         far = self._reach_of_one() * self._errors(fit)
         most = self._share(np.abs(off) + far)
         return [(x, float(m), float(b))
                 for x, m, b in zip(self.xs, self._share(off), most, strict=True)]  # fmt: skip
 
-    def _reach_of_one(self) -> float:
-        """Standard errors from a setting's mean to where y can be, at every setting at once."""
-        return float(stats.t.isf(0.025 / len(self.rows), max(self.runs.error_dof, 1.0)))
+    def _reach_of_one(self) -> np.ndarray:
+        """Standard errors from each setting's mean to where y can be, at every one at once."""
+        s = self.scatter
+        dof = np.full(len(self.rows), float(np.sum(s.nu))) if math.isinf(s.prior) else (
+            s.prior + s.nu)  # fmt: skip
+        return stats.t.isf(0.025 / len(self.rows), np.maximum(dof, 1.0))
 
-    def _errors(self, fit) -> np.ndarray:
-        """The standard error of each measured setting's mean, about a law."""
-        centre = np.asarray(predict_covariance(fit, self.xs)[0], dtype=float)
+    def _errors(self, fit=None) -> np.ndarray:
+        """The standard error of each measured setting's mean. Without repeated runs, from the
+        scatter of the settings about a law."""
+        if self.scatter is not None:
+            return np.sqrt(self.scatter.per)
         counts = np.array([o.n for o in self.rows], dtype=float)
-        return np.sqrt(self._spread(fit, centre) / counts)
+        return np.sqrt(float((fit and fit.noise_variance) or 0.0) / counts)
 
     def misses(self, entry=None) -> list[tuple[float, float]]:
         """(setting, how far its mean lies above a law, in standard errors): of the best law, or
@@ -450,13 +457,27 @@ class Picture:
         if self.standing and x in self.menu:
             i = self.menu.index(x)
             return float(self.variance[i] * self.scale[i] ** 2)
-        own = [o for o in self.rows if o.x == x and o.n > 1] or [
-            min(self.rows, key=lambda o: abs(self.menu.at(o.x) - self.menu.at(x)))
-        ]
-        one = float(self.runs.variance or 0.0)
-        if self.space != "log":
-            one /= max(abs(own[0].y), FLOOR * self.largest) ** 2
-        return one
+        near = min(
+            range(len(self.xs)), key=lambda i: abs(self.menu.at(self.xs[i]) - self.menu.at(x))
+        )
+        one = float(self.scatter.variance[near]) if self.scatter else 0.0
+        return one if self.space == "log" else one * float(self.scale_at([self.xs[near]])[0]) ** 2
+
+    def visits_needed(self, level: float) -> int:
+        """How many times a setting has to be visited for its mean to be known as well as a check
+        to `level` asks, when every visit has an error of its own."""
+        if not self.visit:
+            return 1
+        typical = 1.0 if self.space == "log" else float(np.median(self.scale_at(self.xs)))
+        want = (self.allowance(level) / CHECK) ** 2
+        return max(1, math.ceil(2 * self.visit * typical**2 / want))
+
+    def good_to(self, x: float, level: float) -> bool:
+        """Whether the runs at a measured setting are enough for a check to `level`."""
+        i = self.xs.index(x)
+        se = float(self._errors(self.leader.fit if self.standing else None)[i])
+        se *= float(self.scale_at([x])[0])
+        return se <= 1.1 * self.allowance(level) / CHECK
 
     def needed(self, x: float, level: float) -> float:
         """Runs for the mean at a setting to have a standard error of `level` over `CHECK`."""
@@ -474,7 +495,9 @@ class Picture:
             return None
         room = want - np.minimum(np.sqrt(np.maximum(off**2 - se**2, 0.0)), 0.6 * want)
         far = self._reach_of_one()
-        return {x: self.one_run(x) * (far / r) ** 2 for x, r in zip(self.xs, room, strict=True)}
+        return {
+            x: self.one_run(x) * (q / r) ** 2 for x, q, r in zip(self.xs, far, room, strict=True)
+        }
 
     def route(
         self, goal: str, unit: int, most: float, allowed: np.ndarray, cost: np.ndarray,
@@ -502,13 +525,13 @@ class Picture:
                 still = block & (grown < need) & (~richer | self._differ(centre, sd, at))
                 there = not np.any(still)
             else:
-                half = self._half(centre, sd, bic - bic.min() < margin)
-                there = bool(np.max(half) <= 0.95 * want)
+                far = self._far(centre, sd, bic - bic.min() < margin)
+                there = bool(np.max(far) <= 0.95 * want)
             if there or used >= most:
                 return Route(goal, steps, used, there)
             # longer steps on a longer route
             n = 1 if self.exact else unit * max(1, taken // (6 * unit))
-            total = np.maximum(sd**2 + self.variance / n, 1e-300)
+            total = np.maximum(sd**2 + self.variance / n + self.visit, 1e-300)
             gap = truth[None] - centre
             gain = gap**2 / total
             if goal == "name":
@@ -517,7 +540,7 @@ class Picture:
                 part = np.where(richer[:, None], np.maximum(part, nearer), part)
                 score = np.sum(part[still], axis=0)
             else:
-                score = self._narrower(half, centre, cov, sd, bic, total, gap, gain)
+                score = self._narrower(far, centre, cov, sd, bic, total, gap, gain)
             score = np.where(allowed, score / cost, -np.inf)
             i = int(np.argmax(score))
             if not score[i] > 1e-9 / float(np.max(cost)):
@@ -549,16 +572,17 @@ class Picture:
             out[j] = (apart[j, w] - new * self.scale[w]) / (apart[j, w] - bound)
         return np.clip(out, 0.0, 1.0)
 
-    def _half(self, centre: np.ndarray, sd: np.ndarray, stand: np.ndarray) -> np.ndarray:
-        """The envelope's half-width at each setting, on the scale of `allowance`."""
+    def _far(self, centre: np.ndarray, sd: np.ndarray, stand: np.ndarray) -> np.ndarray:
+        """How far the envelope goes from the leading law's curve at each setting, on the scale of
+        `allowance`."""
         far = self.reach[:, None] * sd
         low = np.min((centre - far)[stand], axis=0)
         high = np.max((centre + far)[stand], axis=0)
-        return (high - low) / 2 * self.scale
+        return np.maximum(high - centre[self.lead], centre[self.lead] - low) * self.scale
 
-    def _narrower(self, half, centre, cov, sd, bic, total, gap, gain) -> np.ndarray:
+    def _narrower(self, now, centre, cov, sd, bic, total, gap, gain) -> np.ndarray:
         """How much narrower the envelope gets with the next runs at each setting: the fall in the
-        log of its half-width, taken over the range with most weight where it is widest."""
+        log of its width (`now`), taken over the range with most weight where it is widest."""
         pull = cov / total[:, None, :]  # law, setting looked at, setting measured
         after = centre[:, :, None] + pull * gap[:, None, :]
         left = np.sqrt(np.maximum(sd[:, :, None] ** 2 - pull**2 * total[:, None, :], 0.0))
@@ -567,21 +591,12 @@ class Picture:
         far = self.reach[:, None, None] * left
         low = np.min(np.where(stand, after - far, np.inf), axis=0)
         high = np.max(np.where(stand, after + far, -np.inf), axis=0)
-        new = (high - low) / 2 * self.scale[:, None]
-        now = max(float(np.max(half)), 1e-300)
-        old, new = np.mean((half / now) ** 6), np.mean((new / now) ** 6, axis=0)
+        lead = after[self.lead]
+        new = np.maximum(high - lead, lead - low) * self.scale[:, None]
+        most = max(float(np.max(now)), 1e-300)
+        old, new = np.mean((now / most) ** 6), np.mean((new / most) ** 6, axis=0)
         return (np.log(np.maximum(old, 1e-300)) - np.log(np.maximum(new, 1e-300))) / 6
 
 
 def _as_rich(one, other) -> bool:
     return one.n_constants == other.n_constants and one.name != other.name
-
-
-def _largest_sum(z: np.ndarray) -> np.ndarray:
-    """For each row, the largest of |sum| / sqrt(length) over one to `STRETCH` neighbours."""
-    total = np.cumsum(np.concatenate([np.zeros((len(z), 1)), z], axis=1), axis=1)
-    best = np.zeros(len(z))
-    for length in range(1, min(STRETCH, z.shape[1]) + 1):
-        sums = np.abs(total[:, length:] - total[:, :-length]) / math.sqrt(length)
-        best = np.maximum(best, np.max(sums, axis=1))
-    return best

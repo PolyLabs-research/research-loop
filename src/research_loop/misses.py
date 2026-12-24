@@ -2,8 +2,6 @@
 
 `how_they_miss` names a pattern, and says no more than the runs show:
 
-    visits        runs of one setting made at different times differ by more than runs made
-                  together: a drift, or an error that each visit has to itself
     classes       the misses go with what is left when x is divided by a small whole number (odd
                   and even, for 2)
     one setting   a law fits everything else
@@ -11,13 +9,14 @@
     smooth        settings next to each other miss the same way: a bend that no curve here has
     fast          they do not, but right beside the setting that misses most y misses the same way:
                   y changes with x faster than settings this far apart can show
-    jumpy         right beside it y is back where it was: something besides the size of x matters
+    jumpy         right beside it y is back where it was: it jumps within a step of x, or
+                  something besides the size of x matters
     unclear       neighbours do not miss together, and nobody looked right beside one
 
 `follow_ups` turns an answer into questions that the loop can ask by itself: each class on its own;
-the part of the range where a law fits; and for an outcome that repeats exactly, and that no law
-gives exactly, which setting tells about which other (`lab relate`), and then y at every setting
-there is, when that can be paid for.
+the part of the range where a law fits; for an outcome that repeats exactly, and that no law gives
+exactly, which setting tells about which other (`lab relate`), and then y at every setting there is,
+when that can be paid for; and after a warm-up, the same question on runs made from then on.
 """
 
 from __future__ import annotations
@@ -27,10 +26,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
-from kepler import lack_of_fit, predict_covariance, rank
+from kepler import predict_covariance, rank
 from scipy import stats
 
-from research_loop.analysis import fit_laws, runs_of
 from research_loop.menu import MOST, whole
 from research_loop.picture import Picture
 from research_loop.question import Question, QuestionError
@@ -38,7 +36,6 @@ from research_loop.question import Question, QuestionError
 STANDS_OUT = 2.5  # standard errors from the best law at which a miss is told
 FITS = 0.05  # a law fits "everything else" when its lack of fit there is no worse than this
 ALIKE = 0.25  # neighbours miss together when this share of the misses' squares says so
-DRIFT = 0.001  # how sure to be before saying that visits differ
 SHUFFLES = 4000
 MOST_CLASSES = 12  # x modulo m is looked at for m up to this
 A_CLASS = 30  # runs that must be left for each class, for each to be asked on its own
@@ -50,8 +47,9 @@ def _screen(picture: Picture, sets: Sequence[Sequence[float]]) -> list[list[tupl
     constants, leaving settings out takes u' (1 - H)^-1 u off its sum of squares, with u their
     misses and H their block of the hat matrix. A guide to what is worth fitting again."""
     n = len(picture.rows)
-    counts = np.array([o.n for o in picture.rows], dtype=float)
-    dof = max(picture.runs.error_dof, 1.0)
+    s = picture.scatter
+    dof = 1.0 if s is None else max(float(np.sum(s.nu)), 1.0)
+    root = np.ones(n) if s is None else 1 / np.sqrt(s.per)
     out: list[list[tuple[float, str]]] = [[] for _ in sets]
     for e in picture.eligible:
         k = e.n_constants
@@ -59,12 +57,9 @@ def _screen(picture: Picture, sets: Sequence[Sequence[float]]) -> list[list[tupl
         centre, cov = np.asarray(centre, dtype=float), np.asarray(cov, dtype=float)
         if not (np.all(np.isfinite(centre)) and np.all(np.isfinite(cov))):
             continue
-        root = np.sqrt(counts)
         span = np.linalg.eigh(cov)[1][:, -k:] * root[:, None]
         hat = span @ np.linalg.pinv(span)
-        off = picture.seen - centre
-        size = np.ones(n) if picture.exact else np.sqrt(picture._spread(e.fit, centre))
-        u = off * root / np.where(size > 0, size, 1.0)
+        u = (picture.seen - centre) * root
         for i, left_out in enumerate(sets):
             at = [j for j, x in enumerate(picture.xs) if x in left_out]
             df = n - len(at) - k
@@ -72,7 +67,7 @@ def _screen(picture: Picture, sets: Sequence[Sequence[float]]) -> list[list[tupl
                 continue
             block = np.eye(len(at)) - hat[np.ix_(at, at)]
             rest = float(u @ u - u[at] @ np.linalg.pinv(block) @ u[at])
-            if picture.exact:
+            if s is None:
                 out[i].append((-math.log(max(rest, 1e-300) / df), e.name))
             else:
                 out[i].append((float(stats.f.sf(max(rest, 0.0) / df, df, dof)), e.name))
@@ -85,15 +80,16 @@ def without(picture: Picture, sets: Sequence[Sequence[float]]) -> list[tuple | N
     out: list[tuple | None] = [None] * len(sets)
     told = _screen(picture, sets)
     for i, left_out in enumerate(sets):
-        rest = [o for o in picture.rows if o.x not in left_out]
+        keep = np.array([x not in left_out for x in picture.xs])
         names = _promising(picture, told[i])
-        if len(rest) < 6 or not names:
+        if np.sum(keep) < 6 or not names:
             continue
-        ranked = rank(fit_laws(picture.question, names, rest, picture.space)).entries
-        fitting = [e for e in ranked if e.eligible and _fits(picture, e.fit, rest) is not None]
+        ranked = rank(picture.fitted(names, keep)).entries
+        fitting = [(e, p) for e in ranked if e.eligible
+                   and (p := _fits(picture, e.fit, keep)) is not None]  # fmt: skip
         if fitting:  # the simplest that does
-            best = min(fitting, key=lambda e: (e.n_constants, e.bic))
-            out[i] = (best.name, _fits(picture, best.fit, rest), best.fit)
+            best, p = min(fitting, key=lambda f: (f[0].n_constants, f[0].bic))
+            out[i] = (best.name, p, best.fit)
     return out
 
 
@@ -102,31 +98,35 @@ def _promising(picture: Picture, told: list[tuple[float, str]]) -> list[str]:
     many = {e.name: e.n_constants for e in picture.eligible}
     out: dict[int, list[str]] = {}
     for p, name in told:
-        if picture.exact or p > FITS / 10:
+        if picture.scatter is None or p > FITS / 10:
             out.setdefault(many[name], []).append(name)
     return [name for names in out.values() for name in names[:2]]
 
 
-def _fits(picture: Picture, fit, rest: list) -> float | None:
+def _fits(picture: Picture, fit, keep: np.ndarray) -> float | None:
     """How well a law fits some of the settings, when it does: the chance of misses as bad, or for
     an exact outcome one less its largest miss."""
-    if picture.exact:
-        told = np.asarray(predict_covariance(fit, [o.x for o in rest])[0], dtype=float)
-        seen = np.array([o.centre(picture.space) for o in rest], dtype=float)
+    if picture.scatter is None:
+        if not picture.exact:
+            return None
+        xs = [x for x, k in zip(picture.xs, keep, strict=True) if k]
+        told = np.asarray(predict_covariance(fit, xs)[0], dtype=float)
+        seen = picture.seen[keep]
         size = 1.0 if picture.space == "log" else np.maximum(np.abs(seen), 0.1 * picture.largest)
         worst = float(np.max(np.abs((told - seen) / size)))
         return 1.0 - worst if worst <= picture.tolerance else None
-    test = lack_of_fit(fit, runs_of(rest, picture.space))
-    return test.p if test is not None and test.p >= FITS else None
+    asked = picture.scatter.only(keep).asks(fit)
+    return asked[0] if asked and asked[0] >= FITS else None
 
 
 def odd_one(
     picture: Picture, looked: Sequence[float] = ()
-) -> tuple[float, str, float] | None:  # fmt: skip
-    """(the one setting without which a law fits everything else, that law, how far y lies from it
-    there as a share of it). Each setting but the first and the last is left out in turn, since
-    the odd one can pull a fit to itself and make the others miss. One that was measured again
-    before (`looked`) comes first; then the one without which the best fit is best."""
+) -> tuple[float, str, float, float] | None:  # fmt: skip
+    """(the one setting without which a law fits everything else; that law; how far y lies from it
+    there, as a share of it; how much of that the settings on either side miss by as well, 0 when
+    they do not, 1 when by as much). Each setting but the first and the last is left out in turn,
+    since the odd one can pull a fit to itself and make the others miss. One that was measured
+    again before (`looked`) comes first; then the one without which the best fit is best."""
     inner = picture.xs[1:-1]
     found = [
         (x not in looked, -told[1], x, told[0], told[2])
@@ -135,7 +135,9 @@ def odd_one(
     if not found:
         return None
     _, _, x, law, fit = min(found, key=lambda f: f[:4])
-    return x, law, float(picture._share(-picture._off(fit))[picture.xs.index(x)])
+    misses, i = picture._share(-picture._off(fit)), picture.xs.index(x)
+    off = float(misses[i])
+    return x, law, off, float(misses[i - 1] + misses[i + 1]) / 2 / off if off else 0.0
 
 
 def one_end(picture: Picture) -> tuple[list[float], str] | None:
@@ -183,11 +185,11 @@ def _odd_and_even(picture: Picture) -> tuple[int, float] | None:
     an effect that fades as x grows shows here sooner than among ranks. The misses of the odd
     settings have to differ from those of the even ones by more than the runs' scatter allows, and
     by more than the same misses dealt out to the settings at random mostly do."""
-    told = [] if picture.exact else picture._patterns(picture.eligible[0].fit)
-    if len(told) < 2 or told[1] > 0.002:
+    fit = picture.eligible[0].fit
+    told = picture.scatter.asks(fit) if picture.scatter else []
+    if len(told) < 3 or told[2] > 0.002:
         return None
-    off, weight = picture._off(picture.eligible[0].fit), 1 / picture._errors(
-        picture.eligible[0].fit) ** 2  # fmt: skip
+    off, weight = picture._off(fit), 1 / picture.scatter.per
     odd = np.array([x % 2 == 1 for x in picture.xs])
     dealt = np.random.default_rng([len(odd), 13]).permuted(np.tile(odd, (SHUFFLES, 1)), axis=1)
 
@@ -197,33 +199,6 @@ def _odd_and_even(picture: Picture) -> tuple[int, float] | None:
 
     p = (1 + int(np.sum(apart(dealt) >= apart(odd[None, :])[0]))) / (SHUFFLES + 1)
     return (2, p) if p < 0.02 else None
-
-
-def drift(picture: Picture, visits: dict[float, list[list[float]]]) -> float | None:
-    """The chance, if every run of a setting is drawn alike, of means that differ as much from one
-    visit to the next as these do. `visits`: each setting's runs, a list for each round that
-    measured it. None when too few settings were visited twice."""
-    scale = {o.x: v for o, v in zip(picture.rows, _spreads(picture), strict=True)}
-    between = within = 0.0
-    first = second = 0
-    for x, many in visits.items():
-        many = [np.asarray(v, dtype=float) for v in many if len(v) >= 2]
-        if len(many) < 2 or not scale.get(x, 0) > 0:
-            continue
-        if picture.space == "log":
-            many = [np.log(v) for v in many]
-        mean = np.mean(np.concatenate(many))
-        between += sum(len(v) * (np.mean(v) - mean) ** 2 for v in many) / scale[x]
-        within += sum(float(np.sum((v - np.mean(v)) ** 2)) for v in many) / scale[x]
-        first, second = first + len(many) - 1, second + sum(len(v) - 1 for v in many)
-    if first < 2 or second < 4 or not within > 0:
-        return None
-    return float(stats.f.sf((between / first) / (within / second), first, second))
-
-
-def _spreads(picture: Picture) -> np.ndarray:
-    fit = picture.eligible[0].fit
-    return picture._spread(fit, np.asarray(predict_covariance(fit, picture.xs)[0], dtype=float))
 
 
 def beside(picture: Picture, x: float, near: Sequence[float]) -> float | None:
@@ -237,9 +212,8 @@ def beside(picture: Picture, x: float, near: Sequence[float]) -> float | None:
 
 
 def how_they_miss(
-    picture: Picture, visits: dict[float, list[list[float]]] | None = None,
-    near: Callable[[float, float], list[float]] = lambda x, off: [],
-) -> dict:  # fmt: skip
+    picture: Picture, near: Callable[[float, float], list[float]] = lambda x, off: []
+) -> dict:
     """The pattern in which the best law or curve misses (module docstring), and what to say of it.
     `near(x, off)`: the settings right beside x that were measured well enough to show a miss of
     `off`, a share of y."""
@@ -257,14 +231,7 @@ def how_they_miss(
     }  # fmt: skip
     nearest = f"{best} comes nearest"
     if size:
-        nearest += f" and misses by up to {abs(size[at]):.0%} (at {at:.12g})"
-    moved = drift(picture, visits or {})
-    if moved is not None and moved < DRIFT:
-        return out | {"kind": "visits", "p": moved, "note": (
-            f"{nearest}; runs of one setting made in different rounds differ by more than runs "
-            f"made together (p = {moved:.1g}), so the experiment drifts, or each visit has an "
-            "error of its own, and a law cannot be judged against the scatter of one visit"
-        )}  # fmt: skip
+        nearest += f" and misses by up to {_percent(size[at])} (at {at:.12g})"
     split, end = classes(misses) or _odd_and_even(picture), one_end(picture)
     if split is not None and (end is None or split[1] < 0.001):
         m, p = split
@@ -274,11 +241,11 @@ def how_they_miss(
             "settings needs a law of its own"
         )}  # fmt: skip
     alone = odd_one(picture)
-    if alone is not None:
-        x, law, off = alone
+    if alone is not None and alone[3] < 1 / 3:
+        x, law, off, _ = alone
         return out | {"kind": "one setting", "at": x, "law": law, "off": off, "note": (
             f"without the setting {x:.12g} {law} fits everything else, and there y lies "
-            f"{abs(off):.0%} {'above' if off > 0 else 'below'} it: that setting is special, or "
+            f"{_percent(off)} {'above' if off > 0 else 'below'} it: that setting is special, or "
             "something went wrong there"
         )}  # fmt: skip
     if end is not None:
@@ -304,7 +271,8 @@ def how_they_miss(
     if shared is not None:
         return out | {"kind": "jumpy", "near": [at, *close_by], "note": (
             f"{nearest}, and right beside it (at {' and '.join(f'{v:.12g}' for v in close_by)}) y "
-            "does not miss with it: something besides how large x is makes a difference"
+            "is back: it jumps within a step of x there, or something besides how large x is "
+            "makes a difference"
         )}  # fmt: skip
     return out | {"kind": "unclear", "note": (
         f"{nearest}, and settings next to each other do not miss together: either y changes with "
@@ -313,16 +281,22 @@ def how_they_miss(
     )}  # fmt: skip
 
 
+def _percent(miss: float) -> str:
+    return f"{abs(miss):.1%}" if abs(miss) < 0.095 else f"{abs(miss):.0%}"
+
+
 # ---- the questions an answer raises --------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class FollowUp:
-    """A question that an answer raises: `kind` is the command that asks it, "go" or "relate"."""
+    """A question that an answer raises: `kind` is the command that asks it, "go" or "relate";
+    `law` the one that seemed to fit, when the question is about that."""
 
     kind: str
     question: Question
     why: str
+    law: str | None = None
 
 
 def follow_ups(question: Question, body: dict, left: float) -> list[FollowUp]:
@@ -333,6 +307,16 @@ def follow_ups(question: Question, body: dict, left: float) -> list[FollowUp]:
     if body["verdict"] not in ("none fits", "inconclusive") or low is None or (
         question.kind == "table" or question.extra.get("every")):  # fmt: skip
         return []
+    drift = body.get("drift") or {}
+    if drift.get("matters"):
+        if not drift["settles"] or question.kind == "manual" or question.extra.get("settled"):
+            return []
+        asked = replace(
+            question, id=f"{question.id}.settled", extra={**question.extra, "settled": True},
+            title=f"{question.heading()} (after the warm-up)",
+        )  # fmt: skip
+        return [FollowUp("go", asked, "the change over time looks like a warm-up: the same "
+                                      "question, on runs made from now on")]  # fmt: skip
     misses = body.get("misses") or {"kind": None}
     left, kind, out = min(left, 1e6), misses["kind"], []  # 1e6: only minutes were set
     whole_numbers = question.step == 1.0
@@ -349,12 +333,12 @@ def follow_ups(question: Question, body: dict, left: float) -> list[FollowUp]:
         span = (*kept, question.range[2]) if len(question.range) == 3 else tuple(kept)
         out.append(_narrowed(
             question, "part", span, f"{question.x} from {kept[0]:.12g} to {kept[1]:.12g}",
-            f"{misses['law']} fits this part of the range",
+            f"{misses['law']} fits this part of the range", misses["law"],
         ))  # fmt: skip
-    elif body.get("exact") and whole_numbers and kind != "one setting":
+    elif body.get("exact") and whole_numbers:
         out.append(_ties(question, low, high, left))
         there, seen = int(high - low) + 1, len(body.get("measured") or [])
-        if there <= MOST and 0 < there - seen <= left / 2:
+        if there <= MOST and 0 < there - seen <= left:
             asked = replace(
                 question, id=f"{question.id}.every", extra={**question.extra, "every": True},
                 title=f"{question.heading()} (every setting)", range=(low, high),
@@ -383,7 +367,7 @@ def _ties(question: Question, low: float, high: float, left: float) -> FollowUp 
 
 
 def _narrowed(
-    question: Question, name: str, span: tuple, which: str, why: str
+    question: Question, name: str, span: tuple, which: str, why: str, law: str | None = None
 ) -> FollowUp | None:  # fmt: skip
     """The question asked of the settings in `span` only (lowest, highest and a step, if any);
     None when they are too few to ask anything of."""
@@ -397,4 +381,4 @@ def _narrowed(
     except QuestionError:
         return None
     settings = (asked.top() - asked.range[0]) / asked.step if asked.step else math.inf
-    return FollowUp("go", asked, why) if settings >= 6 else None
+    return FollowUp("go", asked, why, law) if settings >= 6 else None

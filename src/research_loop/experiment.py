@@ -46,12 +46,13 @@ import importlib.util
 import json
 import math
 import os
+import random
 import shlex
 import signal
 import subprocess
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
@@ -186,9 +187,11 @@ class Measurement:
     runs: int = 0  # runs of the experiment this measurement took
     notes: list[str] = field(default_factory=list)
     seconds: dict[float, list[float]] = field(default_factory=dict)  # {x: each run's seconds}
-    # every run of this measurement as (x, seed, y), with None for a run that failed
+    # every run of this measurement as (x, seed, y), with None for a run that failed, in the order
+    # that they were made in
     taken: list[tuple[float, int, float | None]] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)  # what the failed runs said, each once
+    own_errors: bool = False  # whether the experiment gave errors with its values
 
 
 class Pending(Exception):
@@ -220,8 +223,15 @@ def result(value) -> dict:
         y = out["y"] = float(y)
     if not (y is None or isinstance(y, int | float)):
         raise QuestionError(f"an experiment's y is a number or None, not {y!r}")
-    out["y"] = None if y is None or not math.isfinite(y) else float(y)
-    return out
+    if y is None:
+        out.setdefault("note", "it gave no number (a function has to return it, not print it)")
+        return out
+    try:
+        y = float(y)
+    except OverflowError:
+        return {**out, "y": None, "note": "a number too large to calculate with"}
+    out["y"] = y if math.isfinite(y) else None
+    return out if math.isfinite(y) else {**out, "note": f"it gave {y}"}
 
 
 OWN = ("x", "seed", "seconds")  # the keys of a record that are the loop's
@@ -233,12 +243,14 @@ def record_of(x: float, seed: int, fields: dict) -> dict:
     return {**kept, "x": x, "seed": seed}
 
 
+COUNTS = ("y", "y_err", "x_err", "trials", "exposure")  # what an analysis reads of a record
+
+
 def same_outcome(record: dict, again: dict) -> bool:
-    """Whether a run made again gave what its record says: everything in it but the seconds it
-    took and the words of an error, which may name a file or a time."""
-    left_out = ("seconds", "note")
-    one, two = ({k: v for k, v in clean(r).items() if k not in left_out} for r in (record, again))
-    return canonical(one) == canonical(two)
+    """Whether a run made again gave what its record says, in everything that an analysis reads.
+    What else the experiment reports may vary (how long it took), and so may the words of an
+    error, which can name a file or a time."""
+    return all(clean(record).get(k) == clean(again).get(k) for k in COUNTS)
 
 
 class RecordsExperimenter:
@@ -298,10 +310,16 @@ class RecordsExperimenter:
                     ) from None
         return out
 
+    def order(self, labels: list[float]) -> list[tuple[float, int]]:
+        """The runs asked for, as (x, seed), in the order they are made in: setting by setting,
+        seeds 1 to `repeats` at each; or for `lab go`, which says how many it wants at each, all
+        settings mixed."""
+        runs = [(x, s) for x in labels for s in self.seeds(x)]
+        return runs if self.asked is None else mixed(runs)
+
     def tasks(self, labels: list[float], done: set[tuple[str, int]]) -> list[tuple[float, int]]:
-        """The runs still to make: (x, seed), seeds 1 to `repeats` at each setting, or those asked
-        for (`asked`)."""
-        return [(x, s) for x in labels for s in self.seeds(x) if (xkey(x), s) not in done]
+        """The runs still to make."""
+        return [(x, s) for x, s in self.order(labels) if (xkey(x), s) not in done]
 
     def seeds(self, x: float) -> range:
         first, count = (self.asked or {}).get(xkey(x), (1, self.question.repeats))
@@ -321,10 +339,11 @@ class RecordsExperimenter:
 
     def measure(
         self, labels: list[float], since: int, runs: dict[float, tuple[int, int]] | None = None,
-        stop_after: float = math.inf,
+        stop_after: float = math.inf, check: Callable[[], None] = lambda: None,
     ) -> Measurement:  # fmt: skip
         """Make the runs that are not there yet, and read them all. `stop_after`: seconds of the
-        experiment's own time after which no further run is begun."""
+        experiment's own time after which no further run is begun. `check` is called as each run
+        ends, before it is written down, and may raise to refuse it and all that would follow."""
         labels = [float(v) for v in labels]
         self.asked = None if runs is None else {xkey(x): tuple(v) for x, v in runs.items()}
         wanted = {xkey(v) for v in labels}
@@ -339,19 +358,21 @@ class RecordsExperimenter:
             self.records_path.parent.mkdir(parents=True, exist_ok=True)
             made = self.produce(todo)
             with self.records_path.open("a") as out:
-                for record in made:
-                    out.write(canonical(record) + "\n")
-                    out.flush()
-                    spent += record.get("seconds") or 0.0
-                    if spent >= stop_after:
-                        break
-                os.fsync(out.fileno())  # the ledger is about to point at these
-            made.close()
+                try:
+                    for record in made:
+                        check()
+                        out.write(canonical(record) + "\n")
+                        out.flush()
+                        spent += record.get("seconds") or 0.0
+                        if spent >= stop_after:
+                            break
+                finally:
+                    made.close()
+                    os.fsync(out.fileno())  # the ledger is about to point at these
         found = [f for f in self._since(since) if xkey(f[2]["x"]) in wanted]
         if self.asked is not None or not isinstance(self, RowsExperimenter):
             # in the order they were asked for, whichever finished first
-            tasks = ((xkey(x), s) for x in labels for s in self.seeds(x))
-            place = {task: i for i, task in enumerate(tasks)}
+            place = {(xkey(x), s): i for i, (x, s) in enumerate(self.order(labels))}
             found.sort(key=lambda f: place.get((xkey(f[2]["x"]), f[2]["seed"]), len(place)))
         by_x: dict[str, list[dict]] = {}
         seconds: dict[float, list[float]] = {}
@@ -373,19 +394,43 @@ class RecordsExperimenter:
         )  # fmt: skip
         # every record of this measurement is a run it took, also those made before a stop
         n = len(refs) if self.costs_runs else 0
-        return Measurement(observations, refs, n, notes, seconds, taken, list(said)[:5])
+        own = any(r.get("y_err") is not None or r.get("x_err") is not None for _, _, r in found)
+        return Measurement(observations, refs, n, notes, seconds, taken, list(said)[:5], own)
 
     def again(
-        self, runs: list[tuple[float, int]]
+        self, runs: list[tuple[float, int]], stop_after: float = math.inf
     ) -> list[tuple[float, int, float | None, float]]:  # fmt: skip
-        """These runs made once more, not recorded: (x, seed, y, seconds), in the order given."""
-        made = {(xkey(r["x"]), r["seed"]): r for r in self.produce(list(runs))}
-        found = [made[xkey(x), seed] for x, seed in runs]
+        """These runs made once more, not recorded: (x, seed, y, seconds), in the order given, as
+        many of them as `stop_after` seconds allow."""
+        made, spent, coming = {}, 0.0, self.produce(list(runs))
+        for r in coming:
+            made[xkey(r["x"]), r["seed"]] = r
+            spent += r.get("seconds") or 0.0
+            if spent >= stop_after:
+                break
+        coming.close()
+        found = [made[xkey(x), seed] for x, seed in runs if (xkey(x), seed) in made]
         return [(float(r["x"]), r["seed"], clean(r["y"]), r.get("seconds") or 0.0) for r in found]
 
     def rerun(self, record: dict) -> dict | None:
         """One stored record made again, or None when this kind of experiment cannot."""
         return None
+
+
+def mixed(runs: list[tuple[float, int]]) -> list[tuple[float, int]]:
+    """Runs (x, seed) of several settings in one mixed order: each setting's runs spread evenly
+    over the whole, at places drawn by chance, and the same ones whenever the same runs are asked
+    for. Whatever changes while they are made then touches all settings alike, and a stop half-way
+    leaves each with its share."""
+    if not runs:
+        return []
+    draw, many = random.Random(repr((len(runs), min(runs), max(runs)))), Counter(x for x, _ in runs)
+    nth: Counter = Counter()
+    placed = []
+    for x, seed in runs:
+        placed.append(((nth[x] + draw.random()) / many[x], x, seed))
+        nth[x] += 1
+    return [(x, seed) for _, x, seed in sorted(placed)]
 
 
 def load_function(spec: str) -> Callable:
@@ -495,11 +540,15 @@ def in_children(call: Callable, tasks: Iterable[tuple], workers: int) -> Iterato
                     workers, initializer=_leave_with, initargs=(os.getpid(),)
                 )  # fmt: skip
             queue, most = (alone, 1) if alone else (waiting, workers)
+            lost = []
             while queue and len(under) < most:
                 task = queue.popleft()
-                under[pool.submit(call, *task)] = task
+                try:
+                    under[pool.submit(call, *task)] = task
+                except BrokenProcessPool:  # one under way has just died, and not by this task
+                    queue.appendleft(task)
+                    break
             finished, _ = wait(under, return_when=FIRST_COMPLETED)
-            lost = []
             for future in finished:
                 task = under.pop(future)
                 try:
@@ -560,6 +609,15 @@ class FunctionExperimenter(RecordsExperimenter):
         return record_of(x, seed, self._made(x, seed, forgiving=True)[0])
 
 
+def _end_all(program: subprocess.Popen) -> None:
+    """End a program and everything it started."""
+    try:
+        os.killpg(program.pid, signal.SIGKILL)
+    except (OSError, AttributeError):  # gone already, or no such thing as a group here
+        program.kill()
+    program.communicate()
+
+
 class CommandExperimenter(RecordsExperimenter):
     """Any program. `command` is a line with {x} and {seed} in it; the program prints its
     result as the last line of its output: a number, or a JSON object with "y". A program that
@@ -573,25 +631,27 @@ class CommandExperimenter(RecordsExperimenter):
         except (KeyError, IndexError) as exc:
             raise QuestionError(f"the command has a field the loop does not fill: {exc}") from None
         argv = shlex.split(line)
-        try:
-            done = subprocess.run(
-                argv,
-                cwd=spec.get("cwd"),
-                capture_output=True,
-                text=True,
-                timeout=spec.get("timeout"),
-            )
-        except subprocess.TimeoutExpired:
-            return {"y": None, "note": f"ran past {spec.get('timeout')} s"}
+        try:  # in a session of its own, so that what it starts can be ended with it
+            program = subprocess.Popen(
+                argv, cwd=spec.get("cwd"), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, errors="replace", start_new_session=True,
+            )  # fmt: skip
         except OSError as exc:
             raise QuestionError(f"the command could not be run: {exc}") from None
-        lines = [line for line in done.stdout.splitlines() if line.strip()]
-        if done.returncode != 0 or not lines:
-            tail = (done.stderr.strip().splitlines() or ["no output"])[-1]
-            return {"y": None, "note": f"exit {done.returncode}: {tail}"[:200]}
+        try:
+            told, wrong = program.communicate(timeout=spec.get("timeout"))
+        except subprocess.TimeoutExpired:
+            return {"y": None, "note": f"ran past {spec.get('timeout')} s"}
+        finally:
+            if program.poll() is None:
+                _end_all(program)
+        lines = [line for line in told.splitlines() if line.strip()]
+        if program.returncode != 0 or not lines:
+            tail = (wrong.strip().splitlines() or ["no output"])[-1]
+            return {"y": None, "note": f"exit {program.returncode}: {tail}"[:200]}
         try:
             return result(json.loads(lines[-1]))
-        except (json.JSONDecodeError, QuestionError):
+        except (ValueError, OverflowError):  # JSON errors and QuestionError among them
             return {"y": None, "note": f"its last line was not a number: {lines[-1]}"[:200]}
 
     def produce(self, tasks):
@@ -618,9 +678,17 @@ class RowsExperimenter(RecordsExperimenter):
     number there (its first row is run 1)."""
 
     known: frozenset[float] = frozenset()  # settings the loop may have asked for (`lab go` says)
+    in_time = False  # whether the file's rows stand in the order that they were made in
 
     def rows(self) -> list[dict]:
         raise NotImplementedError
+
+    def order(self, labels):
+        runs = [(x, s) for x in labels for s in self.seeds(x)]
+        if self.asked is None or not self.in_time:
+            return runs
+        place = {key: i for i, key in enumerate(self.numbered())}
+        return sorted(runs, key=lambda r: place.get((xkey(r[0]), r[1]), len(place)))
 
     def tasks(self, labels, done):
         if self.asked is not None:
@@ -735,6 +803,8 @@ class ManualExperimenter(RowsExperimenter):
     run; until every setting asked for has `repeats` rows, `measure` raises `Pending` with what
     is still needed."""
 
+    in_time = True
+
     def __init__(self, question, records_path, workers=1, progress=None, results=None) -> None:
         super().__init__(question, records_path, workers, progress)
         self.results = Path(question.experiment.get("results") or results)
@@ -812,7 +882,5 @@ def experimenter_for(
 
 def sample(lines: Iterable, count: int, seed: str) -> list:
     """A fixed sample of a question's records, for making again."""
-    import random
-
     lines = list(lines)
     return random.Random(seed).sample(lines, min(count, len(lines)))

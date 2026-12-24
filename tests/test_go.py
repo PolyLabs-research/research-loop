@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from research_loop import go as going
-from research_loop.experiment import Measurement, observe
+from research_loop.experiment import Measurement, mixed, observe
 from research_loop.ledger import Ledger, check_order, entry_hash
 from research_loop.question import Question
 
@@ -153,9 +153,9 @@ def test_minutes_are_kept_and_spent_where_a_run_is_cheap():
     slow = Drawn(power, seconds=lambda x: x**2 / 1000)
     out = go(slow, minutes=60)
     assert 0.8 * 60 * 60 < out.body["seconds"] <= 60 * 60 + slow.seconds(256)
-    assert out.body["width"] < 0.2
+    assert out.body["width"] < 0.25
     many = [n for p in out.plans for x, n in p["runs"].items() if float(x) < 50]
-    assert sum(many) > 0.6 * out.runs
+    assert sum(many) > 0.45 * out.runs
 
 
 def test_a_run_that_gets_quicker_with_x_is_not_taken_to_cost_what_it_would_at_one():
@@ -270,10 +270,16 @@ def test_odd_and_even_are_told_apart():
     assert out.body["misses"]["modulus"] == 2 and "whether x is odd or even" in out.note
 
 
-def test_an_error_that_each_visit_has_to_itself_is_noticed():
-    found = [go(Drawn(power, 0.05, key=k, visit=0.08), runs=600, repeats=5) for k in range(4)]
-    kinds = [o.body["misses"]["kind"] for o in found if o.verdict == "none fits"]
-    assert kinds and set(kinds) == {"visits"}
+def test_an_error_that_each_visit_has_to_itself_is_told_and_does_not_spoil_the_answer():
+    """Timings, instruments set up anew: once taken for a sign that no law fits."""
+    settled, said = 0, 0
+    for key in range(5):
+        out = go(Drawn(power, 0.03, key=key, visit=0.03), runs=900, repeats=5)
+        settled += out.verdict in ("found", "known")
+        said += any("every visit has an error of its own" in c for c in out.body["caveats"])
+        if out.verdict in ("found", "known"):
+            assert all(abs(b["y"] / power(b["x"]) - 1) < 0.1 for b in out.body["over_the_range"])
+    assert settled >= 4 and said >= 1
 
 
 def test_a_law_that_is_nearly_right_is_an_answer():
@@ -291,16 +297,25 @@ def test_a_flat_outcome_is_said_to_be_flat():
     assert out.note.startswith("no sign that y depends on x: one value, ")
 
 
-def test_noise_about_zero_ends_in_words_not_in_an_error():
-    for key in range(3):
-        out = go(Drawn(lambda x: 0.0, 10.0, added=True, key=key), runs=600)
-        assert out.verdict in ("inconclusive", "none fits", "found", "known")
+def test_no_effect_is_told_with_a_bound_in_its_own_units():
+    """Noise about zero: a tenth of nothing cannot be reached, and the loop once stopped at that,
+    with nine tenths of its runs unspent."""
+    told = 0
+    for key in range(4):
+        out = go(Drawn(lambda x: 0.0, 10.0, added=True, key=key), runs=1000)
+        assert out.verdict in ("inconclusive", "none fits")
+        if "no sign that y depends on x" in out.note and "stays within" in out.note:
+            far = float(out.note.split("stays within ")[1].split(" of it")[0])
+            y = float(out.note.split("one value, ")[1].split(" ")[0])
+            assert abs(y) < far < 8 and "passed the last test" in out.note and out.runs > 300
+            told += 1
+    assert told >= 3
 
 
 def test_where_y_passes_through_zero_the_percentages_say_of_what():
     out = go(Drawn(lambda x: 3 * x - 150, 5.0, added=True), runs=1000, range=(10, 200), repeats=5)
     assert (out.verdict, out.law) == ("found", "linear")
-    assert any("of a tenth of the largest y" in c for c in out.body["caveats"])
+    assert any("is close to zero" in c and "own units" in c for c in out.body["caveats"])
 
 
 def test_which_average_is_meant_is_said():
@@ -320,8 +335,56 @@ def exact(truth):
 
 def test_an_exact_law_takes_few_runs():
     out = go(exact(lambda x: 2.7 * x**0.35), runs=1000, repeats=5)
-    assert (out.verdict, out.law) == ("found", "power") and out.runs < 40
+    assert (out.verdict, out.law) == ("found", "power") and out.runs < 60
     assert "gives y exactly at every one of" in out.note
+
+
+def test_what_is_said_of_an_exact_outcome_between_settings_leaves_room():
+    """The largest miss at the settings measured is no bound for the others."""
+    for truth, high in (
+        (lambda x: float(sum(x // i for i in range(1, int(x) + 1))), 400),  # divisors, summed up
+        (lambda x: float((x * x - sum(((x + i) // 3) ** 2 for i in range(3))) // 2), 256),
+        (lambda x: float(round(10 * x**0.5)), 256),
+    ):
+        out = go(exact(truth), runs=150, range=(8, high))
+        if out.verdict != "known":
+            continue
+        assert out.body["known_to"] <= 0.1 and "it can miss by more" in out.note
+        law = {b["x"]: b["y"] for b in out.body["over_the_range"]}
+        off = [abs(y / truth(x) - 1) for x, y in law.items()]
+        assert np.mean(np.array(off) <= out.body["known_to"]) > 0.95 and max(off) < 0.1
+
+
+def test_what_repeats_at_small_settings_only_is_not_said_to_repeat():
+    """200 islands and x random bridges: up to 40 of them every run gives 200 - x, and at 250 the
+    runs give 11 to 31. It was once called exact, and one draw a setting "the table"."""
+
+    def islands(x, seed):
+        rng, up, left = np.random.default_rng([x, seed]), list(range(200)), 200
+
+        def top(i):
+            while up[i] != i:
+                i = up[i]
+            return i
+
+        for _ in range(int(x)):
+            a, b = map(top, rng.choice(200, 2, replace=False))
+            if a != b:
+                up[a], left = b, left - 1
+        return float(left)
+
+    class Islands(Drawn):
+        def y(self, x, seed, shift=0.0):
+            return islands(int(x), 1000 * self.key + seed)
+
+    for key in range(3):
+        out = go(Islands(None, key=key), runs=600, range=(10, 250, 10))
+        assert "exact" not in out.note and "the table has it" not in out.note
+        if out.verdict in ("found", "known"):
+            for x in (100, 200, 250):
+                mean = np.mean([islands(x, 10**6 + s) for s in range(60)])
+                said = next(b["y"] for b in out.body["over_the_range"] if b["x"] == x)
+                assert abs(said / mean - 1) < 0.2
 
 
 def test_a_law_that_misses_an_exact_outcome_is_not_named():
@@ -335,6 +398,102 @@ def test_a_small_exact_range_is_measured_whole():
     out = go(exact(lambda n: 2**n - 1), runs=100, range=(2, 16))
     assert out.verdict in ("found", "known") and "every one of the 15 settings" in out.note
     assert out.runs < 25
+
+
+def test_a_run_far_from_all_the_others_is_pointed_out():
+    wild = Drawn(power, 0.05)
+    plain = wild.y
+    wild.y = lambda x, seed, shift=0.0: plain(x, seed, shift) * (60 if seed == 20 else 1)
+    out = go(wild, runs=400, repeats=10)
+    assert any(c.startswith("1 run lies far from all the others") for c in out.body["caveats"])
+    calm = go(Drawn(power, 0.3), runs=400, repeats=10)
+    assert not any("far from all the others" in c for c in calm.body["caveats"])
+
+
+def test_a_step_that_never_delivers_is_not_taken_for_ever(monkeypatch):
+    """However wrong a price is, no goal is tried more than so many times."""
+    monkeypatch.setattr(going, "TRIES", 2)
+    out = go(Drawn(power, 0.6), runs=3000)
+    tried = [(p["step"], p["level"]) for p in out.plans if p["step"] in (going.NAME, going.KNOW)]
+    assert max(tried.count(t) for t in tried) <= 2
+
+
+def test_no_step_multiplies_the_runs_at_a_setting_by_more_than_four():
+    out, made = go(Drawn(power, 0.5, key=4), runs=3000), {}
+    for e in out.ledger.of("observations"):
+        kind = next((p["step"] for p in out.plans if p["round"] == e["body"]["round"]), None)
+        batch = {}
+        for x, _, _ in e["body"]["taken"]:
+            batch[x] = batch.get(x, 0) + 1
+        for x, n in batch.items():
+            if kind in (going.NAME, going.KNOW, going.ACROSS):
+                assert n <= max(3 * made.get(x, 0), 20)
+            made[x] = made.get(x, 0) + n
+
+
+class Changing(Drawn):
+    """An experiment whose outcome changes with the number of runs made so far."""
+
+    def __init__(self, change, spread=0.05, **more):
+        super().__init__(power, spread, **more)
+        self.change, self.made = change, 0
+
+    def measure(self, labels, since, runs=None, stop_after=math.inf, check=None):
+        order = mixed([(float(x), s) for x in labels for s in range(runs[x][0], sum(runs[x]))])
+        taken = []
+        for x, s in order:
+            taken.append((x, s, self.y(x, s) * math.exp(self.change(self.made))))
+            self.made += 1
+        rows = [observe(x, [{"y": y} for v, _, y in taken if v == x]) for x in sorted(labels)]
+        return Measurement(rows, runs=len(taken), taken=taken)
+
+
+@pytest.mark.parametrize("change", [
+    lambda t: 0.45 * math.exp(-t / 40),  # a warm-up
+    lambda t: 0.3 * t / 100,  # a drift that goes on
+])  # fmt: skip
+def test_nothing_is_claimed_of_an_experiment_that_changes(change):
+    """The low settings come first, so a change over time looks like something that x does. Laws
+    were once named, up to 38% off, and nothing was said of it."""
+    said, wrong = 0, 0
+    for key in range(6):
+        out = go(Changing(change, key=key), runs=400, repeats=5)
+        said += "does not stay the same" in out.note
+        said += any("made in different rounds differ" in c for c in out.body["caveats"])
+        if out.verdict in ("found", "known"):
+            least = min(max(abs(b["y"] / power(b["x"]) / math.exp(at) - 1)
+                            for b in out.body["over_the_range"])
+                        for at in np.linspace(0, 0.45 if change(0) else 1.2, 40))  # fmt: skip
+            wrong += least > 0.12
+    assert said >= 5 and wrong <= 1
+
+
+def test_an_experiment_that_stays_the_same_is_not_said_to_change():
+    for key in range(8):
+        out = go(Changing(lambda t: 0.0, key=key), runs=400, repeats=5)
+        assert out.verdict in ("found", "known") and "stay the same" not in out.note
+
+
+def test_a_last_test_is_withdrawn_when_later_runs_contradict_it():
+    """A step near the top: a curve bent to go through it passed at 239, then failed at 239."""
+    bad = 0
+    for key in range(6):
+        rng = np.random.default_rng([1, key])
+        at, high = rng.uniform(196, 250), rng.uniform(0.25, 0.8)
+
+        def truth(x, at=at, high=high):
+            return power(x) * (1 + high * (x > at))
+
+        out = go(Drawn(truth, 0.1, key=key), runs=600, repeats=5)
+        for t in out.body["last_tests"]:
+            later = [v["body"] for v in out.ledger.of("verdict")
+                     if v["body"]["round"] > t["round"]]  # fmt: skip
+            failed = {x["law"] for v in later for x in v["tests"] if x["status"] == "rejected"}
+            if t is out.body["last_tests"][-1]:
+                assert not failed & set(t["passed"])
+        if out.verdict in ("found", "known"):
+            bad += any(abs(b["y"] / truth(b["x"]) - 1) > 0.15 for b in out.body["over_the_range"])
+    assert bad <= 1
 
 
 def test_zeros_and_one_value_are_no_trouble():

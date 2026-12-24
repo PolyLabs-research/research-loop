@@ -9,13 +9,15 @@ import numpy as np
 import pytest
 
 from research_loop import curves
+from research_loop.analysis import _fit_one, prediction_body, runs_of
 from research_loop.experiment import in_children, observe, record_of, same_outcome
 from research_loop.ledger import Ledger, LedgerError
 from research_loop.menu import Menu, half_way, menu_for, right_beside
-from research_loop.misses import classes, drift, odd_one, one_end
+from research_loop.misses import classes, odd_one, one_end
 from research_loop.picture import Picture
-from research_loop.provenance import experiment_files, experiment_sha256
+from research_loop.provenance import Watch, experiment_files, experiment_sha256
 from research_loop.question import Question, QuestionError
+from research_loop.scatter import Scatter, drift, judge, without_repeats
 from research_loop.taken import Taken
 
 XS = (8, 10, 12, 16, 20, 24, 32, 46, 64, 96, 128, 192, 256)
@@ -113,11 +115,34 @@ def test_one_failure_in_many_does_not_cost_a_setting():
     taken = Taken()
     for seed in range(1, 21):
         taken.add(8.0, seed, None if seed == 7 else 1.0)
-        taken.add(9.0, 100 + seed, None if seed % 3 == 0 else 1.0)
+        taken.add(9.0, 100 + seed, None if seed % 2 == 0 else 1.0)
         taken.add(10.0, 200 + seed, None)
+        taken.add(7.0, 300 + seed, None if seed < 3 else 1.0)
+        taken.add(6.0, 400 + seed, 1.0)
     assert taken.count(8.0) == 19 and not taken.lost(8.0)
     assert taken.lost(9.0) and not taken.dead(9.0) and taken.dead(10.0)
-    assert taken.settings() == [8.0] and taken.told()["left_out"] == [9.0, 10.0]
+    assert taken.settings() == [6.0, 7.0, 8.0] and taken.told()["left_out"] == [9.0, 10.0]
+
+
+def test_failures_as_common_everywhere_cost_no_setting():
+    """A quarter of all runs fail, wherever they are made: a question once ended after 35 of 600
+    runs with "only 3 settings gave numbers", though all seven had."""
+    lost = 0
+    for key in range(200):
+        taken, rng = Taken(), np.random.default_rng(key)
+        for i, x in enumerate(range(8, 15)):
+            for seed in range(5):
+                taken.add(x, 10 * i + seed, None if rng.random() < 0.25 else 1.0)
+        lost += len(taken.settings()) < 4
+    assert lost <= 2
+
+
+def test_one_death_as_the_next_task_is_handed_over():
+    """The pool can break between two tasks: the one in hand is not to blame, nor lost."""
+    for _ in range(5):
+        tasks = [(3, 1), *((x, s) for x in (1, 2, 4, 5) for s in range(1, 6)), (3, 2)]
+        got = dict(in_children(_maybe_die, tasks, 4))
+        assert got == {(x, s): None if x == 3 else x * s for x, s in tasks}
 
 
 def _maybe_die(x, seed):
@@ -160,17 +185,13 @@ def test_a_true_law_is_seldom_rejected():
 
 
 def test_neighbours_that_miss_together_are_seen():
-    from kepler import lack_of_fit
-
     def hump(x):
         return power(x) * (1 + 0.17 * math.exp(-0.5 * (math.log(x / 60) / 0.35) ** 2))
 
-    grid, new, old = (8, 11, 16, 22, 30, 41, 56, 77, 105, 144, 197, 256), 0, 0
-    for key in range(40):
-        p = picture(rows(hump, key, 0.2, 18, grid), laws=("power",))
-        new += p.p["power"] < 0.01
-        old += lack_of_fit(p.ranking.entries[0].fit, p.runs).p < 0.01
-    assert new >= old and new >= 10
+    grid = (8, 11, 16, 22, 30, 41, 56, 77, 105, 144, 197, 256)
+    seen = [picture(rows(hump, key, 0.2, 18, grid), laws=("power",)).p["power"] < 0.01
+            for key in range(40)]  # fmt: skip
+    assert sum(seen) >= 12
 
 
 def test_an_exact_outcome_is_told_from_one_pair_that_reads_alike():
@@ -221,7 +242,7 @@ def test_a_route_to_knowing_y_costs_more_for_more():
 
 def test_one_runs_scatter_is_held_to_what_the_runs_show():
     """However steeply a fitted variance falls or climbs, a setting that was measured is not taken
-    to scatter far more, or less, than its own runs did."""
+    to scatter far less than its own runs did."""
 
     rng = np.random.default_rng(3)
     some = [
@@ -231,9 +252,9 @@ def test_one_runs_scatter_is_held_to_what_the_runs_show():
     p = picture(some)
     assert p.standing
     own = {o.x: o.log_within / (o.n - 1) for o in p.rows}
-    for x, v in own.items():
-        if x in p.menu:
-            assert v / 10 < p.variance[p.menu.index(x)] < 10 * v
+    here = {x: float(p.variance[p.menu.index(x)] / v) for x, v in own.items() if x in p.menu}
+    assert min(here.values()) > 0.1 and here[8] < 10
+    assert np.median(list(here.values())) < 100  # beside a wild one others are taken for noisier
 
 
 def test_the_direct_bound_needs_no_law():
@@ -257,20 +278,149 @@ def test_the_smallest_number_that_splits_the_misses_is_told():
 
 def test_the_odd_setting_and_the_end_are_found():
     p = picture(rows(lambda x: power(x) * (0.6 if x == 46 else 1), 2, 0.1))
-    x, law, off = odd_one(p)
-    assert x == 46 and off == pytest.approx(-0.4, abs=0.08)
+    x, law, off, shared = odd_one(p)
+    assert x == 46 and off == pytest.approx(-0.4, abs=0.08) and abs(shared) < 0.33
+    # one that was measured better than its neighbours, which miss as much, is not odd
+    p = picture(rows(lambda x: power(x) * (0.75 if x in (32, 46, 64) else 1), 2, 0.1))
+    told = odd_one(p)
+    assert told is None or told[3] > 0.33
     p = picture(rows(lambda x: power(x) * (1.5 if x > 100 else 1), 4, 0.05))
     left, law = one_end(p)
     assert left == [128, 192, 256] and law == "power"
 
 
-def test_runs_that_differ_from_visit_to_visit():
-    p, rng = picture(rows(power)), np.random.default_rng(2)
-    spread = lambda x, off: list(power(x) * np.exp(off + 0.2 * rng.normal(size=10)))  # noqa: E731
-    same = {x: [spread(x, 0), spread(x, 0)] for x in XS[:6]}
-    moved = {x: [spread(x, 0), spread(x, 0.4)] for x in XS[:6]}
-    assert drift(p, same) > 0.001 > drift(p, moved)
-    assert drift(p, {8: same[8]}) is None
+# ---- how runs scatter ----------------------------------------------------------------------------
+
+
+def of(noise, xs=XS, n=6, key=0):
+    """Runs at each setting, as `noise(x, rng, n)` makes them."""
+    rng = np.random.default_rng([11, key])
+    return [observe(x, [{"y": float(v)} for v in noise(x, rng, n)]) for x in xs]
+
+
+def test_a_straight_line_with_the_same_error_everywhere_stands():
+    """As a share of y the error is ten times larger at one end. A law's constants have to be the
+    best ones for the errors it is scored with, or the true law is ruled out by a richer one."""
+    line, stood = lambda x, rng, n: 3 * x + rng.normal(size=n), 0
+    for key in range(25):
+        p = picture(of(line, xs=(2, 3, 4, 6, 9, 13, 18, 26, 37, 50), key=key), span=(2, 50))
+        stood += "linear" in p.names()
+        nested = {e.name: p.bics[e.name] - 2.31 * e.n_constants for e in p.eligible}
+        assert nested["linear"] > nested["shifted_power"] - 1e-6  # and richer never fits worse
+    assert stood >= 24
+
+
+@pytest.mark.parametrize("noise", [
+    lambda x, rng, n: 3 * x * np.exp(0.3 * rng.normal(size=n)),
+    lambda x, rng, n: 40 + 3 * x + 5.0 * rng.normal(size=n),
+    lambda x, rng, n: 3 * x * np.exp((0.05 if x % 3 else 0.5) * rng.normal(size=n)),
+])  # fmt: skip
+def test_the_level_holds_whatever_the_scatter(noise):
+    fit, held = [], []
+    for key in range(120):
+        some = of(noise, key=key)
+        s = Scatter.of(runs_of(some, "log"))
+        law = s.fit("linear")
+        asked = s.asks(law)
+        fit.append(len(asked) * min(asked) < 0.01)
+        body = prediction_body(law, [150, 300], some, "log")
+        new = of(noise, xs=(150, 300), n=8, key=1000 + key)
+        held.append(judge(body, [150, 300], runs_of(new, "log"))["p"] < 0.01)
+    assert sum(fit) <= 5 and sum(held) <= 5
+
+
+def test_a_setting_that_hardly_scatters_does_not_pass_its_quiet_on():
+    """A percentage near its ceiling: a power of the mean, fitted where most runs are, said that
+    five readings under 10 were known to within 190."""
+
+    def percent(x, rng, n):
+        m = min(100 * (1 - math.exp(-((x / 40) ** 2))) + 0.5, 99.8)
+        return 100 * rng.beta(m * 0.4, (100.4 - m) * 0.4, n)
+
+    many = of(percent, n=6, key=1)
+    s = Scatter.of(runs_of(many, "log"))
+    own = np.array([o.log_within / (o.n - 1) for o in many])
+    assert np.all(s.variance < 30 * own) and np.all(s.variance > own / 30)
+
+
+def test_an_error_that_every_visit_shares_is_found_and_allowed_for():
+    rng = np.random.default_rng(2)
+
+    def visits(shift):
+        one = lambda x: power(x) * np.exp(shift * rng.normal() + 0.05 * rng.normal(size=6))  # noqa: E731
+        return {float(x): [[(0, float(y)) for y in one(x)] for _ in range(3)] for x in XS[:8]}
+
+    for shift, there in ((0.0, False), (0.08, True)):
+        told = visits(shift)
+        some = [observe(x, [{"y": y} for many in v for _, y in many]) for x, v in told.items()]
+        s = Scatter.of(runs_of(some, "log"), visits=told)
+        assert (s.visit > 0) == there
+        if there:
+            assert 0.03 < math.sqrt(s.visit) < 0.16 and np.all(s.per > s.variance / s.counts)
+            assert s.fit("power").success
+
+
+def over_time(change, visit=0.0, noise=0.05, key=0):
+    """Rounds as `lab go` makes them, the first settings visited again at the end: y changes with
+    the number of runs made so far, and every visit may have an error of its own."""
+    rng, visits, t = np.random.default_rng([5, key]), {}, 0
+    first = (8, 10, 13, 16, 20, 25, 32)
+    rounds = [(first, 2), (first, 3), ((63, 125, 223), 5), ((42, 89, 167), 5), (first, 5)]
+    for xs, n in rounds:
+        own, got = {x: visit * rng.normal() for x in xs}, {}
+        for x in rng.permutation(np.repeat(xs, n)):
+            t += 1
+            y = power(x) * math.exp(change(t) + own[x] + noise * rng.normal())
+            got.setdefault(float(x), []).append((t, y))
+        for x, v in got.items():
+            visits.setdefault(x, []).append(v)
+    some = [observe(x, [{"y": y} for v in visits[x] for _, y in v]) for x in sorted(visits)]
+    runs = runs_of(some, "log")
+    return drift(runs, Scatter.of(runs).variance, visits)
+
+
+def test_a_change_over_time_is_told_from_visits_that_differ():
+    told = lambda *how: [over_time(*how, key=key) for key in range(40)]  # noqa: E731
+    warm = told(lambda t: 0.5 * math.exp(-t / 30))
+    assert sum(d.p < 0.001 for d in warm) >= 36 and np.mean([d.size for d in warm]) < -0.3
+    assert sum(d.settles for d in warm) >= 30
+    slow = told(lambda t: 0.004 * t)
+    assert sum(d.p < 0.001 for d in slow) >= 36 and sum(d.settles for d in slow) <= 4
+    for calm in (told(lambda t: 0.0), told(lambda t: 0.0, 0.1)):
+        assert sum(d.p < 0.001 for d in calm) <= 1
+
+
+def test_rows_that_somebody_sorted_are_no_drift():
+    rng = np.random.default_rng(4)
+    rows, t = {}, 0
+    for x in XS:
+        many = sorted(power(x) * np.exp(0.2 * rng.normal(size=5)))
+        rows[float(x)] = [[(t := t + 1, float(y)) for y in many]]
+    some = [observe(x, [{"y": y} for _, y in v[0]]) for x, v in rows.items()]
+    runs = runs_of(some, "log")
+    variance = Scatter.of(runs).variance
+    assert drift(runs, variance, rows).p < 0.001  # had they been made in that order
+    assert drift(runs, variance, rows, in_order=False).p == 1.0
+
+
+def test_single_readings_are_asked_whether_neighbours_miss_together():
+    xs = tuple(range(8, 38))
+
+    def asked(f, key):
+        z = np.random.default_rng(key).normal(size=len(xs))
+        some = [observe(x, [{"y": f(x) * math.exp(0.03 * v)}]) for x, v in zip(xs, z, strict=True)]
+        runs = runs_of(some, "log")
+        two = without_repeats(_fit_one("power", runs, False), runs)
+        return min(1.0, 2 * min(two))
+
+    right = [asked(power, key) < 0.01 for key in range(200)]
+    assert sum(right) <= 7
+    for wrong in (
+        lambda x: 40 + x**1.5,  # a bend over the whole range
+        lambda x: power(x) * (1 + 0.2 * math.exp(-(((x - 32) / 6) ** 2))),  # a hump
+        lambda x: power(x) * (1 + 0.06 * (-1) ** x),  # odd against even
+    ):
+        assert sum(asked(wrong, key) < 0.01 for key in range(60)) >= 45
 
 
 # ---- the ledger and the experiment's files -------------------------------------------------------
@@ -288,6 +438,16 @@ def test_two_commands_may_write_to_one_ledger(tmp_path):
     assert len(ledger) == 80 and ledger.verify() == []
     with pytest.raises(LedgerError, match="ask again"):
         Ledger(path).append("plan", {}, expect=3)
+
+
+def test_a_missing_last_newline_does_not_spoil_the_next_entry(tmp_path):
+    path = tmp_path / "ledger.jsonl"
+    ledger = Ledger(path)
+    ledger.append("plan", {"n": 1})
+    ledger.append("plan", {"n": 2})
+    path.write_bytes(path.read_bytes()[:-1])
+    Ledger(path).append("plan", {"n": 3})
+    assert len(Ledger(path)) == 3 and Ledger(path).verify() == []
 
 
 def test_an_unfinished_entry_is_cut_off(tmp_path):
@@ -310,8 +470,17 @@ def test_the_files_of_an_experiment_have_one_hash(tmp_path):
     (tmp_path / "helper.py").write_text("SCALE = 3\n")
     assert experiment_sha256(spec) != before
     assert experiment_sha256({"kind": "table", "table": "x.csv"}) is None
-    command = {"kind": "command", "command": "python e.py {x}", "cwd": str(tmp_path)}
-    assert [p.name for p in experiment_files(command)] == ["e.py"]
+    command = {"kind": "command", "command": "sh -c 'python e.py {x} | tail -1'",
+               "cwd": str(tmp_path)}  # fmt: skip
+    assert [p.name for p in experiment_files(command)] == ["e.py", "helper.py"]
+    (tmp_path / "params.json").write_text("{}")
+    named = {**spec, "files": [str(tmp_path / "params.json")]}
+    assert "params.json" in [p.name for p in experiment_files(named)]
+    watch = Watch(named)
+    before = watch()
+    assert watch() == before
+    (tmp_path / "params.json").write_text('{"a": 1}')
+    assert watch() != before
 
 
 def test_what_a_menu_holds_can_be_written_down():

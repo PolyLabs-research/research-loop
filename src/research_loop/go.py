@@ -41,9 +41,18 @@ What makes the answer worth having:
   points ahead of every law or curve that is as simple, and keep its lead with any one setting left
   out.
 - **When nothing fits, that has to be seen twice.** A low draw can make a true law miss, so the
-  settings that miss most are measured again first. One setting on its own that stays odd, with the
-  settings on either side of it in order, is set apart and said to be; never the first or the last
-  of the range, and never one that was a last test.
+  settings that miss most are measured again first. One setting on its own that stays odd, by more
+  than the tolerance and with the settings on either side of it in order, is set apart and said to
+  be; never the first or the last of the range, and never one that was a last test.
+- **A last test counts until it is contradicted.** When a law's later predictions fail, it has to
+  pass another.
+- **The experiment has to stay the same.** The settings of a step are measured in mixed order, and
+  the check goes back to two of the first settings. When what a setting gives goes with when it was
+  measured, nothing is claimed.
+- **That it repeats exactly has to be seen across the range.** What always gives the same at small
+  settings may not at large ones, so no setting is further than a step of the check from one that
+  was measured twice; and since such an outcome can do anything between two settings, the lowest
+  few are measured one after another, and some others that chance picks.
 - **Deciding changes nothing** but the plan: what a step rests on (the setting set apart, the one
   kept aside, how well y is wanted) is written in it.
 
@@ -64,7 +73,7 @@ from __future__ import annotations
 import hashlib
 import math
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -75,33 +84,43 @@ from research_loop.analysis import (
     closeness,
     judge_prediction,
     prediction_body,
+    runs_of,
     usable,
 )
 from research_loop.experiment import Observation, Pending
 from research_loop.ledger import Ledger, LedgerError
 from research_loop.menu import Menu, half_way, menu_for, right_beside
-from research_loop.misses import DRIFT, drift, how_they_miss, odd_one
-from research_loop.picture import SCAN, Picture
+from research_loop.misses import how_they_miss, odd_one
+from research_loop.picture import FLOOR, SCAN, Picture
 from research_loop.question import Question, tidy, xkey
-from research_loop.taken import Taken, runs_in
+from research_loop.scatter import judge as judge_with
+from research_loop.taken import Taken, earlier_observations, runs_in
 
 TOLERANCE = 0.10  # how well y is to be known, as a share of it, when the question does not say
-LEVELS = (1, 1.5, 2, 3, 5, 7.5, 10, 15, 20)  # times the tolerance: the aim when it costs too much
+# times the tolerance: the aim when it costs too much
+LEVELS = (1, 1.5, 2, 3, 5, 7.5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500)
 ROUGHEST = 2.0  # and no rougher than this: a factor of three
 STEP = 1.5  # the check's settings are no further apart than this factor
 SHARE = 0.5  # how much of a route is done before planning again
 OUTLOOK = 20  # a route longer than this many times what may be spent gets no price
-MOST_ROUNDS = 40
+MOST_ROUNDS = 60
+TRIES = 10  # rounds on the way to one goal, after which it is taken to be further than it looks
+GROWTH = 4  # the most by which one step may multiply the runs at a setting
+CLOSER = 3  # looks between the settings where laws miss, when nothing fits
 SLACK = 0.2  # no going back for less than this share of what a setting needs
+MORE = 24  # settings between those of the check at which an exact outcome is measured
+ALONE = 1 / 3  # an odd setting's neighbours miss with it when they do by this share of its miss
+STRETCH = 1.5  # a better answer is tried for when it costs at most this many times what is left
 HOPELESS = 0.001  # below this nobody needs to see a misfit twice
 FEW = 3  # settings measured again at once, when they are the ones that miss
 STANDS_OUT = 2.5  # standard errors from the best law at which a setting is measured again
 LASTS = 3  # last tests that may fail before the loop gives up
 
 FOUND, KNOWN, OPEN, NONE, AWAITING = "found", "known", "inconclusive", "none fits", "awaiting"
-FIRST, EVERY, AGAIN, REPEAT, BESIDE, ROW, NAME, KNOW, ACROSS, LAST = (
+FIRST, EVERY, AGAIN, REPEAT, BESIDE, ROW, NEARER, NAME, KNOW, ACROSS, LAST = (
     "first look", "measure every setting", "look again", "everything again", "look beside it",
-    "a row of settings", "tell the laws apart", "pin y down", "check the range", "last test",
+    "a row of settings", "look closer", "tell the laws apart", "pin y down", "check the range",
+    "last test",
 )  # fmt: skip
 
 
@@ -225,8 +244,14 @@ class Going:
         self.apart: float | None = None  # the one setting left out because it stays odd
         self.repeated = self.described = self.rowed = False
         self.sides: list[float] = []  # settings that were looked right beside
+        self.closer = 0  # looks taken between the settings where laws miss
+        self.tries: dict[tuple[str, float], int] = {}  # rounds on the way to each goal
+        self.own_errors = False  # whether the experiment gives errors with its values
+        self.before = Taken()  # every run taken over, from outside the range as well
+        self.dead_before: list[float] = []  # settings that never gave a number, in those
         self.reasons: list[str] = []  # what failed runs said
         self.hash = self.records_file = self.salt = ""
+        self.raised_by: str | None = None  # the law that seemed to fit, for a follow-up on that
         self._how: tuple[Picture, dict] | None = None  # how the laws miss, worked out once
 
     # ---- the settings and the runs ---------------------------------------------------------------
@@ -243,13 +268,24 @@ class Going:
             self.menu = Menu.of({*more, *self.there}, complete=self.closed or self.menu.complete)
         self.taken.highest = int(given.get("seeds_after") or 0)
         for digest in given["takes_over"]:
-            for x, seed, y in runs_in(self.ledger, self.ledger.get(digest), directory):
-                if y is None and not self.rows:  # what failed then is tried again, with new runs
+            entry = self.ledger.get(digest)
+            times = entry["body"].get("seconds")
+            for x, told in times.items() if isinstance(times, dict) else ():
+                self.took.setdefault(float(x), []).append(told[2])  # what a run takes there
+            for x, seed, y in runs_in(self.ledger, entry, directory):
+                self.before.add(x, seed, y)
+                if y is None and not self.rows:  # what failed then may work now: `probes`
                     self.taken.highest = max(self.taken.highest, seed)
                 elif self.menu.low <= x <= self.menu.high and self.question.snap(x) == x:
                     self.taken.add(x, seed, y, digest)
             self.fits.append(digest)
         self.carried = {x: len(mine) for x, mine in self.taken.at.items() if mine}
+        asked = {self.ledger.get(digest)["body"].get("question") for digest in given["takes_over"]}
+        for e in self.ledger.of("verdict"):  # a setting found odd before need not be found again
+            x = e["body"].get("apart") if e["body"].get("final") else None
+            if x is not None and e["body"].get("question") in asked and self.taken.count(x):
+                self.looked[float(x)] = 2
+        self.dead_before = [x for x in self.before.at if self.before.dead(x) and x in self.menu]
         again = given.get("made_again") or {}
         self.spent += int(again.get("runs") or 0)
         self.seconds += float(again.get("seconds") or 0.0)
@@ -298,6 +334,7 @@ class Going:
             self.seconds += seconds
             self.took.setdefault(float(x), []).append(middle)
         self.reasons += [r for r in body.get("reasons") or [] if r not in self.reasons]
+        self.own_errors |= bool(body.get("own_errors"))
         self.fits.append(entry["hash"])
         self.widen()
         self.shorten()
@@ -334,11 +371,13 @@ class Going:
             asked = {float(x): tuple(v) for x, v in body["runs"].items()}
             # a person or a table takes its time where nobody can see it
             most = math.inf if self.rows else max(self.left_seconds(), 0.0)
+            watched = {} if files is None else {"check": lambda: self.unchanged(files)}
+            if hasattr(self.experimenter, "known"):
+                self.experimenter.known = self.asked_for(files) | set(asked)
             got = self.experimenter.measure(
-                body["labels"], body["records_offset"], runs=asked, stop_after=most
+                body["labels"], body["records_offset"], runs=asked, stop_after=most, **watched
             )
-            if self.fingerprint() != files:
-                raise Changed(CHANGED)
+            self.unchanged(files)
             free = sum(seed <= self.there.get(x, 0) for x, seed, _ in got.taken)
             took = {
                 xkey(x): [math.fsum(s), len(s), float(np.median(s))]
@@ -349,9 +388,22 @@ class Going:
                 "rows": [{**o.to_json(), "values": None} for o in got.observations],
                 "taken": [list(t) for t in got.taken], "records": got.records,
                 "runs": len(got.taken) - free, "notes": got.notes, "reasons": got.reasons,
-                "seconds": took,
+                "seconds": took, **({"own_errors": True} if got.own_errors else {}),
             })]  # fmt: skip
         return run, seen[0]
+
+    def asked_for(self, files: str | None) -> frozenset[float]:
+        """Every setting at which somebody who measures by hand may have been asked for a run: by
+        this question, or by another about the same experiment."""
+        others = earlier_observations(self.ledger, self.question, files, "run_started")
+        theirs = {float(x) for e in others for x in e["body"].get("labels") or []}
+        return frozenset({*self.menu.settings, *self.taken.at, *self.before.at, *theirs})
+
+    def unchanged(self, files: str | None) -> None:
+        """Refuses the run just made, and all that would follow, when the experiment's files are
+        not those that the measurement began with."""
+        if self.fingerprint() != files:
+            raise Changed(CHANGED)
 
     def replay(self) -> dict | None:
         """Take up what the ledger has of this question, entry by entry, without deciding anything
@@ -439,12 +491,18 @@ class Going:
         if len(usable(rows, space)) < self.question.min_points:
             return None
         names = (*self.question.laws, *curves.stand_ins(self.menu.low, self.menu.high, space))
-        return Picture(self.question, names, rows, space, self.menu, self.tolerance)
+        return Picture(
+            self.question, names, rows, space, self.menu, self.tolerance, self.taken.visits(),
+            self.before.repeats(),
+        )  # fmt: skip
 
     def unit(self, picture: Picture) -> int:
         """Runs a setting gets at a time: one, when they repeat exactly; the question's `repeats`
-        otherwise, but fewer when little may be spent, and never one."""
+        otherwise, but fewer when little may be spent, and never one (but for a table that has one
+        reading a setting, where the scatter about a law has to say how sure they are)."""
         if picture.repeats:
+            return 1
+        if self.question.kind == "table" and picture.scatter is None and not picture.exact:
             return 1
         return max(2, min(self.question.repeats, self.most_at_once()))
 
@@ -476,6 +534,16 @@ class Going:
         unit = self.unit(picture)
         return math.ceil((need - have) / unit) * unit if need - have > SLACK * need else 0
 
+    def lacks(self, picture: Picture, x: float, level: float, more: int = 0) -> int:
+        """The runs that a setting still lacks for a check to `level`, once `more` are made. When
+        every visit has an error of its own, enough of them to come back as often as it takes."""
+        have = self.taken.count(x) + more
+        lack = self.short(picture, x, self.enough(picture, x, level), have)
+        if not picture.visit or (x in picture.xs and not more and picture.good_to(x, level)):
+            return lack if not picture.visit else 0
+        times = picture.visits_needed(level) - len(self.taken.visits().get(float(x), []))
+        return max(lack, self.unit(picture) * max(times, 1))
+
     def check(
         self, picture: Picture, level: float, apart: float | None,
         more: dict[float, int] | None = None,
@@ -484,15 +552,17 @@ class Going:
         cheapest settings that cover it, each measured to half of `level`. Which of several as
         cheap is left to chance (drawn once for the question), so that two questions do not both
         miss the same places; but of whole numbers the kind, odd or even, that was measured well
-        less often comes first, among the small ones and among the rest."""
+        less often comes first, among the small ones and among the rest. To these come two of the
+        first settings (`come_back`), and for an outcome that repeats exactly some settings in
+        between (`scattered`), with a second run where one is needed (`unproved`)."""
         lack, cost = {}, np.full(len(self.menu.settings), math.inf)
         kind = lambda x: (x < 4 * self.menu.low, x % 2 == 1)  # noqa: E731
         well = {kind(x): 0 for x in self.menu.settings}
         for x in self.menu.settings:
             if x != apart and x not in self.aside and not self.taken.lost(x):
-                have = self.taken.count(x) + (more or {}).get(x, 0)
-                lack[x] = self.short(picture, x, self.enough(picture, x, level), have)
-                well[kind(x)] += have > 0 and not lack[x]
+                then = (more or {}).get(x, 0)
+                lack[x] = self.lacks(picture, x, level, then)
+                well[kind(x)] += self.taken.count(x) + then > 0 and not lack[x]
         for i, x in enumerate(self.menu.settings):
             if x in self.aside:  # the last test measures it
                 cost[i] = 0.0
@@ -503,7 +573,65 @@ class Going:
                 )
                 dearer = 1 + 0.2 * self.luck(x) + 0.6 * often
                 cost[i] = lack[x] * self.cost(x) * dearer + 1e-9
-        return {x: n for x in self.menu.path(cost, STEP) if (n := lack.get(x))}
+        out = {x: n for x in self.menu.path(cost, STEP) if (n := lack.get(x))}
+        for x, n in self.come_back(picture, level).items():
+            out[x] = max(out.get(x, 0), n)
+        if picture.repeats:
+            out |= {x: 1 for x in self.scattered() if x not in self.taken.at and x != apart}
+            out = self.twice(out)
+        return out
+
+    def come_back(self, picture: Picture, level: float) -> dict[float, int]:
+        """The lowest and the highest of the first settings once more, unless two of those were
+        measured again of late: an experiment may change while it goes on, and since the first
+        settings are the low ones, that would look like something that x does. Enough runs for a
+        change of three times `level` to stand out."""
+        if picture.scatter is None or self.question.kind == "table":
+            return {}
+        first = [x for x in self.taken.first(self.menu.settings) if self.taken.count(x)]
+        again = [x for x in first if self.taken.seen_again(x)]
+        ends = [x for x in dict.fromkeys([*first[:1], *first[-1:]]) if x not in again]
+        unit = self.unit(picture)
+        return {x: max(unit, math.ceil(self.enough(picture, x, level) / 2 / unit) * unit)
+                for x in ends[: max(0, 2 - len(again))]}  # fmt: skip
+
+    def scattered(self) -> list[float]:
+        """Settings besides those of the check for an outcome that repeats exactly, the same ones
+        each time and no more than a quarter of what may be spent: half of them the lowest there
+        are, one after another, since such an outcome is mostly roughest there; the others drawn
+        by chance over the range, evenly on the menu's scale."""
+        if self.question.range is None or self.menu.complete:
+            return []
+        n, low, high = int(min(MORE, self.most_at_once() * 10)), self.menu.low, self.menu.high
+        step = self.question.step
+        out = [tidy(low + i * step) for i in range(n // 2)] if step else []
+        ends = (self.menu.at(low), self.menu.at(high))
+        seed = int.from_bytes(hashlib.sha256(f"{self.salt}:scattered".encode()).digest()[:8], "big")
+        for at in np.random.default_rng(seed).uniform(*ends, 4 * n):
+            x = self.question.snap(math.exp(at) if self.menu.logarithmic else float(at))
+            if self.question.step is None:
+                x = tidy(float(f"{x:.4g}"))
+            if x not in out:
+                out.append(x)
+        return [x for x in out[:n] if low <= x <= high and x not in self.aside]
+
+    def unproved(self, among: Iterable[float]) -> list[float]:
+        """Those of some settings to measure twice: the highest, and each that is further than a
+        step of the check from any setting that gave the same twice."""
+        if self.closed:
+            return []
+        proved = [self.menu.at(x) for x in self.taken.at if len(self.taken.good(x)) > 1]
+        out, step = [], self.menu.step(STEP) + 1e-9
+        for x in sorted(among, reverse=True):
+            if all(abs(self.menu.at(x) - v) > step for v in proved):
+                out.append(x)
+                proved.append(self.menu.at(x))
+        return out
+
+    def twice(self, batch: dict[float, int]) -> dict[float, int]:
+        """What to measure of an outcome that repeats exactly, with second runs (`unproved`)."""
+        more = self.unproved(batch)
+        return {x: n + (x in more) for x, n in batch.items()}
 
     def luck(self, x: float) -> float:
         told = hashlib.sha256(f"{self.salt}:{x!r}".encode()).digest()
@@ -532,12 +660,13 @@ class Going:
                 picture, x, self.enough(picture, x, level), self.taken.count(x)))}  # fmt: skip
         if self.closed:  # a table's rows at a setting are read together
             return {x: self.there[x] - self.taken.made(x) for x in aside if x in self.there}
-        return {x: self.enough(picture, x, level) for x in aside}
+        out = {x: self.enough(picture, x, level) for x in aside}
+        return self.twice(out) if picture.repeats else out
 
     def next_aside(self, picture: Picture, apart: float | None) -> tuple[float, ...]:
         """The setting that the next last test measures: the one kept aside. When that is used up:
         beside the last failure, on the side of the settings that were measured; or in the middle
-        of the widest gap; or, with nothing left to look at, where the fewest runs are."""
+        of the widest gap; or, with nothing left to look at, the furthest that was not one yet."""
         if self.aside:
             return self.aside
         free = self.free(apart)
@@ -559,12 +688,29 @@ class Going:
         again = [x for x, a in zip(self.menu.settings, free, strict=True) if a]
         if picture.exact or self.closed or not again:
             return ()
-        return (min(again, key=lambda x: (self.taken.count(x), x)),)
+        used = [x for t in self.lasts for x in t["at"]]
+        return (min(again, key=lambda x: (used.count(x), -x)),)
 
     def may(self, x: float) -> bool:
         """Whether there is anything to be had at a setting: a table without a `range` has only its
         own rows."""
         return not self.closed or self.there.get(x, 0) > self.taken.made(x)
+
+    def covered(self, picture: Picture) -> bool:
+        """Whether the settings that were measured reach across the whole range, in steps not much
+        longer than those of a check."""
+        gap = self.menu.widest([self.menu.low, *picture.xs, self.menu.high])
+        return gap is None or self.menu.at(gap[1]) - self.menu.at(gap[0]) < 1.3 * (
+            self.menu.step(STEP))  # fmt: skip
+
+    def anew(self, bill: Bill, picture: Picture, apart: float | None) -> Bill:
+        """A bill as it is for whoever asks again: that question has to pass a last test of its
+        own."""
+        if self.closed or not bill.arrives:
+            return bill
+        return replace(
+            bill, last=self.last(picture, bill.level, self.next_aside(picture, apart), [])
+        )
 
     def outlook(self) -> float:
         most = self.limits.minutes * 60 if self.limits.timed else max(self.limits.runs, 50)
@@ -579,6 +725,8 @@ class Going:
         about, free = picture, self.free(apart)
         if goal == NAME and picture.exact and not picture.right(picture.leader.name):
             return Bill(goal, level, arrives=False)  # an exact outcome does not follow this law
+        if goal == KNOW and picture.least > level:
+            return Bill(goal, level, arrives=False)
         if goal == NAME and not picture.blocking().any():
             hangs = picture.carried_by_one()
             if hangs is not None:  # what would name a law without that setting?
@@ -605,10 +753,13 @@ class Going:
             out.arrives = False  # nothing is left to test it on
         return out
 
-    def levels(self) -> list[float]:
-        """The tolerance, and what to aim for when that costs too much."""
-        rougher = [round(t, 9) for m in LEVELS[1:] if (t := self.tolerance * m) <= ROUGHEST]
-        return [self.tolerance, *rougher]
+    def levels(self, picture: Picture | None = None) -> list[float]:
+        """The tolerance, and what to aim for when that costs too much. Where y is about zero over
+        most of the range a share of it means nothing, and any bound on it is worth having: up to
+        a few times the largest y that was measured."""
+        most = 5 / FLOOR if picture is not None and picture.about_zero else ROUGHEST
+        return [self.tolerance, *(
+            round(t, 9) for m in LEVELS[1:] if (t := self.tolerance * m) <= most)]  # fmt: skip
 
     # ---- deciding --------------------------------------------------------------------------------
 
@@ -618,7 +769,13 @@ class Going:
         picture = self.read(apart)
         if picture is None:
             return Decision(End(OPEN, answer.too_little(self)), None, apart)
+        if picture.drifts:
+            return Decision(End(OPEN, answer.drifts(self, picture)), picture, apart)
         if picture.repeats and self.seen_all():  # nothing is left to be surprised by
+            once = {x: 1 for x in self.unproved(self.menu.settings)}
+            if once and self.covers(once):
+                why = "does it repeat at the settings that were measured once?"
+                return Decision(Step(EVERY, why, once), picture, apart)
             end = End(KNOWN, answer.every(self, picture))
             if picture.standing and picture.right(picture.leader.name):
                 end = End(FOUND, answer.found(self, picture, apart), picture.leader.name)
@@ -637,14 +794,35 @@ class Going:
             return Decision(Step(EVERY, "it repeats exactly, so one run a setting tells y at every "
                                  "setting there is", every), picture, apart, aside)  # fmt: skip
         bills = []
-        for goal, level in ((NAME, self.tolerance), *((KNOW, t) for t in self.levels())):
+        for goal, level in ((NAME, self.tolerance), *((KNOW, t) for t in self.levels(picture))):
             bill = self.bill(goal, level, picture, apart, aside)
+            if bill.route and self.tries.get((goal, level), 0) >= TRIES:
+                bill.arrives = False  # each round promised to get there, and none did
             bills.append(bill)
             if bill.arrives and self.covers(bill.whole()):
-                return Decision(self.along(bill, picture, apart, aside, bills), picture, apart,
-                                aside, bills)  # fmt: skip
+                ahead = self.along(bill, picture, apart, aside, bills)
+                if isinstance(ahead, End) and ahead.verdict == OPEN:  # there is a better answer
+                    ahead = self.further(bills[:-1], picture) or ahead
+                return Decision(ahead, picture, apart, aside, bills)
+        if self.closed and (rest := self.last(picture, self.tolerance, aside, [])):
+            return Decision(Step(LAST, "what do the rows say that were kept aside?", rest),
+                            picture, apart, aside, bills)  # fmt: skip
         return Decision(End(OPEN, answer.unsettled(self, picture, bills, apart)), picture, apart,
                         aside, bills)  # fmt: skip
+
+    def further(self, better: list[Bill], picture: Picture) -> Step | None:
+        """With a rough answer in hand and something left: the next part of the cheapest better
+        one that costs not much more than that. Such a price is an estimate, and the rough answer
+        is not lost by trying."""
+        near = [
+            b for b in better if b.arrives and (b.begin or b.check)
+            and self.covers({x: math.ceil(n / STRETCH) for x, n in b.whole().items()})
+        ]  # fmt: skip
+        for bill in sorted(near, key=lambda b: self.price(b.whole())):
+            step = self.along(bill, picture, None, (), [])
+            if isinstance(step, Step) and self.covers(step.batch):
+                return step
+        return None
 
     def every(self, picture: Picture, apart: float | None) -> dict[float, int]:
         """For an outcome that repeats exactly over a range of few settings: one run at each that
@@ -654,9 +832,10 @@ class Going:
             return {}
         rest = {x: 1 for x in self.menu.settings
                 if not (x in self.taken.at or x == apart) and self.may(x)}  # fmt: skip
+        rest = self.twice(rest)
         if not self.covers(rest):
             return {}
-        return {x: 1 for x in rest if not (picture.standing and x in self.aside)}
+        return {x: n for x, n in rest.items() if not (picture.standing and x in self.aside)}
 
     def seen_all(self) -> bool:
         return self.menu.complete and all(self.taken.count(x) for x in self.menu.settings)
@@ -665,10 +844,12 @@ class Going:
         """The next part of what a bill lists; the end when there is nothing left on it."""
         if bill.begin:
             why = answer.why_route(self, picture, bill)
-            return Step(bill.goal, why, bill.begin, level=bill.level)
+            return Step(bill.goal, why, self.steady(picture, bill.begin), level=bill.level)
         if bill.check:
-            why = answer.why_check(picture, bill, self.tolerance)
-            return Step(ACROSS, why, bill.check, level=bill.level)
+            only_back = set(bill.check) <= set(self.come_back(picture, bill.level))
+            why = answer.why_check(picture, bill, self.tolerance, only_back)
+            batch = self.one_visit(picture, bill.check, bill.level)
+            return Step(ACROSS, why, self.steady(picture, batch), level=bill.level)
         if bill.last:
             return Step(LAST, answer.why_last(self, picture, bill), bill.last, level=bill.level)
         if bill.goal == NAME:
@@ -676,6 +857,26 @@ class Going:
         if bill.level <= self.tolerance:
             return End(KNOWN, answer.known(self, picture, apart))
         return End(OPEN, answer.roughly(self, picture, apart, bill, bills))
+
+    def steady(self, picture: Picture, batch: dict[float, int]) -> dict[float, int]:
+        """No more runs at a setting in one step than four times those it has, for few runs say
+        little about how many it takes. (A person or a table is asked for all of them at once.)"""
+        if picture.exact or self.rows:
+            return batch
+        unit = self.unit(picture)
+        most = {x: max(2 * unit, (GROWTH - 1) * self.taken.count(x)) for x in batch}
+        return {x: min(n, math.ceil(most[x] / unit) * unit) for x, n in batch.items()}
+
+    def one_visit(
+        self, picture: Picture, batch: dict[float, int], level: float
+    ) -> dict[float, int]:  # fmt: skip
+        """What one round does of a check when visits differ: an equal part for each visit that
+        is still to come."""
+        if not picture.visit:
+            return batch
+        unit, seen = self.unit(picture), self.taken.visits()
+        times = {x: picture.visits_needed(level) - len(seen.get(float(x), [])) for x in batch}
+        return {x: math.ceil(n / max(times[x], 1) / unit) * unit for x, n in batch.items()}
 
     def stop(self, picture: Picture, apart: float | None, why: str) -> Decision:
         aside, bills = self.next_aside(picture, apart), []
@@ -710,10 +911,6 @@ class Going:
                           "there is tells y all the same", self.every(picture, None))  # fmt: skip
         if ahead is not None:
             return ahead
-        moved = drift(picture, self.taken.visits())
-        if moved is not None and moved < DRIFT:  # more runs of the same kind cannot mend that
-            return Decision(End(NONE, answer.none(self, picture, self.how(picture))), picture, None,
-                            self.aside)  # fmt: skip
         steps = self.looks(picture, put_back)
         for step in steps:
             if isinstance(step, float):  # it stays odd, and what is beside it does not
@@ -748,32 +945,67 @@ class Going:
                 if ahead is not None:
                     ahead.ahead.level = level
                     return ahead
+        if self.closer < CLOSER:
+            batch = self.between(picture, how)
+            if self.covers({x: 3 * n for x, n in batch.items()}):  # a third of the rest, at most
+                ahead = next_step(NEARER, f"no law fits; where exactly does {how['best']} miss?",
+                                  batch)  # fmt: skip
+                if ahead is not None:
+                    return ahead
         return Decision(End(NONE, answer.none(self, picture, how)), picture, None, self.aside)
+
+    def between(self, picture: Picture, how: dict) -> dict[float, int]:
+        """Settings half-way between those where the best law misses most and their neighbours; or
+        between the last setting that a law fits and the first that it does not."""
+        xs, pairs = picture.xs, []
+        if how["kind"] == "end":
+            left, kept = how["left_out"], how["kept"]
+            pairs = [(kept[1], left[0]) if left[0] > kept[1] else (left[-1], kept[0])]
+        elif how["kind"] not in ("classes", "one setting", "jumpy"):
+            for x in how["worst"][:FEW]:
+                i = xs.index(x)
+                pairs += [(xs[j], xs[j + 1]) for j in (i - 1, i) if 0 <= j < len(xs) - 1]
+        out = {}
+        for a, b in pairs:
+            x = half_way(self.question, a, b)
+            if x is not None and x not in self.aside and not self.taken.made(x):
+                off = how["largest"][1] or self.tolerance
+                out |= self.to_see(picture, [x], off)
+        return out
 
     def looks(self, picture: Picture, put_back: bool) -> Iterable:
         """What to measure again before believing that nothing fits, one at a time: (kind, why,
-        batch, about); or a setting, as a number, that is to be set apart."""
+        batch, about); or a setting, as a number, that is to be set apart. That takes a miss of
+        more than the tolerance (a law that misses by less is an answer: `close_enough`), seen
+        again; neighbours that are measured well enough to show such a miss, and do not; and in a
+        range of whole numbers a row of them, to see that it does not come back in steps."""
         odd = None if put_back else odd_one(picture, list(self.looked))
         tested = {x for t in self.lasts for x in t["at"]}
-        # a miss well inside the tolerance is no reason to leave a setting out (`close_enough`)
-        if odd and odd[0] not in tested and abs(odd[2]) > self.tolerance / 2:
-            x, law, off = odd
+        if odd and odd[0] not in tested and abs(odd[2]) > self.tolerance:
+            x, law, off, shared = odd
             n, times = self.taken.count(x), self.looked.get(x, 0)
-            if times < 1 and not picture.exact:
+            if times < 1 and (n < 2 or not picture.exact):
                 yield AGAIN, (f"without the setting {x:.12g} {law} fits; is it a low draw "
-                              "there?"), {x: 2 * n}, x  # fmt: skip
+                              "there?"), {x: 1 if picture.exact else 2 * n}, x  # fmt: skip
             batch = self.to_see(picture, self.either_side(x), off)
-            if times < 2 and (batch or not picture.exact):
-                more = {} if picture.exact else {x: 2 * n}
+            if times < 4 and (batch or (times < 2 and not picture.exact)):
+                more = {} if picture.exact or times >= 2 else {x: 2 * n}
                 yield BESIDE, (f"the setting {x:.12g} stays odd; are those on either side of it as "
                                f"{law} says?"), {**batch, **more}, x  # fmt: skip
-            if times >= 2 or (picture.exact and not batch):
+            if not batch and shared < ALONE and (times >= 2 or picture.exact):
+                row = {}
                 if not self.rowed and self.question.step == 1.0:
+                    row = self.row(picture, x, off)
                     yield ROW, (f"only {x:.12g} is odd so far; does that come back in steps? "
-                                "Settings one after another would show it"), (
-                        self.row(picture, x, off)), x  # fmt: skip
-                yield float(x)
+                                "Settings one after another would show it"), row, x  # fmt: skip
+                if not row:  # (one that cannot be paid for is not taken as seen)
+                    yield float(x)
         if picture.exact:
+            once = [x for x, _ in sorted(picture.misses(), key=lambda t: -abs(t[1]))
+                    if self.taken.count(x) < 2][:FEW]  # fmt: skip
+            if not self.looked and once:
+                yield AGAIN, ("no law gives it exactly; does it repeat at the settings where the "
+                              "best of them misses most?"), {x: 1 for x in once}  # fmt: skip
             return
         far = [x for x, z in sorted(picture.misses(), key=lambda t: -abs(t[1])) if
                abs(z) >= STANDS_OUT][:FEW]  # fmt: skip
@@ -878,7 +1110,7 @@ class Going:
     def how(self, picture: Picture) -> dict:
         if self._how is None or self._how[0] is not picture:
             near = lambda x, off: self.right_beside(picture, x, off)[0]  # noqa: E731
-            self._how = (picture, how_they_miss(picture, self.taken.visits(), near))
+            self._how = (picture, how_they_miss(picture, near))
         return self._how[1]
 
     # ---- the rounds ------------------------------------------------------------------------------
@@ -891,8 +1123,9 @@ class Going:
             fresh = {x: n - self.taken.made(x) for x, n in self.there.items()
                      if x not in self.aside and n > self.taken.made(x)}  # fmt: skip
             return None if have or not fresh else self.first_part(fresh, 1)
-        fresh = {float(x): 0 for x in self.question.fit_at
-                 if not self.taken.count(x) and x in self.menu}  # fmt: skip
+        fresh = {float(x): 0 for x in (*self.question.fit_at, *self.probes())
+                 if not self.taken.count(x) and x in self.menu
+                 and not any(x > d for d in self.probes())}  # fmt: skip
         if not have:
             if not fresh:
                 return None
@@ -914,6 +1147,12 @@ class Going:
                 return self.first_part(rest, 2)
             each -= 1
         return None
+
+    def probes(self) -> list[float]:
+        """The lowest setting above all that gave numbers where an earlier question had no run that
+        did: two runs there come first, to see whether that is still so."""
+        good = self.taken.settings()
+        return [min(d)] if (d := [x for x in self.dead_before if good and x > good[-1]]) else []
 
     def first_part(self, batch: dict[float, int], part: int) -> Outcome | None:
         if part == 1 and not self.covers(batch):
@@ -960,16 +1199,26 @@ class Going:
             for _ in range(3):
                 chosen += self.menu.gaps([*measured, *chosen], free)[:1]
         batch = {x: unit for x in chosen}
+        batch = self.twice(batch) if picture.repeats else batch
         if not batch or not self.covers(batch):
             return None
         why = "what do the fitted settings say of the rest of the range?"
         return Decision(Step(FIRST, why, batch), picture, None, self.aside)
 
+    def early(self, batch: dict[float, int]) -> int:
+        """How many of the rows that a step asks for are in the file already, before anything was
+        predicted for them."""
+        if not self.rows:
+            return 0
+        there = self.experimenter.counts()
+        return sum(min(n, max(0, there.get(x, 0) - self.taken.made(x))) for x, n in batch.items())
+
     def run(self, entry: dict) -> Outcome:
         """Carry the question on from where its ledger entries leave it, to the end."""
         self.hash, self.records_file = entry["hash"], entry["body"].get("records_file")
+        self.raised_by = (entry["body"].get("follows") or {}).get("law")
         self.files = (entry["body"].get("provenance") or {}).get("experiment_sha256")
-        self.salt = f"{self.question.id}-{entry['seq']}"
+        self.salt = self.question.id  # asked again, it goes on along the same settings
         plan = self.replay()
         for final in self.mine("verdict", final=True):
             return self.outcome(final)
@@ -1000,6 +1249,7 @@ class Going:
             "level": step.level, "law": step.law, "chosen": sorted(step.batch),
             "runs": {xkey(x): n for x, n in sorted(step.batch.items())},
             "fit_labels": picture.xs, "apart": ahead.apart, "aside": list(ahead.aside),
+            **({"there_before": self.early(step.batch)} if self.rows else {}),
             **answer.reading(self, picture), **answer.accounts(self, ahead.bills),
         })  # fmt: skip
 
@@ -1068,6 +1318,14 @@ class Going:
                     {"law": law, "m": len(rows), "status": status, "within": miss, "p": None}
                 )
                 continue
+            design = p["body"].get("dispersion_design") or {}
+            there = usable(rows, space)
+            if "per" in design and there:
+                told = judge_with(p["body"], [o.x for o in there], runs_of(there, space))
+                status = "untested" if told["p"] is None else (
+                    "consistent" if told["p"] >= self.question.alpha else "rejected")  # fmt: skip
+                out.append({"law": law, **told, "status": status, "within": within.get(law)})
+                continue
             test = judge_prediction(self.question, p["body"], rows, space)
             short = {k: v for k, v in test.items() if k != "points"}
             out.append({**short, "within": within.get(law)})
@@ -1076,9 +1334,19 @@ class Going:
     def close(self, plan: dict, seen: dict, tests: list[dict]) -> None:
         """What a finished round changes in what the loop knows of itself."""
         kind, number = plan["step"], plan["round"]
-        for t in tests:
-            if t["status"] == "rejected":
-                self.rejected.setdefault(t["law"], []).append(number)
+        failed = [t["law"] for t in tests if t["status"] == "rejected"]
+        for law in failed:
+            self.rejected.setdefault(law, []).append(number)
+        if self.lasts and kind != LAST:  # a last test counts until it is contradicted
+            latest = self.lasts[-1]
+            for told in ("passed", "within"):
+                latest[told] = [law for law in latest[told] if law not in failed]
+            latest["stood_it"] = bool(
+                set(latest["passed"]) & set(latest["stood"]) or latest["law"] in latest["within"]
+            )
+        if kind in (NAME, KNOW):
+            goal = (kind, plan["level"])
+            self.tries[goal] = self.tries.get(goal, 0) + 1
         if kind == LAST:
             gave = [r["x"] for r in seen["rows"] if r["n"] and not self.taken.lost(r["x"])]
             if gave:  # a setting where every run failed tests nothing: another is kept aside
@@ -1087,9 +1355,12 @@ class Going:
                 within = [
                     t["law"] for t in tests if t["within"] is not None and t["within"] <= level
                 ]
-                stood_it = set(passed) & set(plan.get("standing") or []) or plan["law"] in within
-                self.lasts.append({"round": number, "at": gave, "passed": passed,
-                                   "within": within, "stood_it": bool(stood_it)})  # fmt: skip
+                stood = plan.get("standing") or []
+                stood_it = set(passed) & set(stood) or plan["law"] in within
+                self.lasts.append({
+                    "round": number, "at": gave, "passed": passed, "within": within,
+                    "stood": stood, "law": plan["law"], "stood_it": bool(stood_it),
+                })  # fmt: skip
             self.aside = tuple(x for x in self.aside if x in self.menu and x not in self.taken.at)
         elif kind in (AGAIN, BESIDE):
             about = [plan["about"]] if plan["about"] is not None else plan["chosen"]
@@ -1101,6 +1372,8 @@ class Going:
             self.repeated = True
         elif kind == ROW:
             self.rowed = True
+        elif kind == NEARER:
+            self.closer += 1
         elif kind == ACROSS and not plan.get("standing"):
             self.described = True
 
@@ -1168,6 +1441,7 @@ def go(
     made_again: dict | None = None,
     seeds_after: int = 0,
     expect: int | None = None,
+    results: str | None = None,
 ) -> Outcome:
     """See the module docstring. `experimenter.measure(labels, since, runs={x: (first seed, how
     many)}, stop_after=seconds)` makes the runs.
@@ -1179,21 +1453,25 @@ def go(
     earlier call to carry on from, which then says all of this. `fingerprint`: gives a hash of the
     experiment's files, asked before and after each measurement. `seeds_after`: a number above
     which no run of this experiment has had its seed. `expect`: the number that the question's
-    entry must get."""
+    entry must get. `results`: the file that a person fills in, for the record."""
     wrong = problems(question)
     if wrong:
         raise ValueError("; ".join(wrong))
-    if resume is None:
+    if question.kind == "table" and question.range is None:
+        runs = 0.0  # its rows are all there is, and cost nothing
+    elif resume is None:
         if not (runs < math.inf or minutes < math.inf) or not (runs > 0 and minutes > 0):
             raise ValueError("say what may be spent, runs, minutes or both, above 0")
         if question.kind in ("table", "manual") and not runs < math.inf:
             raise ValueError("a table or a person does not say how long a run takes: give runs")
+    if resume is None:
         tolerance = tolerance if tolerance is not None else question.tolerance or TOLERANCE
         if not 0 < tolerance < 1:
             raise ValueError("tolerance is a share of y, between 0 and 1 (0.05 is 5%)")
         given = {
             "runs": runs, "minutes": minutes, "tolerance": tolerance,
             "takes_over": list(takes_over), "made_again": made_again, "seeds_after": seeds_after,
+            **({"results": results} if question.kind == "manual" else {}),
         }  # fmt: skip
         limits = Limits(float(runs), float(minutes))
     else:
@@ -1204,8 +1482,6 @@ def go(
         fingerprint or (lambda: None),
     )  # fmt: skip
     going.begin(given, directory)
-    if hasattr(experimenter, "known"):
-        experimenter.known = frozenset(going.menu.settings)
     if resume is None:
         resume = ledger.append("question", {
             "id": question.id, "title": question.heading(), "spec": question.to_dict(),

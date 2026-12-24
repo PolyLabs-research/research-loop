@@ -450,7 +450,11 @@ The question file needs an experiment and the settings the loop may use:
 
 Useful besides: laws = ["power", "linear"] (what to ask about; the loop's own curves are always
 compared), repeats = 10 (runs a setting gets at a time), tolerance = 0.05 (how well y is to be
-known; 0.1 when left out), title, reproducible = false (the same x and seed do not give the same y).
+known; 0.1 when left out), title, reproducible = false (the same x and seed do not give the same y),
+space = "linear" (y is the plain average of the runs; left out, it is their geometric mean when
+every value is above zero). [experiment] files = ["params.json"] names files that the experiment
+reads. A table with no range in the question is taken to be finished: it is answered from its own
+rows, needs no --runs, and one reading a setting will do.
 
 Four answers: "found" (a law is named), "known" (y is known to the tolerance everywhere in the
 range, whichever law is right), "inconclusive" (what it would take is said) and "none fits" (how
@@ -474,7 +478,7 @@ def cmd_go(args) -> int:
     """`lab go`: research_loop.chain on a question's experiment. Each question is kept in the
     ledger as `<id>.go`, and takes over the runs already made of the same experiment, so asked
     again it goes on from where it ended."""
-    from research_loop.chain import Chain
+    from research_loop.chain import NOT_ASKED, Chain
     from research_loop.go import AWAITING, Limits
     from research_loop.question import Question
 
@@ -485,10 +489,13 @@ def cmd_go(args) -> int:
         args.runs if args.runs is not None else question.max_runs,
         args.minutes if args.minutes is not None else math.inf,
     )
-    if math.isinf(limits.runs) and math.isinf(limits.minutes):
+    finished = question.kind == "table" and question.range is None  # its rows are all there is
+    if math.isinf(limits.runs) and math.isinf(limits.minutes) and not finished:
         raise ProjectError("say what may be spent: --runs N, --minutes M, or max_runs in the file")
     if limits.runs <= 0 or limits.minutes <= 0:
         raise ProjectError("what may be spent has to be above 0")
+    if finished:
+        limits = Limits(0.0)
     project = find(args.question)
     chain = Chain(
         _lab_dir(args.lab, args.question), workers=args.workers, log=_stderr,
@@ -502,6 +509,7 @@ def cmd_go(args) -> int:
     if sys.stdout.isatty() and not args.json:
         print("\n\n".join(_in_brief(a) for a in asked))
         return 0
+    missed = [a for a in asked if a.verdict == NOT_ASKED]
     first, *others = [a.summary() for a in asked]
     if question.groups:
         groups = [a.summary() for a in asked if a.question.id.endswith(".go")]
@@ -511,7 +519,7 @@ def cmd_go(args) -> int:
     if others:
         first["asked_next"] = others
     print(json.dumps({**first, "ledger": str(chain.ledger.path)}, indent=1))
-    return 0
+    return 1 if missed else 0
 
 
 def cmd_relate(args) -> int:
@@ -658,13 +666,22 @@ def verify_lab(directory: Path, rerun: int) -> dict:
 def _uncited(ledger: Ledger, question: dict, records: Path, where: str, out: dict) -> None:
     """Records of a finished question that no entry mentions: what a stop left behind, or a ledger
     that lost its last entries."""
-    mine = [e["body"] for e in ledger.entries if e["body"].get("question") == question["hash"]]
-    if not any(b.get("final") for b in mine):
-        return
-    cited = {r["offset"] for b in mine for r in b.get("records") or [] if isinstance(r, dict)}
-    left = sum(offset not in cited for offset, _, _ in record_lines(records))
-    if left and cited:
-        out["warnings"].append(f"{where}: {left} records in {records.name} are in no entry")
+    mine = [e for e in ledger.entries if e["body"].get("question") == question["hash"]]
+    cited = {r["offset"] for e in mine for r in e["body"].get("records") or []
+             if isinstance(r, dict)}  # fmt: skip
+    runs = [e for e in mine if e["kind"] == "run_started"]
+    read = {e["body"].get("run") for e in mine if e["kind"] == "observations"}
+    # a question that was stopped may still have a measurement under way
+    under_way = min((e["body"]["records_offset"] for e in runs if e["hash"] not in read
+                     and "records_offset" in e["body"]), default=math.inf)  # fmt: skip
+    if any(e["body"].get("final") for e in mine):
+        under_way = math.inf
+    left = sum(at not in cited and at < under_way for at, _, _ in record_lines(records))
+    if left:
+        out["warnings"].append(
+            f"{where}: {left} records in {records.name} are in no entry (were entries cut off the "
+            "end of the ledger?)"
+        )
 
 
 def _verify_records(
@@ -680,7 +697,8 @@ def _verify_records(
         asked = Question.from_dict(spec)
         if group:  # one group's records of a question whose groups were pooled
             asked = asked.for_group(group)
-        results = records.parent.parent / "results" / f"{asked.id.removesuffix('.go')}.csv"
+        told = (question["body"].get("going") or {}).get("results")
+        results = records.parent.parent / (told or f"results/{asked.id}.csv")
         experimenter = experimenter_for(asked, records, results=results)
         if isinstance(experimenter, RowsExperimenter):
             if experimenter.rows():
@@ -834,9 +852,19 @@ def main(argv: list[str] | None = None) -> int:
     }
     try:
         return commands[args.command](args)
-    except (ProjectError, data.DataError, studies.StudyError, LedgerError, ValueError) as exc:
+    except (
+        ProjectError,
+        data.DataError,
+        studies.StudyError,
+        LedgerError,
+        ValueError,
+        OSError,
+    ) as exc:
         print(f"lab: {exc}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("lab: stopped. The same command carries on from here", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":

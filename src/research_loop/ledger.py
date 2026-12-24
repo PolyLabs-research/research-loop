@@ -58,6 +58,10 @@ class LedgerError(Exception):
     """A ledger file that cannot be read as a ledger."""
 
 
+class NumberTaken(LedgerError):
+    """Another command wrote an entry first, with the number that this one was to get."""
+
+
 def clean(obj: Any) -> Any:
     """`obj` as plain JSON: numpy scalars and arrays unwrapped, tuples as lists, non-finite
     floats as None (a ledger never holds NaN or Infinity). numpy is not needed, and is not
@@ -110,6 +114,7 @@ class Ledger:
         self._entries: list[dict] = []
         self._by_hash: dict[str, dict] = {}
         self._size = 0  # bytes of the file read or written so far
+        self.unended = False  # the last entry is whole, and its newline is missing
         self.truncated = False
         if self.path is not None and self.path.is_file():
             self._load()
@@ -132,6 +137,11 @@ class Ledger:
                 raise LedgerError(f"{self.path}: entry {len(self._entries)} is not JSON") from None
             if not isinstance(entry, dict) or not {"seq", "kind", "hash", "body"} <= set(entry):
                 raise LedgerError(f"{self.path}: line {number} is not a ledger entry")
+            if number == len(lines):  # cut one byte short, or in a number that still reads as one
+                self.unended = entry_hash(entry) == entry["hash"]
+                if not self.unended:
+                    self.truncated = True
+                    continue
             self._entries.append(entry)
             self._by_hash[entry["hash"]] = entry
         self._size += len(data)
@@ -139,6 +149,11 @@ class Ledger:
     def mend(self) -> str | None:
         """Cut off a partial last line, which an interrupted write left: that entry never took
         effect. Says what was done, or None when there was nothing to do."""
+        if self.unended:
+            with self.path.open("ab") as f:
+                f.write(b"\n")
+            self._size, self.unended = self._size + 1, False
+            return f"put back the newline at the end of {self.path.name}"
         if not self.truncated:
             return None
         with self.path.open("r+b") as f:
@@ -191,6 +206,8 @@ class Ledger:
             raise ValueError(f"unknown ledger kind {kind!r}")
         if self.truncated:
             raise LedgerError(f"{self.path} ends in a partial line; repair it before appending")
+        if self.unended:
+            self.mend()
         if self.path is None:
             return self._write(kind, body, expect, None)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -202,7 +219,7 @@ class Ledger:
 
     def _write(self, kind: str, body: dict, expect: int | None, f) -> dict:
         if expect is not None and expect != len(self._entries):
-            raise LedgerError("another command has just written to this ledger: ask again")
+            raise NumberTaken("another command has just written to this ledger: ask again")
         entry = {
             "seq": len(self._entries),
             "kind": kind,
@@ -365,7 +382,20 @@ def _records_as_used(ledger: Ledger, directory: Path) -> list[str]:
             said = [json.loads(line) for _, line in there]
             if [[float(r["x"]), r["seed"], r["y"]] for r in said] != body["taken"]:
                 problems.append(f"{where}: the values it holds are not those of its records")
+            elif body.get("rows") and not _rows_agree(body["rows"], body["taken"]):
+                problems.append(f"{where}: its summary is not that of its runs")
     return problems
+
+
+def _rows_agree(rows: list[dict], taken: list) -> bool:
+    """Whether each setting's count and mean are those of the runs an entry holds."""
+    for row in rows:
+        y = [v for x, _, v in taken if float(x) == float(row["x"]) and v is not None]
+        if row["n"] != len(y):
+            return False
+        if y and not math.isclose(row["y"], math.fsum(y) / len(y), rel_tol=1e-9, abs_tol=1e-300):
+            return False
+    return True
 
 
 def _runs_used(entry: dict) -> set[tuple[float, int]]:

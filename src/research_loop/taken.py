@@ -9,23 +9,30 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from scipy import stats
+
 from research_loop.experiment import Observation, observe
 from research_loop.ledger import Ledger, LedgerError, clean, record_lines
 from research_loop.question import Question
 
-LOST = 0.2  # a setting where more than this share of the runs failed is left out
+LOST = 0.2  # a setting is left out when clearly more than this share of its runs failed
+CLEARLY = 0.05  # which is to say that it would be by chance in fewer cases than this
 
 
 class Taken:
     """Every run so far, by setting and seed. A run that failed has y None.
 
-    One failed run does not cost a setting its others: they are used, and the failure is counted
-    and told. A setting where more than a fifth of the runs failed is left out (`lost`): there the
-    runs that did finish are hardly a fair sample of what would have come out."""
+    A failed run does not cost a setting its others: they are used, and the failures are counted
+    and told. But where clearly more than a fifth of the runs failed, and more than is usual at the
+    other settings, the setting is left out (`lost`): the runs that did finish there are hardly a
+    fair sample of what would have come out."""
 
     def __init__(self, own_numbers: bool = False) -> None:
         self.at: dict[float, dict[int, float | None]] = {}
         self.visit: dict[tuple[float, int], object] = {}  # which measurement made each run
+        self.made_at: dict[tuple[float, int], int] = {}  # its place in the order they were made in
+        self._usual: float | None = None  # the share of runs that fails at the middle setting
+        self._visits: dict | None = None
         # rows of a file are numbered setting by setting; every other run gets a number of its own,
         # so that no two settings share the luck of one seed
         self.own_numbers = own_numbers
@@ -37,6 +44,8 @@ class Taken:
         if seed not in self.at.setdefault(x, {}):
             self.at[x][seed] = y
             self.visit[x, seed] = visit
+            self.made_at[x, seed] = len(self.made_at) + 1
+            self._usual = self._visits = None
 
     def next_seeds(self, batch: dict[float, int]) -> dict[float, tuple[int, int]]:
         """{setting: (first seed, how many)} for runs that nobody has made."""
@@ -61,8 +70,14 @@ class Taken:
 
     def lost(self, x: float) -> bool:
         bad = self.failures(x)
+        if not bad:
+            return False
         good = len(self.good(x))
-        return bad > 0 and (good == 0 or (bad > 1 and bad > LOST * (bad + good)))
+        if self._usual is None:
+            shares = sorted(self.failures(v) / len(mine) for v, mine in self.at.items() if mine)
+            self._usual = shares[len(shares) // 2]
+        often = max(LOST, self._usual)
+        return good == 0 or bool(stats.binom.sf(bad - 1, bad + good, often) < CLEARLY)
 
     def dead(self, x: float) -> bool:
         """Whether not one run at a setting gave a number."""
@@ -82,13 +97,37 @@ class Taken:
             observe(x, [{"y": y} for y in self.good(x)]) for x in self.settings() if x not in skip
         ]
 
-    def visits(self) -> dict[float, list[list[float]]]:
-        """Each setting's runs, a list for every measurement that made some of them."""
+    def repeats(self) -> bool:
+        """Whether the runs here show that the same setting gives the same every time: three
+        settings measured twice or more, each with one value, and three values among them."""
+        many = [y for x in self.at if len(y := self.good(x)) > 1]
+        same = all(max(y) - min(y) <= 1e-12 * abs(y[0]) for y in many)
+        return same and len(many) >= 3 and len({float(f"{y[0]:.9g}") for y in many}) >= 3
+
+    def visits(self) -> dict[float, list[list[tuple[int, float]]]]:
+        """Each setting's runs, a list for every measurement that made some of them; each run as
+        (its place in the order that all were made in, y)."""
+        if self._visits is not None:
+            return self._visits
         out: dict[float, dict] = {}
         for (x, seed), visit in self.visit.items():
-            if self.at[x][seed] is not None:
-                out.setdefault(x, {}).setdefault(visit, []).append(self.at[x][seed])
-        return {x: list(many.values()) for x, many in out.items()}
+            if (y := self.at[x][seed]) is not None:
+                run = (self.made_at[x, seed], y)
+                out.setdefault(x, {}).setdefault(visit, []).append(run)
+        self._visits = {x: list(many.values()) for x, many in out.items()}
+        return self._visits
+
+    def first(self, among: Sequence[float]) -> list[float]:
+        """Those of some settings that the earliest measurement of any of them made runs at."""
+        mine = {run: visit for run, visit in self.visit.items() if run[0] in among}
+        begun = next(iter(mine.values()), None)
+        return sorted({x for (x, _), visit in mine.items() if visit == begun})
+
+    def seen_again(self, x: float) -> bool:
+        """Whether a setting was measured at two times at least, the last of them in the later half
+        of all that was made."""
+        many = self.visits().get(float(x), [])
+        return len(many) > 1 and max(t for t, _ in many[-1]) > len(self.made_at) / 2
 
     def told(self) -> dict | None:
         """What failed: how many runs of how many, and the settings left out for it."""
@@ -137,9 +176,10 @@ def same_experiment(spec: dict, digest: str | None, question: Question, mine: st
 
 
 def earlier_observations(
-    ledger: Ledger, question: Question, digest: str | None = None
+    ledger: Ledger, question: Question, digest: str | None = None, kind: str = "observations"
 ) -> list[dict]:
-    """The observations that earlier questions in this ledger made of the same experiment."""
+    """The observations that earlier questions in this ledger made of the same experiment (or
+    their entries of another `kind`)."""
     asked = set()
     for q in ledger.questions():
         spec = q["body"].get("spec") or {}
@@ -148,4 +188,4 @@ def earlier_observations(
             spec, theirs, question, digest
         ):
             asked.add(q["hash"])
-    return [e for e in ledger.of("observations") if e["body"].get("question") in asked]
+    return [e for e in ledger.of(kind) if e["body"].get("question") in asked]

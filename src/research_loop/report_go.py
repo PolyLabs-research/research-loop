@@ -133,14 +133,17 @@ def table_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["x", "seed", "y", "question", "round", "step", "leading_law", "predicted",
                      "low", "high"])  # fmt: skip
-    question = entries[0]["body"]
+    question, written = entries[0]["body"], set()
     for digest in question["going"]["takes_over"]:
         entry = ledger.get(digest)
         name = ledger.get(entry["body"]["question"])["body"]["id"]
         try:
             for x, seed, y in runs_in(ledger, entry, lab):
-                writer.writerow([number(x), seed, "" if y is None else repr(y), name,
-                                 entry["body"]["round"], "taken over", "", "", "", ""])  # fmt: skip
+                if (x, seed) not in written:  # two questions may have made the same run
+                    written.add((x, seed))
+                    told = "" if y is None else repr(y)
+                    writer.writerow([number(x), seed, told, name, entry["body"]["round"],
+                                     "taken over", "", "", "", ""])  # fmt: skip
         except (LedgerError, OSError):
             continue  # its records are gone: the report says how many runs there were
     plans = {e["body"]["round"]: e["body"] for e in entries if e["kind"] == "plan"}
@@ -198,7 +201,8 @@ def _next(final: dict, spec: dict, takes_over: bool) -> list[str]:
             if far:
                 told.append(f"- **Further out**, where the laws that stand part company: {far}.")
         elif n["arrives"]:
-            told.append(f"- **To {n['what']}**: {n['price']}, at {spec['x']} = {_batch(n['at'])}.")
+            at = f", at {spec['x']} = {_batch(n['at'])}" if n["at"] else ""
+            told.append(f"- **To {n['what']}**: {n['price']}{at}.")
         else:
             told.append(f"- To {n['what']}: {n['price']} for in this range.")
     misses = final.get("misses")
@@ -439,6 +443,16 @@ def _follows_row(ledger: Ledger, question: dict) -> list[str]:
     return [f"| Follows | [{before['body']['id']}]({name}.md): {_cell(follows['why'])} |"]
 
 
+def _watched_row(question: dict) -> list[str]:
+    """The files that tell whether the experiment is still the same."""
+    files = (question["body"].get("provenance") or {}).get("experiment_files") or []
+    if not files:
+        return []
+    names = ", ".join(f"`{Path(f).name}`" for f in files)
+    return [f"| Files watched | {names}: a change in one of them makes `lab go` check that the "
+            "experiment still gives the same |"]  # fmt: skip
+
+
 def _cost_table(final: dict, given: dict) -> list[str]:
     """What the answer took, and what would have been wanted and was not done."""
     lines = [f"| Spent | {count(int(final['runs']))}"
@@ -457,6 +471,8 @@ def _unused(final: dict, given: dict) -> str:
         return f"{rest:,} were not needed"
     why = "because no way to settle it fits in that" if final["verdict"] == OPEN else (
         "since more runs of the same kind would not make a law fit")  # fmt: skip
+    if (final.get("drift") or {}).get("matters"):
+        why = "since what they give would depend on when they are made"
     return f"{rest:,} were not used, {why}"
 
 
@@ -498,6 +514,7 @@ def render_go(
         f"| Wanted | a law, or y to {given['tolerance']:.0%} everywhere in the range |",
         f"| Laws on the question's list | {', '.join(spec['laws'])} |",
         *_own_laws_row(spec),
+        *_watched_row(question),
         f"| Code | {_code(question['body'].get('provenance') or {})} |",
         f"| Records | `{question['body'].get('records_file') or '-'}` |",
     ]  # fmt: skip

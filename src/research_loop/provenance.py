@@ -67,27 +67,60 @@ def _local_code(name: str, beside: Path) -> list[Path]:
 
 def experiment_files(experiment: dict) -> list[Path]:
     """The files that decide what an experiment gives, as far as they can be told: a function's
-    file and the local modules it imports, and those of them in turn; the files named in a
-    command. Empty for a table or a person, whose rows are compared themselves."""
+    file or those named in a command, the local modules that the Python files among them import,
+    and those of them in turn; and what the question names in `files`. Empty for a table or a
+    person, whose rows are compared themselves."""
+    first: list[Path] = []
     if experiment.get("kind") == "function":
-        first = Path(str(experiment["function"]).rpartition(":")[0])
-        found, todo = {}, [first.resolve()]
-        while todo and len(found) < 2 * MOST_FILES:
-            path = todo.pop()
-            if path in found or not path.is_file():
-                continue
-            found[path] = True
-            for name in sorted(_imports(path)):
-                todo += [p.resolve() for p in _local_code(name, path.parent)]
-        return sorted(found)
-    if experiment.get("kind") == "command":
+        first = [Path(str(experiment["function"]).rpartition(":")[0])]
+    elif experiment.get("kind") == "command":
         base = Path(experiment.get("cwd") or ".")
         try:
             words = shlex.split(str(experiment["command"]))
         except ValueError:
-            return []
-        return sorted({(base / w).resolve() for w in words if (base / w).is_file()})
-    return []
+            words = []
+        words = [w for word in words for w in word.split()]  # also inside sh -c '...'
+        first = [base / w for w in words if (base / w).is_file()]
+    if not first:
+        return []
+    found, todo = {}, [p.resolve() for p in (*first, *map(Path, experiment.get("files") or []))]
+    while todo and len(found) < 2 * MOST_FILES:
+        path = todo.pop()
+        if path in found or not path.is_file():
+            continue
+        found[path] = True
+        if path.suffix == ".py":
+            for name in sorted(_imports(path)):
+                todo += [p.resolve() for p in _local_code(name, path.parent)]
+    return sorted(found)
+
+
+class Watch:
+    """The hash of an experiment's files, worked out again only when one of them was touched: cheap
+    enough to ask after every run."""
+
+    def __init__(self, experiment: dict) -> None:
+        self.experiment = experiment
+        self.signature: tuple | None = None
+        self.sha256: str | None = None
+        self.files: list[Path] = []
+
+    def _look(self) -> tuple:
+        out = []
+        for path in self.files:
+            try:
+                s = path.stat()
+                out.append((str(path), s.st_mtime_ns, s.st_size))
+            except OSError:
+                out.append((str(path), None, None))
+        return tuple(out)
+
+    def __call__(self) -> str | None:
+        if self.signature is None or self._look() != self.signature:
+            self.files = experiment_files(self.experiment)
+            self.sha256 = experiment_sha256(self.experiment)
+            self.signature = self._look()
+        return self.sha256
 
 
 def experiment_sha256(experiment: dict) -> str | None:

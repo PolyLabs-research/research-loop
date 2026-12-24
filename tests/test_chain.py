@@ -4,6 +4,8 @@ people and tables, and the questions that an answer raises."""
 import csv
 import json
 import math
+import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 import numpy as np
@@ -187,7 +189,8 @@ def test_asked_again_it_goes_on_from_where_it_was(tmp_path, capsys):
     assert more["verdict"] == "found"
     second = ledger_of(tmp_path).questions()[1]["body"]
     assert sum(second["going"]["carried"].values()) == first["runs"]
-    assert second["going"]["made_again"] is None  # the same files: nothing to show
+    assert second["going"]["made_again"]["runs"] == 3  # the same files: a few, to be sure
+    assert second["going"]["made_again"]["differ"] == 0
     # the chart and the table have the runs taken over
     with open(more["table"], newline="") as f:
         rows = list(csv.DictReader(f))
@@ -314,6 +317,72 @@ def test_a_stopped_question_does_not_mix_two_experiments(tmp_path, capsys, monke
     assert "the experiment has changed since q.go was asked" in capsys.readouterr().err
 
 
+def test_an_edit_while_runs_are_being_made_is_noticed(tmp_path, capsys, monkeypatch):
+    """The file is changed during a measurement and put back afterwards: no run of the other version
+    may stay in the records."""
+    path, code = ask(tmp_path), tmp_path / "experiment.py"
+    timed, made = experiment.FunctionExperimenter._timed, []
+
+    def edits(self, *args):
+        made.append(args)
+        if len(made) == 30:
+            code.write_text(EXPERIMENT.replace("SCALE = 20.0", "SCALE = 40.0"))
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", edits)
+    assert cli.main(["go", str(path), "--runs", "400"]) == 2
+    assert "files were changed while the loop was at work" in capsys.readouterr().err
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+    code.write_text(EXPERIMENT)
+    assert lab(capsys, "go", path, "--runs", 400)["verdict"] in ("found", "known")
+    checked = lab(capsys, "verify", tmp_path / "lab", "--rerun", 400)
+    assert checked["ok"] and checked["questions"][0]["reruns"]["checked"] > 60
+
+
+def test_what_a_stop_left_behind_is_checked_after_an_edit(tmp_path, capsys, monkeypatch):
+    path, code = ask(tmp_path), tmp_path / "experiment.py"
+    timed, made = experiment.FunctionExperimenter._timed, []
+
+    def limited(self, *args):
+        made.append(args)
+        if len(made) == 10:  # in the first measurement of all
+            raise Stop
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", limited)
+    with pytest.raises(Stop):
+        cli.main(["go", str(path), "--runs", "400"])
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+    code.write_text(EXPERIMENT.replace("SCALE = 20.0", "SCALE = 40.0"))
+    assert cli.main(["go", str(path), "--runs", "400"]) == 2
+    assert "the experiment has changed since q.go was asked" in capsys.readouterr().err
+
+
+def test_a_file_that_nobody_watches_is_noticed_by_the_runs_made_again(tmp_path, capsys):
+    path, code = ask(tmp_path), tmp_path / "experiment.py"
+    (tmp_path / "scale.txt").write_text("20.0")
+    text = EXPERIMENT.replace(
+        "SCALE = 20.0", f"SCALE = float(open({str(tmp_path / 'scale.txt')!r}).read())")  # fmt: skip
+    code.write_text(text)
+    lab(capsys, "go", path, "--runs", 60)
+    (tmp_path / "scale.txt").write_text("30.0")
+    lab(capsys, "go", path, "--runs", 300)
+    assert "not taking over the runs of q.go: made again" in lab.said
+
+
+def test_a_second_command_on_the_same_question_is_refused(tmp_path, capsys):
+    path = ask(tmp_path)
+    chain = Chain(tmp_path / "lab")
+    code = (
+        "import sys; from research_loop import cli; "
+        f"sys.exit(cli.main(['go', {str(path)!r}, '--runs', '300']))"
+    )
+    with chain._alone("q"):  # a record lock keeps other processes out
+        other = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert other.returncode == 2 and "another lab command is at work on q" in other.stderr
+    assert len(ledger_of(tmp_path)) == 0
+
+
 def test_a_moved_folder_keeps_its_runs(tmp_path, capsys):
     here, there = tmp_path / "here", tmp_path / "there"
     here.mkdir()
@@ -343,9 +412,33 @@ def test_what_an_experiment_calls_x_does_not_overwrite_the_setting(tmp_path, cap
     assert out["verdict"] == "found"
     (records,) = (tmp_path / "lab/records").glob("*.jsonl")
     first = json.loads(records.read_text().splitlines()[0])
-    assert first["x"] == 8 and first["x_reported"] == -1 and first["seed_reported"] == 7
-    assert first["load"] == 16
+    assert first["x"] >= 8 and first["x_reported"] == -1 and first["seed_reported"] == 7
+    assert first["load"] == 2 * first["x"]
     assert lab(capsys, "verify", tmp_path / "lab", "--rerun", 5)["ok"]
+
+
+def program(tmp_path, body: str, **more):
+    """A question whose experiment is a program, with `body` as what it does with x and seed."""
+    (tmp_path / "sim.py").write_text(
+        f"import sys, math, random, time\nx, seed = map(int, sys.argv[1:])\n{body}\n"
+    )
+    given = {"id": "p", "range": [8, 128], "repeats": 4, **more}
+    path = tmp_path / "p.toml"
+    path.write_text("\n".join([
+        *(f"{k} = {json.dumps(v)}" for k, v in given.items()), "[experiment]", 'kind = "command"',
+        f'command = "{sys.executable} sim.py {{x}} {{seed}}"', "timeout = 5", ""]))  # fmt: skip
+    return path
+
+
+def test_whatever_a_program_prints_is_a_number_or_a_run_that_failed(tmp_path, capsys):
+    out = lab(capsys, "go", program(tmp_path, """
+if seed % 9 == 4: sys.stdout.buffer.write(b"12\\xb0\\n"); sys.exit()
+if seed % 9 == 7: print(10**400); sys.exit()
+print(2.0 * x**0.5)
+"""), "--runs", 80)  # fmt: skip
+    failed = [t for e in bodies(ledger_of(tmp_path), "observations") for t in e["taken"]
+              if t[2] is None]  # fmt: skip
+    assert failed and all(s % 9 in (4, 7) for _, s, _ in failed) and out["runs"] > 20
 
 
 def test_a_slip_in_the_experiment_is_named_and_mended(tmp_path, capsys):
@@ -409,11 +502,31 @@ def test_a_table_is_answered_from_its_own_rows(tmp_path, capsys):
     (tmp_path / "data.csv").write_text("\n".join(["x,y", *rows]) + "\n")
     path = tmp_path / "have.toml"
     path.write_text('id = "have"\n[experiment]\nkind = "table"\ntable = "data.csv"\n')
-    out = lab(capsys, "go", path, "--runs", 1)
+    out = lab(capsys, "go", path)  # nothing is spent, so nothing has to be said of it
     assert out["verdict"] in ("found", "known") and out["runs"] == 0
     seen = bodies(ledger_of(tmp_path), "observations")
     assert 32 not in {x for x, _, _ in seen[0]["taken"]}
     assert {x for x, _, _ in seen[-1]["taken"]} == {32}
+
+
+def test_one_reading_a_setting_is_enough_of_a_table(tmp_path, capsys):
+    """A mug of tea cooling, read every two minutes and saved by a spreadsheet."""
+    rng = np.random.default_rng(3)
+    rows = [
+        f"{t},{20 + 65 * math.exp(-0.035 * t) + 0.3 * rng.normal():.2f}" for t in range(2, 62, 2)
+    ]
+    text = "\n".join(["minutes , degrees", *rows]) + "\n"
+    (tmp_path / "tea.csv").write_bytes(b"\xef\xbb\xbf" + text.encode())
+    path = tmp_path / "tea.toml"
+    path.write_text('id = "tea"\n[experiment]\nkind = "table"\ntable = "tea.csv"\n'
+                    'x_column = "minutes"\ny_column = "degrees"\n')  # fmt: skip
+    out = lab(capsys, "go", path)
+    assert out["verdict"] in ("found", "known") and out["known_to"] < 0.1
+    assert "relaxation" in [law["law"] for law in out["standing"]]
+    # a corrected table is not given the old answer
+    (tmp_path / "tea.csv").write_text(text.replace(rows[4], rows[4].split(",")[0] + ",55.0"))
+    lab(capsys, "go", path)
+    assert "asking anew" in lab.said
 
 
 def test_an_empty_value_in_a_table_is_a_run_that_failed_and_asks_for_nothing(tmp_path, capsys):
@@ -426,6 +539,7 @@ def test_an_empty_value_in_a_table_is_a_run_that_failed_and_asks_for_nothing(tmp
     out = lab(capsys, "go", path, "--runs", 50)
     assert out["verdict"] in ("found", "known") and out["runs"] == 0
     assert any("2 of 88 runs gave no number" in c for c in out["caveats"])
+    assert any("rows that tested a prediction were in the file before" in c for c in out["caveats"])
 
 
 def test_a_table_with_a_range_asks_for_rows_and_goes_on_when_it_has_them(tmp_path, capsys):
