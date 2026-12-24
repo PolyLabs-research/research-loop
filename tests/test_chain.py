@@ -416,6 +416,18 @@ def test_a_table_is_answered_from_its_own_rows(tmp_path, capsys):
     assert {x for x, _, _ in seen[-1]["taken"]} == {32}
 
 
+def test_an_empty_value_in_a_table_is_a_run_that_failed_and_asks_for_nothing(tmp_path, capsys):
+    xs = (1, 1.4, 2, 3, 4, 6, 8, 12, 16, 24, 32)
+    rows = [f"{x},{'' if (x, n) in ((2, 3), (32, 0)) else stretch(x, n)}" for x in xs
+            for n in range(8)]  # fmt: skip
+    (tmp_path / "data.csv").write_text("\n".join(["x,y", *rows]) + "\n")
+    path = tmp_path / "have.toml"
+    path.write_text('id = "have"\n[experiment]\nkind = "table"\ntable = "data.csv"\n')
+    out = lab(capsys, "go", path, "--runs", 50)
+    assert out["verdict"] in ("found", "known") and out["runs"] == 0
+    assert any("2 of 88 runs gave no number" in c for c in out["caveats"])
+
+
 def test_a_table_with_a_range_asks_for_rows_and_goes_on_when_it_has_them(tmp_path, capsys):
     rows = [f"{x},{stretch(x, 100 + n)}" for x in (1, 2, 4, 8, 16) for n in range(4)]
     data = tmp_path / "data.csv"

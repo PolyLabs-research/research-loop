@@ -52,6 +52,10 @@ class Taken:
     def good(self, x: float) -> list[float]:
         return [y for y in self.at.get(float(x), {}).values() if y is not None]
 
+    def made(self, x: float) -> int:
+        """Every run at a setting, those that failed among them."""
+        return len(self.at.get(float(x), {}))
+
     def failures(self, x: float) -> int:
         return sum(y is None for y in self.at.get(float(x), {}).values())
 

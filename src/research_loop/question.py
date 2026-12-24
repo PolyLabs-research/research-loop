@@ -85,12 +85,12 @@ true law is not among those asked about, a wrong one often passes over the range
 in, and goes wrong soon after (docs/missing-law.md). It costs one setting's runs and applies to
 a question asked of one group, or of each group on its own.
 
-`range = [8, 512]` says which settings `lab go` may choose: any between the two (whole numbers, when
-every setting named is one). `fit_at` and `heldout_pool` may then be left out: seven settings over
-the lower part of the range are fitted first, and five beyond them held out. A third number is a
-step: `range = [4, 100, 2]` allows 4, 6, 8 and so on. A question that gives no range lets `lab go`
-choose between the lowest and the highest setting it names. The setting it keeps for its last test
-is the furthest in the range, or the one in `confirm_at`.
+`range = [8, 512]` says which settings `lab go` may choose: any between the two, whole numbers when
+both ends are. A third number is a step: `range = [4, 100, 2]` allows 4, 6, 8 and so on. `fit_at`
+and `heldout_pool` may then be left out: seven settings over the lower part of the range are fitted
+first, and five beyond them held out. Without a range `lab go` uses the settings that the question
+names, and no others. The setting it keeps for its last test is the furthest there is, or those in
+`confirm_at`.
 
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.

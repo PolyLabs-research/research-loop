@@ -366,6 +366,13 @@ class Picture:
         far = self.reach[i] * self._sd()[i]
         return self.centre[i] - far, self.centre[i] + far
 
+    def scale_at(self, xs: Sequence[float]) -> np.ndarray:
+        """What turns a distance on the fit scale into a share of y at measured settings."""
+        if self.space == "log":
+            return np.ones(len(xs))
+        seen = dict(zip(self.xs, self.seen, strict=True))
+        return np.array([1 / max(abs(seen[x]), FLOOR * self.largest) for x in xs])
+
     def widths(self, low: np.ndarray, high: np.ndarray) -> np.ndarray:
         """The half-width of a band at each setting of the menu, as a share of y."""
         half = (high - low) / 2 * self.scale

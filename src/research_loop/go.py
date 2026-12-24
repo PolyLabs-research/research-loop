@@ -418,7 +418,7 @@ class Going:
     def covers(self, batch: dict[float, int]) -> bool:
         """Whether what is left pays for all of these runs. Rows that a table has already cost
         nothing, and a table without a `range` can get no others."""
-        new = {x: max(0, self.taken.count(x) + n - self.there.get(x, 0)) for x, n in batch.items()}
+        new = {x: max(0, self.taken.made(x) + n - self.there.get(x, 0)) for x, n in batch.items()}
         if self.there:
             batch = {x: min(n, new[x]) for x, n in batch.items() if new[x]}
         if self.closed and batch:
@@ -513,6 +513,12 @@ class Going:
         """Whether one of these laws passed the latest last test."""
         return bool(self.lasts and set(self.lasts[-1]["passed"]) & set(names))
 
+    def failed_lasts(self) -> int:
+        """How many last tests in a row, up to the latest, were passed by none of the laws that
+        stood when they were made."""
+        passed = [i for i, t in enumerate(self.lasts) if t["stood_it"]]
+        return len(self.lasts) - (passed[-1] + 1 if passed else 0)
+
     def last(
         self, picture: Picture, level: float, aside: Sequence[float], who: Sequence[str]
     ) -> dict[float, int]:  # fmt: skip
@@ -525,7 +531,7 @@ class Going:
             return {x: n for x in at if (n := self.short(
                 picture, x, self.enough(picture, x, level), self.taken.count(x)))}  # fmt: skip
         if self.closed:  # a table's rows at a setting are read together
-            return {x: self.there[x] - self.taken.count(x) for x in aside if x in self.there}
+            return {x: self.there[x] - self.taken.made(x) for x in aside if x in self.there}
         return {x: self.enough(picture, x, level) for x in aside}
 
     def next_aside(self, picture: Picture, apart: float | None) -> tuple[float, ...]:
@@ -558,7 +564,7 @@ class Going:
     def may(self, x: float) -> bool:
         """Whether there is anything to be had at a setting: a table without a `range` has only its
         own rows."""
-        return not self.closed or self.there.get(x, 0) > self.taken.count(x)
+        return not self.closed or self.there.get(x, 0) > self.taken.made(x)
 
     def outlook(self) -> float:
         most = self.limits.minutes * 60 if self.limits.timed else max(self.limits.runs, 50)
@@ -623,8 +629,7 @@ class Going:
             if apart is not None:  # leaving it out did not help: it is one miss among others
                 return self.decide(None, put_back=True)
             return self.nothing_stands(picture, put_back)
-        failed = [t for t in self.lasts if not t["passed"]]
-        if len(failed) >= LASTS:
+        if self.failed_lasts() >= LASTS:
             return self.stop(picture, apart, f"{answer.failed_lasts(self)}; ")
         aside = self.next_aside(picture, apart)
         every = self.every(picture, apart)
@@ -875,8 +880,8 @@ class Going:
         a setting come first: when they repeat exactly, there is no need of more."""
         have = self.mine("observations", role="fit")
         if self.question.kind == "table":
-            fresh = {x: n - self.taken.count(x) for x, n in self.there.items()
-                     if x not in self.aside and n > self.taken.count(x)}  # fmt: skip
+            fresh = {x: n - self.taken.made(x) for x, n in self.there.items()
+                     if x not in self.aside and n > self.taken.made(x)}  # fmt: skip
             return None if have or not fresh else self.first_part(fresh, 1)
         fresh = {float(x): 0 for x in self.question.fit_at
                  if not self.taken.count(x) and x in self.menu}  # fmt: skip
@@ -1070,12 +1075,13 @@ class Going:
             gave = [r["x"] for r in seen["rows"] if r["n"] and not self.taken.lost(r["x"])]
             if gave:  # a setting where every run failed tests nothing: another is kept aside
                 level = plan["level"] or self.tolerance
-                self.lasts.append({
-                    "round": number, "at": gave,
-                    "passed": [t["law"] for t in tests if t["status"] == "consistent"],
-                    "within": [t["law"] for t in tests
-                               if t["within"] is not None and t["within"] <= level],
-                })  # fmt: skip
+                passed = [t["law"] for t in tests if t["status"] == "consistent"]
+                within = [
+                    t["law"] for t in tests if t["within"] is not None and t["within"] <= level
+                ]
+                stood_it = set(passed) & set(plan.get("standing") or []) or plan["law"] in within
+                self.lasts.append({"round": number, "at": gave, "passed": passed,
+                                   "within": within, "stood_it": bool(stood_it)})  # fmt: skip
             self.aside = tuple(x for x in self.aside if x in self.menu and x not in self.taken.at)
         elif kind in (AGAIN, BESIDE):
             about = [plan["about"]] if plan["about"] is not None else plan["chosen"]

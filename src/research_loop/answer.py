@@ -286,8 +286,9 @@ def all_failed(going) -> str:
 
 
 def failed_lasts(going) -> str:
-    at = settings([x for t in going.lasts for x in t["at"]])
-    return f"the laws that stood failed {len(going.lasts)} last tests in a row (at {at})"
+    n = going.failed_lasts()
+    at = settings([x for t in going.lasts[-n:] for x in t["at"]])
+    return f"the laws that stood failed {n} last tests in a row (at {at})"
 
 
 # ---- what goes with an answer --------------------------------------------------------------------
@@ -308,6 +309,23 @@ def set_apart(going, picture, apart: float) -> dict:
         "below": max((x for x in near if x < apart), default=None),
         "above": min((x for x in near if x > apart), default=None),
     }  # fmt: skip
+
+
+def by_the_runs(going, picture) -> tuple[float, list[float], list[float]] | None:
+    """(how far y can be from the leading law, by each setting's own runs, at the settings that
+    were measured about as well as the check asks; those settings; the others)."""
+    told = picture.direct()
+    if not told:
+        return None
+    from research_loop.picture import CHECK
+
+    errors = picture._errors(picture.leader.fit) * picture.scale_at(picture.xs)
+    enough = 1.5 * picture.allowance(going.tolerance) / CHECK
+    well = [t for t, se in zip(told, errors, strict=True) if se <= enough]
+    if len(well) < 3:
+        well = told
+    xs = [x for x, _, _ in well]
+    return max(b for _, _, b in well), xs, [x for x, _, _ in told if x not in xs]
 
 
 def means(going, picture) -> dict | None:
@@ -348,15 +366,18 @@ def caveats(going, picture, apart, end) -> list[str]:
         rounds = going.rejected[end.law]
         out.append(f"{end.law}'s own predictions failed in round{'s' if len(rounds) > 1 else ''} "
                    f"{listed([str(r) for r in rounds], 9)}, before the later runs.")  # fmt: skip
-    if picture.standing:
-        told = picture.direct()
-        if told and not picture.exact:
-            x, _, most = max(told, key=lambda t: t[2])
+    if picture.standing and not picture.exact:
+        told = by_the_runs(going, picture)
+        if told:
+            most, well, few = told
             who = end.law or "one of the laws that still stand"
+            rest = "" if not few else (
+                f" (at {settings(few)} too few runs were made to say as much)")  # fmt: skip
             out.append(
                 f"That takes {who} to be right. The runs alone, whatever the law, put y within "
-                f"{share(most, picture.space)} of {picture.leader.name} at every setting measured "
-                f"(95%, all at once; the least sure is {number(x)})."
+                f"{share(most, picture.space)} of {picture.leader.name} at the "
+                f"{count(len(well), 'setting')} measured well, all at once with 95% "
+                f"confidence{rest}."
             )
     gap = going.menu.widest([x for x in picture.xs if x in going.menu])
     if gap:
@@ -529,8 +550,9 @@ def statement(going, last, end) -> dict:
             "beyond_the_range": beyond(going, picture.leader.fit),
             "next": next_steps(going, picture, last.bills, end),
         }  # fmt: skip
-        if picture.direct():
-            out["by_the_runs_alone"] = max(b for _, _, b in picture.direct())
+        told = by_the_runs(going, picture)
+        if told:
+            out["by_the_runs_alone"], out["measured_well"] = told[0], told[1]
         return out
     if not picture.eligible:
         return out
