@@ -91,8 +91,9 @@ listed. There are two ways to settle a question: name a law, or know y to within
 out the rivals or narrow what is said of y; a check across the whole range; and a last test, at the
 furthest setting, which is kept aside until then. It takes the first way it can pay for in full,
 and when it can pay for neither it aims for as well as it can, checks and tests that, and says
-what the rest would cost. The plan, its reason, its price and every prediction are in the ledger
-before the runs.
+what the rest would cost. Before it gives an answer it tries it where the runs speak most against
+it, and goes back to the first settings to see that the experiment has stayed the same. The plan,
+its reason, its price and every prediction are in the ledger before the runs.
 
 **What you get.** One of four answers: `found`, `known`, `inconclusive` or `none fits`; what goes
 with it (what was left out, how far apart the settings are, how close the runs alone hold y whatever
@@ -100,13 +101,17 @@ the law); and what is there for the next test:
 
 - the report's **What to test next**, with settings, runs and price;
 - `lab/tables/`, every run as a row, with what had been predicted for it;
-- the questions it has already asked next: each class of settings on its own, the part of the range
-  that a law fits, or, for an outcome that repeats exactly, which setting tells about which other
-  (`lab relate`, below) and then y at every setting there is.
+- the questions it has already asked next: each class of settings on its own; the part of the range
+  that a law fits; for an outcome that repeats exactly, which setting tells about which other
+  (`lab relate`, below) and then y at every setting there is; after a warm-up, the same again.
 
 Asked again it goes on from the runs already made, those of `lab ask` too, as long as the
 experiment's files are the same or give the same numbers again. A table of measurements you already
-have can be the start, and a person can be the one who measures: it says what it needs, and waits.
+have can be the start: with a `range` it says which rows to add, and without one it reads what is
+there and needs no `--runs`. A person can be the one who measures: it says what it needs, and waits.
+
+When every y is above zero it works on the log scale. Then y is the geometric mean of the runs,
+their typical value, and errors are shares of it. For the plain average set `space = "linear"`.
 
 [docs/going-on.md](docs/going-on.md) has how often it was right, and what it cannot see.
 
@@ -439,9 +444,10 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
   robust summaries and single runs are asked group by group, and their constants are not
   compared. Pooling takes the groups to follow one form of law.
 - Only the report of `lab go` has a plot.
-- `lab go` reads plain means of values, one group at a time (it asks each group in turn and does not
-  compare their constants). It chooses settings of one x: it does not vary a second condition, raise
-  a time limit that runs ran into, or think of a mechanism.
+- `lab go` reads plain values, one group at a time (it asks each group in turn and does not
+  compare their constants): no counts, successes or medians, and errors that an experiment gives
+  with its values are kept and not used. It chooses settings of one x: it does not vary a second
+  condition, raise a time limit that runs ran into, or think of a mechanism.
 
 ## Research that is not "y against x"
 

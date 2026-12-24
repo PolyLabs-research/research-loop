@@ -90,12 +90,25 @@ come out the same to the last hash as before.
 - **A check across the range and a last test before anything is claimed.** Without the check, five
   questions in 78 were settled and wrong by more than 10% (development only): the runs that tell laws
   apart sit where a ripple does not show.
+- **An answer is tried where it is weakest before it is given.** On truths that are on no list, the
+  one wrong answer in ten was off at a setting whose own runs already spoke against it.
+- **Laws weighted by the variances they are scored with** (`scatter.py`). Kepler takes a law's
+  constants from a fit weighted by numbers of runs and scores it with the variances, which is fine
+  for equal numbers. The loop does not spread its runs equally, and a true straight line under a
+  constant error was ruled out in 6 of 18 questions. The same module lets a setting's own scatter
+  have a say where a power of the mean does not describe it (Smyth's moderated variance), gives every
+  visit an error of its own when runs made at different times differ, and looks for a drift. Tried and
+  dropped: fitting the power to the logs of the variances, as Smyth does. It is less disturbed by one
+  wild setting, and far too sure of itself when an outcome is mostly the same and rarely not.
+- **Settings are measured in mixed order, and the first ones again at the end** (`experiment.py`).
+  Low settings used to come first, so a drift looked like something that x does.
 - **How laws miss is looked into, and asked about next** (`misses.py`, `chain.py`).
 - **Deciding is kept apart from doing.** `Going.decide` reads the runs and gives the next step, and
   changes nothing; what a step rests on is written in its plan. An earlier version changed its mind
   while deciding, and wrote plans, predictions and verdicts from a reading it had just given up.
 - **Runs are made in child processes**, numbered over all settings, and used again later only while the
-  experiment's files are the same or give the same numbers (`experiment.py`, `provenance.py`).
+  experiment's files are the same or give the same numbers (`experiment.py`, `provenance.py`). Even
+  then three are made again, since an experiment may read something that nobody watches.
 
 Not taken: a learned policy for choosing the next measurement. A sibling project is looking at those;
 in the studies so far simple rules came close to them.
