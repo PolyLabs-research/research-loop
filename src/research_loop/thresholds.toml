@@ -142,16 +142,16 @@ max_error_ratio = 0.25
 #
 # A settled question is good when what is said of y is within 10% of the truth at every whole number
 # of the range. The loop has at least this many times as many good ones as the same number of runs
-# shared evenly over fourteen settings fixed beforehand (the look: 1.4)...
+# shared evenly over fourteen settings fixed beforehand (the looks, 145 questions: 124 against 100)
 min_good_over_planned = 1.15
-# ... and this many times as many as `lab ask` on those settings (the look: 3.4).
+# and this many times as many as `lab ask` on those settings (the looks: 124 against 37).
 min_good_over_ask = 2.0
-# Of what it settles, at most this share is off by more than 10% somewhere (the look: none) ...
+# Of what it settles, at most this share is off by more than 10% somewhere (the looks: 0 of 124)
 max_bad = 0.10
-# ... and this share by more than 20%.
+# and this share by more than 20%.
 max_far = 0.03
 # Of the names it gives, at most this share are laws on the question's list that are not the truth
-# (the look: 0.01).
+# (the looks: 1 of 100).
 max_wrong = 0.10
 #
 # If a mark is missed: what went wrong is found out and written down, the run stays in the record as

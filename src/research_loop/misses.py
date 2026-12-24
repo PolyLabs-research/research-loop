@@ -8,6 +8,7 @@
     some settings a law fits everything but a few, which miss the same way and have no remainder
                   in common
     end           a law fits up to some setting (or from one), and y leaves it beyond
+    two parts     one law fits up to some setting, and another from the next on
     smooth        settings next to each other miss the same way: a bend that no curve here has
     fast          they do not, but right beside the setting that misses most y misses the same way:
                   y changes with x faster than settings this far apart can show
@@ -15,10 +16,11 @@
                   something besides the size of x matters
     unclear       neighbours do not miss together, and nobody looked right beside one
 
-`follow_ups` turns an answer into questions that the loop can ask by itself: each class on its own;
-the part of the range where a law fits; for an outcome that repeats exactly, and that no law gives
-exactly, which setting tells about which other (`lab relate`), and then y at every setting there is,
-when that can be paid for; and after a warm-up, the same question on runs made from then on.
+`follow_ups` turns an answer into questions that the loop can ask by itself: for an outcome that
+repeats exactly, and that no law gives exactly, which setting tells about which other (`lab
+relate`); each class on its own; the part of the range where a law fits, or each of two parts; for
+an exact outcome again, y at every setting there is, when that can be paid for; and after a warm-up,
+the same question on runs made from then on.
 """
 
 from __future__ import annotations
@@ -196,6 +198,20 @@ def _worst_class(misses: Sequence[tuple[float, float]], m: int) -> tuple[int, bo
     return worst, bool(alike >= OF_A_KIND)
 
 
+def two_parts(picture: Picture) -> tuple[int, str, str] | None:
+    """(how many settings the lower part has, the law that fits it, the one that fits the rest),
+    with six settings or more on either side. Of several places where it could be cut, the one
+    that takes the fewest constants, and then the one where both fit best."""
+    xs = picture.xs
+    cuts = range(6, len(xs) - 5)
+    told = without(picture, [end for k in cuts for end in (xs[k:], xs[:k])])
+    found = [
+        (low[2].n_constants + high[2].n_constants, -min(low[1], high[1]), k, low[0], high[0])
+        for k, low, high in zip(cuts, told[::2], told[1::2], strict=True) if low and high
+    ]  # fmt: skip
+    return min(found)[2:] if found else None
+
+
 def _each_follows(picture: Picture, m: int) -> bool:
     """Whether each class of x modulo m, with six settings or more in it, follows a law of its
     own."""
@@ -320,6 +336,15 @@ def how_they_miss(
         return out | {"kind": "end", "law": law, "left_out": left, "kept": [kept[0], kept[-1]],
                       "note": f"{law} fits {where}, and y leaves it "
                               f"{'beyond' if high else 'below'}"}  # fmt: skip
+    parts = two_parts(picture)
+    if parts is not None:
+        k, law, other = parts
+        xs = picture.xs
+        return out | {
+            "kind": "two parts", "law": law, "other_law": other, "kept": [xs[0], xs[k - 1]],
+            "beyond": [xs[k], xs[-1]], "note": (
+                f"{law} fits up to {xs[k - 1]:.12g}, and {other} from {xs[k]:.12g} on"
+        )}  # fmt: skip
     if alike > ALIKE:
         return out | {"kind": "smooth", "note": (
             f"{nearest}, and settings next to each other miss the same way: y bends in a way that "
@@ -384,6 +409,9 @@ def follow_ups(question: Question, body: dict, left: float) -> list[FollowUp]:
     misses = body.get("misses") or {"kind": None}
     left, kind, out = min(left, 1e6), misses["kind"], []  # 1e6: only minutes were set
     whole_numbers = question.step == 1.0
+    exact = bool(body.get("exact")) and whole_numbers
+    if exact:  # which setting tells about which other comes first, since it takes few runs
+        out.append(_ties(question, low, high, left))
     if kind == "classes" and whole_numbers and left >= A_CLASS * misses["modulus"]:
         m = misses["modulus"]
         for r in range(m):
@@ -392,15 +420,17 @@ def follow_ups(question: Question, body: dict, left: float) -> list[FollowUp]:
                 question, named, (low + (r - low) % m, high, float(m)),
                 f"{named.replace('-', ' ')} settings", f"the misses go with x modulo {m}",
             ))  # fmt: skip
-    elif kind == "end" and question.range is not None:
-        kept = misses["kept"]
-        span = (*kept, question.range[2]) if len(question.range) == 3 else tuple(kept)
-        out.append(_narrowed(
-            question, "part", span, f"{question.x} from {kept[0]:.12g} to {kept[1]:.12g}",
-            f"{misses['law']} fits this part of the range", misses["law"],
-        ))  # fmt: skip
-    elif body.get("exact") and whole_numbers:
-        out.append(_ties(question, low, high, left))
+    elif kind in ("end", "two parts") and question.range is not None:
+        parts = [("part", misses["kept"], misses["law"])]
+        if kind == "two parts":
+            parts = [("low", *parts[0][1:]), ("high", misses["beyond"], misses["other_law"])]
+        for name, (first, last), law in parts:
+            out.append(_narrowed(
+                question, name, (first, last, *question.range[2:]),
+                f"{question.x} from {first:.12g} to {last:.12g}",
+                f"{law} fits this part of the range", law,
+            ))  # fmt: skip
+    if exact:
         there, seen = int(high - low) + 1, len(body.get("measured") or [])
         if there <= MOST and 0 < there - seen <= left:
             asked = replace(

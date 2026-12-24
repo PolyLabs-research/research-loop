@@ -1,0 +1,276 @@
+{
+ "birthday": {
+  "right": false,
+  "why": "not settled",
+  "verdict": "inconclusive",
+  "law": null,
+  "runs": 1840,
+  "allowed": 2000,
+  "note": "y is known to 14.2% from 20 to 2000, checked to 20.0%, not to the 10% asked for; exp_power_up, drifting_power, power_times_exp and 4 more passed the last test at 2000; to name a law would take more than can be planned; to know y to 10% would take about 2,225 runs (an estimate: allow 2,800): 1,310 to pin y down, 780 to check the whole range and 135 for the last test; 160 runs of what was allowed are not used",
+  "seconds": 0.0,
+  "then": []
+ },
+ "coupons": {
+  "right": true,
+  "why": "within 3.5% of the truth",
+  "verdict": "known",
+  "law": null,
+  "runs": 1265,
+  "allowed": 2000,
+  "note": "which law it is stays open (5 still stand: drifting_power, broken_power, exp_power_down, power_times_exp and 1 more) and makes no practical difference: whichever is right, y is known to 8.7% everywhere from 5 to 300; broken_power, drifting_power, power_times_exp and 1 more passed the last test at 300",
+  "seconds": 3.1,
+  "then": []
+ },
+ "queue": {
+  "right": true,
+  "why": "not settled",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 980,
+  "allowed": 1500,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; power_times_exp fits up to 0.6686, and y leaves it beyond",
+  "seconds": 15.2,
+  "then": [
+   {
+    "question": "queue.go.part",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 310
+   }
+  ]
+ },
+ "insertion": {
+  "right": false,
+  "why": "not settled",
+  "verdict": "inconclusive",
+  "law": null,
+  "runs": 965,
+  "allowed": 1000,
+  "note": "y is known to about 13, in its own units, from 5 to 200; line_in_square and shifted_power passed the last test at 200; y is about zero, so a share of it cannot be reached and means nothing here; 35 runs of what was allowed are not used",
+  "seconds": 3.8,
+  "then": []
+ },
+ "pendulum": {
+  "right": true,
+  "why": "power, exponent 0.5000",
+  "verdict": "found",
+  "law": "power",
+  "runs": 82,
+  "allowed": 300,
+  "note": "power gives y exactly at every one of the 41 settings measured from 0.1 to 10; it passed the last test at 10",
+  "seconds": 0.7,
+  "then": []
+ },
+ "fall": {
+  "right": false,
+  "why": "not settled",
+  "verdict": "inconclusive",
+  "law": null,
+  "runs": 120,
+  "allowed": 300,
+  "note": "exp_power_up comes within 8.2% of y at every one of the 48 settings measured from 1 to 1000; the outcome repeats exactly, so exp_power_up is not the law itself, and at a setting that was not measured it can miss by more (allow 12.3%); it passed the last test at 1000; to have y at every setting there is would take 952 runs (every = true in the question); 204 runs of what was allowed are not used",
+  "seconds": 1.5,
+  "then": [
+   {
+    "question": "fall.go.relations",
+    "verdict": "none holds",
+    "law": null,
+    "relations": null,
+    "runs": 24
+   }
+  ]
+ },
+ "trickle": {
+  "right": true,
+  "why": "claims nothing",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 2992,
+  "allowed": 3000,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; shifted_power fits up to 0.6361, and y leaves it beyond",
+  "seconds": 12.0,
+  "then": [
+   {
+    "question": "trickle.go.part",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 1160
+   },
+   {
+    "question": "trickle.go.part.part",
+    "verdict": "inconclusive",
+    "law": null,
+    "relations": null,
+    "runs": 67
+   }
+  ]
+ },
+ "cache": {
+  "right": false,
+  "why": "no part found",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 120,
+  "allowed": 1500,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; s_curve comes nearest and misses by up to 24% (at 8). Right beside 8 y misses in the same way, while settings further off do not: y changes with x faster than settings this far apart can show",
+  "seconds": 3.7,
+  "then": []
+ },
+ "visitors": {
+  "right": true,
+  "why": "misses go with x modulo 7",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 1825,
+  "allowed": 2000,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; broken_power comes nearest and misses by up to 42% (at 7), and its misses go with what is left when x is divided by 7 (p = 0.003): each of those classes of settings needs a law of its own",
+  "seconds": 42.9,
+  "then": [
+   {
+    "question": "visitors.go.0-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 150
+   },
+   {
+    "question": "visitors.go.1-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 230
+   },
+   {
+    "question": "visitors.go.2-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 235
+   },
+   {
+    "question": "visitors.go.3-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 265
+   },
+   {
+    "question": "visitors.go.4-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 205
+   },
+   {
+    "question": "visitors.go.5-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 255
+   },
+   {
+    "question": "visitors.go.6-mod-7",
+    "verdict": "known",
+    "law": null,
+    "relations": null,
+    "runs": 205
+   }
+  ]
+ },
+ "ring7": {
+  "right": true,
+  "why": "ties at [7]",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 153,
+  "allowed": 200,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; exponential_area comes nearest and misses by up to 427136% (at 17), and right beside it (at 16 and 18) y is back: it jumps within a step of x there, or something besides how large x is makes a difference",
+  "seconds": 146.8,
+  "then": [
+   {
+    "question": "ring7.go.relations",
+    "verdict": "relations hold",
+    "law": null,
+    "relations": [
+     "y(7x) = 7 y(x)"
+    ],
+    "runs": 38
+   },
+   {
+    "question": "ring7.go.every",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 64
+   }
+  ]
+ },
+ "digits12": {
+  "right": false,
+  "why": "ties at no multiplier",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 144,
+  "allowed": 400,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; exp_root comes nearest and misses by up to 496% (at 25), and its misses go with what is left when x is divided by 4 (p = 0.005): each of those classes of settings needs a law of its own",
+  "seconds": 35.6,
+  "then": [
+   {
+    "question": "digits12.go.0-mod-4",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 21
+   },
+   {
+    "question": "digits12.go.1-mod-4",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 24
+   },
+   {
+    "question": "digits12.go.2-mod-4",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 25
+   },
+   {
+    "question": "digits12.go.3-mod-4",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 26
+   }
+  ]
+ },
+ "totient": {
+  "right": true,
+  "why": "ties at no multiplier",
+  "verdict": "none fits",
+  "law": null,
+  "runs": 86,
+  "allowed": 400,
+  "note": "no law on the list and none of the stand-in curves fits everything measured, also after measuring again where they missed; linear comes nearest and misses by up to 69% (at 17), and its misses go with whether x is odd or even (p = 0.003): each of those classes of settings needs a law of its own",
+  "seconds": 18.3,
+  "then": [
+   {
+    "question": "totient.go.even",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 23
+   },
+   {
+    "question": "totient.go.odd",
+    "verdict": "none fits",
+    "law": null,
+    "relations": null,
+    "runs": 20
+   }
+  ]
+ }
+}

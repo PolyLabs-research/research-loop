@@ -1,6 +1,8 @@
 # Twelve small systems, a range each, and nothing else
 
-@@RESULT@@
+**7 of 12 came out right the first time, and 9 after three faults that it showed were mended. In
+neither run was anything false said of y.** I had expected ten or more. The second run is no test: it
+shows that the faults are gone.
 
 `lab go` is given a system it can run, a range for x and a number of runs. It is told nothing about
 the system. Each of these has an answer that can be known by other means.
@@ -26,4 +28,31 @@ I expect ten or more of the twelve to come out right, and least of all of `queue
 near full load varies several times over) and `cache` (three settings beyond the step may look like
 a curve).
 
-`ask_all.py` holds the ranges, the runs allowed and the scoring.
+## What it said
+
+| System | First run | Right | After the mends | Right |
+| --- | --- | --- | --- | --- |
+| birthday | inconclusive: y to 14%, checked to 20%, after 1,840 of 2,000 runs | no | the same | no |
+| coupons | known, within 3.5% of the truth | yes | the same | yes |
+| queue | none fits: one law up to a load of 0.67, and y known to 3.6% in that part | yes | the same | yes |
+| insertion | inconclusive: "y is about zero" | no | found: a straight line in x squared, within 7.0% | yes |
+| pendulum | found: power, exponent 0.5000, after 82 of 300 runs | yes | the same | yes |
+| fall | inconclusive: a curve comes within 8.2% at all 48 settings, too near the 10% to promise it between them | no | the same | no |
+| trickle | none fits | yes | none fits, in two parts that change at 0.56 to 0.57 | yes |
+| cache | none fits, and no part found | no | none fits: one law up to 64 and another from 65, y known to 10% in each | no |
+| visitors | none fits: the misses go with x modulo 7; y known in each of the seven classes | yes | the same | yes |
+| ring7 | none fits; y(7x) = 7 y(x) and no other tie | yes | the same | yes |
+| digits12 | none fits; asked about classes of settings, and never about ties | no | y(2x) = y(x) and y(3x) = y(x) and no other; then y at every setting | yes |
+| totient | none fits, and no tie | yes | the same; then y at every setting | yes |
+
+The three faults: y was taken to be about zero when it was small beside its own largest value
+rather than beside its scatter (insertion); classes of settings were asked about before ties for an
+outcome that repeats exactly (digits12); and a step in the middle of the range was seen and not used
+(cache). `cache` is still counted as wrong, since I had written "a law of exponent 1" and it says no
+more than that y is known. The scores as the script gave them are in `scores-first.json` and
+`scores.json`.
+
+The lab itself (every run, prediction and report, 15 MB) is not kept here: the seeds are fixed, and
+`python examples/small-systems/ask_all.py` makes it again in about ten minutes. That script holds the
+ranges, the runs allowed and the scoring. One line of it was mended after the first two systems (a
+true/false that could not be written to the file); no score changed by it.

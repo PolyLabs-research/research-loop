@@ -918,7 +918,7 @@ class Going:
         def take(step: Step | End) -> Decision:
             return Decision(step, picture, apart, aside)
 
-        why, unit = "y is about zero and a share of it means nothing; ", self.unit(picture)
+        why, unit = f"{answer.near_zero(self)}; ", self.unit(picture)
         tested = self.passed(picture.names())
         if not tested and not self.filled:
             batch = self.evenly(picture, apart, 0.5)
@@ -1137,6 +1137,8 @@ class Going:
         if how["kind"] == "end":
             left, kept = how["left_out"], how["kept"]
             pairs = [(kept[1], left[0]) if left[0] > kept[1] else (left[-1], kept[0])]
+        elif how["kind"] == "two parts":
+            pairs = [(how["kept"][1], how["beyond"][0])]
         elif how["kind"] not in ("classes", "one setting", "some settings", "jumpy"):
             for x in how["worst"][:FEW]:
                 i = xs.index(x)

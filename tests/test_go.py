@@ -11,6 +11,7 @@ import pytest
 from research_loop import go as going
 from research_loop.experiment import Measurement, mixed, observe
 from research_loop.ledger import Ledger, check_order, entry_hash
+from research_loop.misses import follow_ups
 from research_loop.question import Question
 
 
@@ -346,7 +347,7 @@ def test_no_effect_is_told_with_a_bound_in_its_own_units():
     for key in range(6):
         out = go(Drawn(lambda x: 0.0, 10.0, added=True, key=key), runs=1000)
         assert out.verdict == "inconclusive" and out.runs > 800 and out.rounds <= 6
-        assert "passed the last test" in out.note and "means nothing here" in out.note
+        assert "passed the last test" in out.note and "10% of it is out of reach" in out.note
         if "no sign that y depends on x" not in out.note:  # by luck another law is a little ahead
             assert "does better than one value by" in out.note
             continue
@@ -357,6 +358,26 @@ def test_no_effect_is_told_with_a_bound_in_its_own_units():
         assert out.body["constants"]["law"] == out.body["leader"] == "constant"
         assert all(b["y"] == one["y"] for b in out.body["over_the_range"])
     assert said >= 4
+
+
+def test_small_beside_its_largest_is_not_about_zero():
+    """Swaps to sort x items: from 5 to 10,000 over the range, with a zero among the first runs. On
+    the linear scale most settings lie below a tenth of the largest, and it was taken for none."""
+    out = go(
+        Drawn(lambda x: x * (x - 1) / 4, 3.0, added=True), runs=1000, range=(5, 200), repeats=5
+    )
+    assert out.body["space"] == "linear" and "out of reach" not in out.note
+    assert out.verdict in ("found", "known", "none fits")
+
+
+def test_a_step_in_the_middle_is_told_as_two_parts():
+    out = go(Drawn(lambda x: x * (3 if x > 64 else 1), 0.05), runs=1500, range=(8, 512), repeats=5)
+    misses = out.body["misses"]
+    assert (out.verdict, misses["kind"]) == ("none fits", "two parts")
+    assert misses["kept"][1] <= 64 < misses["beyond"][0] <= 72
+    low, high = follow_ups(question(range=(8, 512)), out.body, 1000)
+    assert low.question.range[:2] == tuple(misses["kept"])
+    assert high.question.range[:2] == tuple(misses["beyond"])
 
 
 def test_a_slight_trend_is_not_called_none():

@@ -264,13 +264,12 @@ class Picture:
 
     @property
     def about_zero(self) -> bool:
-        """Whether y is close to zero over most of the range, next to the largest y measured or to
-        how well the settings' means are known."""
+        """Whether y is small beside how much the runs scatter, at more than half of the settings
+        measured: then a share of it cannot be reached with any number of runs one would make."""
         if not self.standing or self.space == "log" or self.exact:
             return False
-        noise = 2 * float(np.median(self._errors(self.leader.fit)))
-        near = np.abs(self.centre[self.lead]) < max(FLOOR * self.largest, noise)
-        return bool(np.mean(near) > 0.5)
+        lost = np.abs(self.seen) < 3 * self._errors(self.leader.fit)
+        return bool(np.mean(lost) > 0.5)
 
     def names(self, which: np.ndarray | None = None) -> list[str]:
         keep = np.ones(len(self.standing), dtype=bool) if which is None else which

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).parent  # as it was called, so that no report names somebody's folders
 sys.path.insert(0, str(HERE))
 import systems  # noqa: E402
 
@@ -102,7 +102,7 @@ def main() -> int:
         first, *others = [a.summary() for a in asked]
         good, why = judge(name, first, others, asked[0].body)
         scores[name] = {
-            "right": good, "why": why, "verdict": first["verdict"], "law": first.get("law"),
+            "right": bool(good), "why": why, "verdict": first["verdict"], "law": first.get("law"),
             "runs": sum(a.runs for a in asked), "allowed": runs, "note": first["note"],
             "seconds": round(time.time() - began, 1),
             "then": [{k: o.get(k) for k in ("question", "verdict", "law", "relations", "runs")}

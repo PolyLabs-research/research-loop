@@ -17,7 +17,11 @@ from kepler import predict
 from research_loop.curves import in_words
 
 MANY = 4  # names in a sentence, before "and 3 more"
-NEAR_ZERO = "y is about zero, so a share of it cannot be reached and means nothing here"
+
+
+def near_zero(going) -> str:
+    return ("y is small beside how much the runs scatter, so "
+            f"{going.tolerance:.0%} of it is out of reach")  # fmt: skip
 
 
 # ---- words for numbers ---------------------------------------------------------------------------
@@ -375,7 +379,7 @@ def unsettled(going, picture, bills, apart) -> str:
     if going.closed:
         return told + "; the table has no more to say (*What to test next* does)"
     if picture.about_zero:
-        return "; ".join([told, NEAR_ZERO, left(going)])
+        return "; ".join([told, near_zero(going), left(going)])
     rest = [b for b in bills if b.whole() or not b.arrives]
     return "; ".join([told, *_prices(going, rest, picture, apart), left(going)])
 
@@ -389,7 +393,7 @@ def roughly(going, picture, apart, bill, bills) -> str:
         told = f"{_nearly(going, picture)}; {_tested(going, picture.names())}"
     if picture.about_zero:
         told = _no_trend(going, picture) if flat(picture) else _about_zero(going, picture)
-        return "; ".join([told, _tested(going, picture.names()), NEAR_ZERO, left(going)])
+        return "; ".join([told, _tested(going, picture.names()), near_zero(going), left(going)])
     if flat(picture):
         told = (f"{_no_trend(going, picture)}, checked to {share(bill.level)}; "
                 f"{_tested(going, picture.names())}")  # fmt: skip
