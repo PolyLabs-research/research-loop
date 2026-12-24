@@ -14,7 +14,7 @@ from research_loop.analysis import _fit_one, prediction_body, runs_of
 from research_loop.experiment import in_children, observe, record_of, same_outcome
 from research_loop.ledger import Ledger, LedgerError
 from research_loop.menu import Menu, half_way, menu_for, right_beside
-from research_loop.misses import classes, odd_one, one_end
+from research_loop.misses import classes, how_they_miss, odd_one, one_end
 from research_loop.picture import Picture
 from research_loop.provenance import Watch, experiment_files, experiment_sha256
 from research_loop.question import Question, QuestionError
@@ -288,6 +288,20 @@ def test_the_odd_setting_and_the_end_are_found():
     p = picture(rows(lambda x: power(x) * (1.5 if x > 100 else 1), 4, 0.05))
     left, law = one_end(p)
     assert left == [128, 192, 256] and law == "power"
+
+
+def test_odd_settings_that_act_as_the_next_even_ones_are_told():
+    """The steps a random walk takes to leave a square: side 5 is as good as side 6. The effect
+    fades as the side grows, so that a law fits from 8 on; but each kind follows a law of its own,
+    and that accounts for every side."""
+    told = []
+    for key in range(8):
+        walk = lambda x: (x + x % 2) ** 2.0  # noqa: E731
+        xs = (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 21, 23, 26, 31, 46, 68, 87)
+        p = picture(rows(walk, key, 0.8, 120, xs), span=(4, 100))
+        assert not p.standing
+        told.append(how_they_miss(p)["kind"])
+    assert told.count("classes") >= 7
 
 
 # ---- how runs scatter ----------------------------------------------------------------------------

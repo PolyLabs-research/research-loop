@@ -196,6 +196,13 @@ def _worst_class(misses: Sequence[tuple[float, float]], m: int) -> tuple[int, bo
     return worst, bool(alike >= OF_A_KIND)
 
 
+def _each_follows(picture: Picture, m: int) -> bool:
+    """Whether each class of x modulo m, with six settings or more in it, follows a law of its
+    own."""
+    others = [[x for x in picture.xs if int(x) % m != r] for r in range(m)]
+    return all(told is not None for told in without(picture, others))
+
+
 def _a_few(picture: Picture, misses: Sequence[tuple[float, float]]) -> tuple | None:
     """(some settings that all miss the same way, a law that fits everything else, how far y lies
     from it there): from two of them to a third of all. The settings that miss the best law pull it
@@ -278,7 +285,9 @@ def how_they_miss(
     if split is not None and split[0] > 2 and not _worst_class(misses, split[0])[1]:
         split = None
     split = split or _odd_and_even(picture)
-    if split is not None and (end is None or split[1] < 0.001):
+    # a law for each class accounts for every setting, and one that ends somewhere does not
+    if split is not None and (
+        end is None or split[1] < 0.001 or _each_follows(picture, split[0])):  # fmt: skip
         m, p = split
         which = "whether x is odd or even" if m == 2 else f"what is left when x is divided by {m}"
         worst = _worst_class(misses, m)[0]
