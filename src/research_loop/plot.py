@@ -1,7 +1,7 @@
 """One small chart for a report, as an SVG file: what was measured, and what is said of y over the
 range. No plotting library is needed, and it follows the reader's light or dark theme.
 
-Every number in it is also in the report's tables."""
+The measured values and what is said of y are also in the report's tables."""
 
 from __future__ import annotations
 
@@ -15,10 +15,11 @@ LEFT, RIGHT, TOP, BOTTOM = 78, 20, 62, 54
 STYLE = """
 .s{fill:#ffffff}.t{fill:#191919}.u{fill:#666666}.g{stroke:#e6e6e6}.b{fill:#257de0;fill-opacity:.14}
 .l{stroke:#257de0}.n{stroke:#8a8a8a}.k{fill:#257de0}.d{fill:#f47230}.e{stroke:#f47230}.r{stroke:#ffffff}
-.o{fill:#ffffff;stroke:#f47230}
+.o{fill:#ffffff;stroke:#f47230}.x{stroke:#8a8a8a}.a{fill:#ffffff;stroke:#8a8a8a}
 @media (prefers-color-scheme:dark){.s{fill:#191919}.t{fill:#efefef}.u{fill:#9c9c9c}
 .g{stroke:#333333}.b{fill:#338ced;fill-opacity:.22}.l{stroke:#338ced}.k{fill:#338ced}
-.d{fill:#e76624}.e{stroke:#e76624}.r{stroke:#191919}.o{fill:#191919;stroke:#e76624}}
+.d{fill:#e76624}.e{stroke:#e76624}.r{stroke:#191919}.o{fill:#191919;stroke:#e76624}
+.a{fill:#191919}}
 text{font:13px system-ui,-apple-system,'Segoe UI',sans-serif}
 """
 
@@ -36,7 +37,7 @@ def ticks(low: float, high: float, log: bool, most: int = 8) -> list[float]:
                 return out
         if len(out) > most:
             return out[:: math.ceil(len(out) / most)]
-        log = False  # less than one round number across: ticks as on a plain axis
+        # less than one round number across: ticks as on a plain axis
     rough = (high - low) / (most - 2)
     size = 10.0 ** math.floor(math.log10(rough))
     step = next(m * size for m in (1, 2, 5, 10) if m * size >= rough)
@@ -54,16 +55,19 @@ def _number(value: float) -> str:
 
 def chart(
     band: Sequence[dict], points: Sequence[dict], *, x: str, y: str, title: str, said: str,
-    log_x: bool, log_y: bool,
+    log_x: bool, log_y: bool, failed: Sequence[float] = (), apart: dict | None = None,
 ) -> str:  # fmt: skip
     """`band`: {"x", "y", "low", "high"} along the range (without "low" and "high" a line alone is
-    drawn, for a law that does not fit); `points`: {"x", "y", "low", "high",
-    "last"} for each measured setting (`last`: the one kept aside for the last test). `said`
-    names the band in the legend."""
+    drawn); `points`: {"x", "y", "low", "high", "last"} for each measured setting (`last`: one kept
+    aside for a last test). `said` names the band in the legend; `failed` are the settings where
+    runs gave no number, and `apart` {"x", "y"} the setting left out."""
     fitted = all("low" in b for b in band)
     band = [b for b in band if all(math.isfinite(v) for v in b.values())]
     points = [p for p in points if math.isfinite(p["y"])]
     xs = [b["x"] for b in band] + [p["x"] for p in points]
+    failed = [x for x in failed if x > 0 or not log_x]
+    if apart and math.isfinite(apart["y"]) and (apart["y"] > 0 or not log_y):
+        points = [*points, {**apart, "low": apart["y"], "high": apart["y"], "left": True}]
     ys = [p[k] for p in points for k in ("y", "low", "high")] + [b["y"] for b in band]
     if len(set(xs)) < 2:
         return ""
@@ -72,7 +76,7 @@ def chart(
     if not ys:
         return ""
     fx, fy = (math.log10 if log else float for log in (log_x, log_y))
-    x0, x1 = min(map(fx, xs)), max(map(fx, xs))
+    x0, x1 = min(map(fx, [*xs, *failed])), max(map(fx, [*xs, *failed]))
     y0, y1 = min(map(fy, ys)), max(map(fy, ys))
     room = 0.08 * ((y1 - y0) or abs(y1) or 1.0)
     y0, y1 = y0 - room, y1 + room
@@ -114,12 +118,32 @@ def chart(
         cx, cy = px(p["x"]), py(p["y"])
         out.append(f'<line class="e" stroke-width="1.5" x1="{cx:.1f}" x2="{cx:.1f}" '
                    f'y1="{py(p["low"]):.1f}" y2="{py(p["high"]):.1f}"/>')  # fmt: skip
-        look = 'class="o" stroke-width="2" r="4"' if p.get("last") else (
+        look = 'class="a" stroke-width="2" r="4"' if p.get("left") else (
+            'class="o" stroke-width="2" r="4"' if p.get("last") else
             'class="d r" stroke-width="1.5" r="4.5"')  # fmt: skip
         out.append(f'<circle {look} cx="{cx:.1f}" cy="{cy:.1f}"/>')
+    for at in failed:
+        cx, cy = px(at), HEIGHT - BOTTOM - 6
+        out.append(f'<path class="x" stroke-width="2" d="M{cx - 4:.1f} {cy - 4}l8 8m0 -8l-8 8"/>')
+    exact = all(p["low"] == p["high"] for p in points)
+    x += " (log scale)" if log_x else ""
+    y += " (log scale)" if log_y else ""
     out += [
         f'<text class="t" x="{LEFT}" y="20" font-weight="600">{escape(title)}</text>',
-        *_legend(said if band else "", fitted, any(p.get("last") for p in points)),
+        *_legend(
+            said if band else "",
+            fitted,
+            exact,
+            [
+                text
+                for text, there in (
+                    ("a last test", any(p.get("last") for p in points)),
+                    ("left out", bool(apart)),
+                    ("no number", bool(failed)),
+                )
+                if there
+            ],
+        ),
         f'<text class="u" x="{LEFT + wide / 2:.0f}" y="{HEIGHT - 12}" text-anchor="middle">'
         f"{escape(x)}</text>",
         f'<text class="u" transform="translate(16 {TOP + tall / 2:.0f}) rotate(-90)" '
@@ -129,7 +153,7 @@ def chart(
     return "\n".join(out) + "\n"
 
 
-def _legend(said: str, fitted: bool, last: bool) -> list[str]:
+def _legend(said: str, fitted: bool, exact: bool, others: Sequence[str]) -> list[str]:
     at, row = LEFT, 43
     out = []
     if said:
@@ -139,11 +163,15 @@ def _legend(said: str, fitted: bool, last: bool) -> list[str]:
         out.append(f'<path {look} d="M{at} {row - 4}h20"/>')
         out.append(f'<text class="u" x="{at + 26}" y="{row}">{escape(said)}</text>')
         at += 26 + int(6.7 * len(said)) + 22
-    shown = [('class="d" r="4.5"', "measured, with 2 standard errors")]
-    if last:
-        shown.append(('class="o" stroke-width="2" r="4"', "the last test"))
-    for look, text in shown:
-        out.append(f'<circle {look} cx="{at + 5}" cy="{row - 4}"/>')
+    marks = {"a last test": 'class="o" stroke-width="2" r="4"',
+             "left out": 'class="a" stroke-width="2" r="4"'}  # fmt: skip
+    told = "measured" if exact else "measured, ± 2 standard errors"
+    for text in (told, *others):
+        if text == "no number":
+            out.append(f'<path class="x" stroke-width="2" d="M{at + 1} {row - 8}l8 8m0 -8l-8 8"/>')
+        else:
+            look = marks.get(text, 'class="d" r="4.5"')
+            out.append(f'<circle {look} cx="{at + 5}" cy="{row - 4}"/>')
         out.append(f'<text class="u" x="{at + 16}" y="{row}">{text}</text>')
         at += 16 + int(6.7 * len(text)) + 22
     return out

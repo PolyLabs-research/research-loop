@@ -5,10 +5,13 @@ therefore keeps this wider list in play beside the question's own laws, for thre
 named only when no curve as simple as it does nearly as well; what is said of y over the range
 holds whichever of them is right; and new runs are spent where they still differ.
 
+**No constant but the level.** `constant`: y does not depend on x.
+
 **Two constants.** y, or log y, is a straight line in a power of x. The powers are Tukey's ladder,
 -1, -1/2, 0 (log x), 1/2, 1, 3/2, 2, 3. Five of the sixteen are laws Kepler already has: the
 logarithm and the straight line (y against log x and x), the power law, the exponential and the
-exponential in x^2 (log y against log x, x and x^2). The other eleven are here.
+exponential in x^2 (log y against log x, x and x^2). The other eleven are here. All sixteen are in
+play whether the question lists them or not.
 
 **Three constants, and one of four.** One more bend: a power law times an exponential, a power law
 whose exponent drifts, log y straight in any power of x (two curves: powers above 0 and powers below
@@ -19,6 +22,8 @@ They are Kepler laws like any other (fitted, ranked and tested the same way), wr
 straight-line fit to the data gives starting constants close to the answer. They are descriptions:
 nothing here says why y should follow one. Nor are they every shape there is. A ripple, a jump or
 a second hump is on no list, and the check across the range (`research_loop.go`) is what shows it.
+
+Their names are taken: a question may not give one of them to a law of its own (`TAKEN`).
 """
 
 from __future__ import annotations
@@ -42,7 +47,39 @@ LADDER = {  # name: (the power, how it is written)
 POWERS = (0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4)
 LEAST = 0.02  # the powers of `exp_power_up` and `exp_power_down` stay this far from 0 (see below)
 WITHOUT_ZERO = ("inverse", "inverse_root", "root", "three_halves")  # powers that need x > 0
-FROM_KEPLER = ("shifted_power", "relaxation")
+FROM_KEPLER = (
+    "constant", "logarithmic", "linear", "power", "exponential", "exponential_area",
+    "shifted_power", "relaxation",
+)  # fmt: skip
+WORDS = {  # what a law or a curve is, for a reader
+    "constant": "y does not depend on x",
+    "logarithmic": "a straight line in log x",
+    "linear": "a straight line in x",
+    "power": "a power of x",
+    "exponential": "an exponential in x",
+    "exponential_area": "an exponential in x squared",
+    "shifted_power": "a power of x added to a level",
+    "relaxation": "a level approached exponentially",
+    "line_in_inverse": "a straight line in 1/x",
+    "line_in_inverse_root": "a straight line in 1 over the root of x",
+    "line_in_root": "a straight line in the root of x",
+    "line_in_three_halves": "a straight line in x to the 3/2",
+    "line_in_square": "a straight line in x squared",
+    "line_in_cube": "a straight line in x cubed",
+    "exp_inverse": "log y a straight line in 1/x",
+    "exp_inverse_root": "log y a straight line in 1 over the root of x",
+    "exp_root": "log y a straight line in the root of x",
+    "exp_three_halves": "log y a straight line in x to the 3/2",
+    "exp_cube": "log y a straight line in x cubed",
+    "power_times_exp": "a power of x times an exponential",
+    "drifting_power": "a power of x whose exponent drifts with x",
+    "exp_power_up": "log y a straight line in some power of x above 0",
+    "exp_power_down": "log y a straight line in some power of x below 0",
+    "s_curve": "an S-shaped curve that levels off",
+    "broken_power": "a power of x that changes exponent",
+}
+TAKEN = frozenset(WORDS) - frozenset(FROM_KEPLER)  # names no question's own law may have
+_MADE: dict[str, Law] = {}  # the curves as they were last made known to Kepler
 
 
 def _start(value: float, scale: float = 1.0) -> float:
@@ -152,10 +189,8 @@ def stand_ins(low: float, high: float, space: str) -> tuple[str, ...]:
     made: dict[str, Law] = {}
 
     def add(name: str, formula: str, constants: tuple[str, ...], guess: Callable, above: bool):
-        if above and not positive:
-            return
-        told = "a curve that stands in for a law nobody listed (research_loop.curves)"
-        made[name] = Law(name, formula, constants, told, guess, positive_x=above)
+        if positive or not above:
+            made[name] = Law(name, formula, constants, WORDS[name], guess, positive_x=above)
 
     for name, (power, text) in LADDER.items():
         above = name in WITHOUT_ZERO
@@ -177,7 +212,12 @@ def stand_ins(low: float, high: float, space: str) -> tuple[str, ...]:
         four = ("a", "b", "x0", "c")
         add("broken_power", "a*x**b*(1 + (x/x0)**6)**(c/6)", four, _broken, True)
     for name, law in made.items():
-        if name in LIBRARY:
-            raise ValueError(f"Kepler now has a law called {name!r}: rename the curve")
-        LAWS[name] = law
-    return (*made, *(n for n in FROM_KEPLER if positive or not LAWS[n].positive_x))
+        if name in LIBRARY or (name in LAWS and LAWS[name] is not _MADE.get(name)):
+            raise ValueError(f"a law called {name!r} is there already: y = {LAWS[name].formula}")
+        LAWS[name] = _MADE[name] = law
+    return (*(n for n in FROM_KEPLER if positive or not LAWS[n].positive_x), *made)
+
+
+def in_words(name: str) -> str:
+    """What a law is, in words: a stand-in's, or the description a law of the question's own has."""
+    return WORDS.get(name) or (LAWS[name].description if name in LAWS else "")

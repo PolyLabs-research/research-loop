@@ -194,7 +194,17 @@ def fit_laws(
         ]
     runs = runs_of(rows, space, robust=question.robust, summary=question.summary)
     varying = question.scatter == "varying" and question.summary == "mean"
-    return [fit_runs(law, runs, varying=varying) for law in laws]
+    return [_fit_one(law, runs, varying) for law in laws]
+
+
+def _fit_one(law: str, runs: Runs, varying: bool) -> Fit:
+    """Kepler's fit. One whose errors are beyond the arithmetic (constants that send the law out
+    of range) is a fit that failed, and does not end the question for the other laws."""
+    try:
+        return fit_runs(law, runs, varying=varying)
+    except np.linalg.LinAlgError as exc:
+        why = f"its errors could not be worked out ({exc})"
+        return dataclasses.replace(fit_runs(law, runs), success=False, message=why)
 
 
 def scatter_summary(question: Question, observations: Sequence[Observation], space: str) -> dict:
@@ -320,7 +330,13 @@ def judge_prediction(
             if not np.all(np.isfinite(own)) or np.any(own <= 0):
                 note = "a held-out setting has too few runs for its median's error"
                 return {**untested, "note": note}
-        test = varying_heldout_statistic(centre, parts, new, prediction["dispersion_design"])
+        try:
+            test = varying_heldout_statistic(centre, parts, new, prediction["dispersion_design"])
+        except np.linalg.LinAlgError:
+            # means that scatter about zero have no logarithm for the variance to follow, and the
+            # fitted variances can then differ beyond what the arithmetic holds
+            note = "the scatter does not follow the mean in any way that could be fitted"
+            return {**untested, "note": f'{note}; ask with scatter = "pooled"'}
         if not test.tested:
             return {**untested, "note": test.note}
         d2, p, reference = test.d2, test.p, test.reference

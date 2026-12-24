@@ -150,12 +150,14 @@ def run_go(world: World, regime: str, how: str | None = None) -> dict:
     if how:
         rng = np.random.default_rng([33, *world.key])
         going._Going = type("Without", (_Without,), {"how": how, "rng": rng})
+    ledger = Ledger(None)
     try:
-        out = going.go(question, world, Ledger(None), runs=budget)
+        out = going.go(question, world, ledger, runs=budget)
     finally:
         going._Going = kept
     body = out.body
     return {
+        "quoted": quoted(ledger),
         "verdict": out.verdict, "law": out.law, "runs": out.runs, "rounds": out.rounds,
         "width": body.get("width"), "band": body.get("over_the_range"),
         "beyond": body.get("beyond_the_range") if out.law else None,
@@ -169,6 +171,18 @@ def said_beyond(fit) -> list[dict]:
     if not all(map(math.isfinite, (y, low, high))):
         return []
     return [{"x": 2.0 * FURTHEST, "y": y, "low": low, "high": high}]
+
+
+def quoted(ledger: Ledger) -> float | None:
+    """What the loop first said an answer would take in all: the runs made when it first took a
+    route, the route, the check across the range and the last test."""
+    for entry in ledger.of("plan"):
+        plan = entry["body"]
+        goal = {going.NAME: "name", going.KNOW: "know"}.get(plan["step"])
+        if goal:
+            after = sum(plan["unchecked"].values())
+            return plan["spent"] + plan["prices"][goal]["runs"] + after
+    return None
 
 
 def run_planned(world: World, regime: str, runs: int) -> dict:
@@ -226,7 +240,7 @@ def run_ask(world: World, regime: str) -> dict:
 
 def score(world: World, name: str, same: dict, told: dict) -> dict:
     out = {k: told[k] for k in ("verdict", "law", "runs", "rounds", "width")}
-    out["prices"] = told.get("prices")
+    out["prices"], out["quoted"] = told.get("prices"), told.get("quoted")
     law = told["law"]
     out["right"] = law is not None and (law == name or law in same.get(name, ()))
     out["wrong"] = law is not None and not out["right"]

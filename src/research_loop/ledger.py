@@ -19,12 +19,16 @@ A study's ledger holds these kinds, in the order a study writes them:
     observations   what the run measured: rows, and the offset and hash of every record used
     verdict        the judgement, citing the predictions, the run and the observations
 
-(`plan` is kept so that lattice-lab's own ledgers load.) A project's data ledger
-(`research_loop.data`) is the same file format with kinds of its own.
+(`plan` is what `lab go` writes before each round, and what lattice-lab's own ledgers hold.) A
+project's data ledger (`research_loop.data`) is the same file format with kinds of its own.
+
+Several commands may write to one ledger at a time: each entry is written under a lock, after
+reading what the others have added, so the chain stays one chain.
 
 `check_order` is the order check: every verdict's predictions come before the run that tested
 them, every record of that run lies past the end the records file had when it started, and no run
-that tested a prediction had been fitted before.
+that tested a prediction had been fitted before. Every record that any entry used is there as its
+hash says, and the values an entry holds are the ones in its records.
 """
 
 from __future__ import annotations
@@ -37,6 +41,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+try:
+    import fcntl
+except ImportError:  # not a Unix: one command at a time, then
+    fcntl = None
 
 GENESIS = "0" * 64
 KINDS = (
@@ -100,12 +109,17 @@ class Ledger:
         self._clock = clock or _now
         self._entries: list[dict] = []
         self._by_hash: dict[str, dict] = {}
+        self._size = 0  # bytes of the file read or written so far
         self.truncated = False
         if self.path is not None and self.path.is_file():
             self._load()
 
     def _load(self) -> None:
-        lines = self.path.read_bytes().split(b"\n")
+        self._read(self.path.read_bytes())
+
+    def _read(self, data: bytes) -> None:
+        """Take in the lines of `data`, which follows what was read before."""
+        lines = data.split(b"\n")
         for number, line in enumerate(lines, 1):
             if not line.strip():
                 continue
@@ -115,11 +129,39 @@ class Ledger:
                 if number == len(lines):  # an interrupted last write: the file's tail only
                     self.truncated = True
                     continue
-                raise LedgerError(f"{self.path}:{number}: not JSON") from None
+                raise LedgerError(f"{self.path}: entry {len(self._entries)} is not JSON") from None
             if not isinstance(entry, dict) or not {"seq", "kind", "hash", "body"} <= set(entry):
-                raise LedgerError(f"{self.path}:{number}: not a ledger entry")
+                raise LedgerError(f"{self.path}: line {number} is not a ledger entry")
             self._entries.append(entry)
             self._by_hash[entry["hash"]] = entry
+        self._size += len(data)
+
+    def mend(self) -> str | None:
+        """Cut off a partial last line, which an interrupted write left: that entry never took
+        effect. Says what was done, or None when there was nothing to do."""
+        if not self.truncated:
+            return None
+        with self.path.open("r+b") as f:
+            data = f.read()
+            self._size = data.rfind(b"\n") + 1
+            f.truncate(self._size)
+        self.truncated = False
+        return f"cut an unfinished entry off the end of {self.path.name}"
+
+    def _catch_up(self, f) -> None:
+        """Read the entries that another command has written since we last looked."""
+        size = f.seek(0, os.SEEK_END)
+        if size == self._size:
+            return
+        if size < self._size:
+            raise LedgerError(f"{self.path} is shorter than it was: something has cut it")
+        f.seek(self._size)
+        head, known = self.head, len(self._entries)
+        self._read(f.read())
+        if self.truncated:
+            raise LedgerError(f"{self.path} ends in a partial line; ask again to repair it")
+        if len(self._entries) > known and self._entries[known].get("prev") != head:
+            raise LedgerError(f"{self.path}: what another command wrote does not follow on")
 
     @property
     def entries(self) -> list[dict]:
@@ -142,11 +184,25 @@ class Ledger:
     def of(self, kind: str) -> list[dict]:
         return [e for e in self._entries if e["kind"] == kind]
 
-    def append(self, kind: str, body: dict) -> dict:
+    def append(self, kind: str, body: dict, expect: int | None = None) -> dict:
+        """Write one entry. `expect`: the number it must get (a question's records file is named
+        after it), or nothing is written."""
         if kind not in self.kinds:
             raise ValueError(f"unknown ledger kind {kind!r}")
         if self.truncated:
             raise LedgerError(f"{self.path} ends in a partial line; repair it before appending")
+        if self.path is None:
+            return self._write(kind, body, expect, None)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a+b") as f:
+            if fcntl is not None:
+                fcntl.flock(f, fcntl.LOCK_EX)  # let go when the file is closed
+            self._catch_up(f)
+            return self._write(kind, body, expect, f)
+
+    def _write(self, kind: str, body: dict, expect: int | None, f) -> dict:
+        if expect is not None and expect != len(self._entries):
+            raise LedgerError("another command has just written to this ledger: ask again")
         entry = {
             "seq": len(self._entries),
             "kind": kind,
@@ -155,12 +211,12 @@ class Ledger:
             "body": clean(body),
         }
         entry["hash"] = entry_hash(entry)
-        if self.path is not None:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a") as f:
-                f.write(canonical(entry) + "\n")
-                f.flush()
-                os.fsync(f.fileno())
+        if f is not None:
+            line = (canonical(entry) + "\n").encode()
+            f.write(line)
+            f.flush()
+            os.fsync(f.fileno())
+            self._size += len(line)
         self._entries.append(entry)
         self._by_hash[entry["hash"]] = entry
         return entry
@@ -241,7 +297,7 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
     observations used lies past the end the records file had when the run started, with the
     content its hash says. Empty when every verdict passes."""
     directory = Path(directory)
-    problems = []
+    problems = _records_as_used(ledger, directory)
     for verdict in ledger.of("verdict"):
         cites = verdict["body"].get("cites") or {}
         if cites.get("group_verdicts"):
@@ -277,6 +333,38 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
             problems.append(f"{where}: run, observations and verdict are out of order")
         problems += _records_order(where, directory, run, observed)
         problems += _used_once(ledger, where, cites, observed)
+    return problems
+
+
+def _records_as_used(ledger: Ledger, directory: Path) -> list[str]:
+    """Whether every observations entry's records are there and say what the entry says: their
+    hashes, and the (x, seed, y) that the fits used (`taken`)."""
+    problems, files = [], {}
+    for entry in ledger.of("observations"):
+        body, refs = entry["body"], entry["body"].get("records") or []
+        try:
+            name = ledger.get(body["run"])["body"].get("records_file")
+        except (KeyError, LedgerError):
+            continue  # an entry of another kind of ledger, or a run that is not there
+        if not refs or not name:
+            continue
+        if name not in files:
+            files[name] = {
+                at: (digest, line) for at, digest, line in record_lines(directory / name)
+            }
+        where = f"observations {entry['seq']}"
+        where += f", group {body['group']}" if body.get("group") else ""
+        there = [files[name].get(ref["offset"], (None, b"")) for ref in refs]
+        bad = sum(digest != ref["sha256"] for (digest, _), ref in zip(there, refs, strict=True))
+        if bad:
+            problems.append(
+                f"{where}: {bad} of its {len(refs)} records are missing from "
+                f"{Path(name).name}, or changed"
+            )
+        elif body.get("taken") is not None:
+            said = [json.loads(line) for _, line in there]
+            if [[float(r["x"]), r["seed"], r["y"]] for r in said] != body["taken"]:
+                problems.append(f"{where}: the values it holds are not those of its records")
     return problems
 
 

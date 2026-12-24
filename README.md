@@ -48,6 +48,61 @@ The report (`lab/reports/exit-time-0.md`) gives the law, `y = a*x**b` with b = 1
 from the fit settings alone, each law's predictions with the ledger entry that recorded them,
 the held-out measurements, the tests, and whether the verdict survives leaving settings out.
 
+## Letting it go on by itself
+
+`lab ask` answers with the settings you chose, and stops when they are used up. `lab go` is given a
+range and what it may spend, and makes the choices: which settings, how many runs at each, what to
+do about what it sees, and when to stop.
+
+```toml
+id = "exit-time"
+x = "side of the square"
+y = "steps to leave"
+range = [4, 100]                         # whole numbers from 4 to 100; [4, 100, 2] for even ones
+
+[experiment]
+kind = "function"
+function = "experiment.py:run"
+```
+
+```bash
+lab go exit-time.toml --runs 6000        # or --minutes 30, of the experiment's own time
+```
+
+Each round it fits the laws and a list of plain curves that stand in for a law nobody listed, says
+how well y is known over the range whichever of those still standing is right, and takes the step
+that is worth most: runs where the laws still differ, more runs where one low draw may have misled
+it, a check across the whole range before anything is claimed of it, and a last test at the furthest
+setting, kept aside until then. The plan, its reason, its price and every prediction are in the
+ledger before the runs. It stops when a law is named, when y is known to within the `tolerance`
+(10% unless you say), when nothing fits, or when no answer can be had for what is left, and then
+says what one would cost.
+
+This is what it did with the file above, unasked:
+
+```
+round 1: first look ...: 26 x 20, 46 x 20, 87 x 20
+round 2: look again (no law or curve fits everything measured; is it a low draw ...): 5 x 20
+...
+none fits: ... its misses go with whether x is odd or even: each of those classes of settings needs
+           a law of its own
+asking next, because the misses go with x modulo 2: exit-time.go.even
+asking next, because the misses go with x modulo 2: exit-time.go.odd
+```
+
+It was right: that walk leaves a square of side 5 where it leaves one of side 6. When an outcome
+repeats exactly and no law fits, what it asks next is `lab relate` (below).
+
+Whatever it ends with is there for the next test. The report says **what to test next** and about how
+many runs that takes; `lab/tables/` has every run as a row, with what had been predicted for it;
+and `lab go` on the same question goes on from the runs already made (those of `lab ask` too), after
+making one of them again to see that it is still the same experiment. A table of measurements you
+already have can be the start: it reads them all and says what to measure next. A person can be the
+one who measures: it says what it needs, and waits.
+
+[docs/going-on.md](docs/going-on.md) has how it decides, how often it was right, and what it cannot
+see.
+
 ## Four kinds of experiment
 
 | `kind` | The experiment is | You give |
@@ -220,6 +275,7 @@ built for, a limit approached as x**(-2/3) (tests/test_own_laws.py), the limit's
 | Verdict | Meaning |
 | --- | --- |
 | found | One law passed its held-out test, no rival as simple is within 10 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
+| known | (`lab go`) No single law, but y is known to within the tolerance everywhere in the range, whichever of the laws and curves still standing is right |
 | fragile | A law passed, but the verdict changes when some fitted setting is left out |
 | inconclusive | Laws that passed are too close to call, or nothing could be tested |
 | approximate | No law passed its held-out test exactly, but one law's recorded predictions provably came within the question's `tolerance` of every held-out setting (only with a tolerance set) |
@@ -311,6 +367,7 @@ ledger when asked again. A question that has been answered is not run again; `--
 anew, and the ledger counts every question asked, since asking many turns up chance fits.
 
 ```bash
+lab go q.toml --runs 2000   # go on by itself, from whatever has been measured
 lab relate q.toml   # which settings tell about which others (when no law fits)
 lab verify lab      # no entry edited; predictions before runs; sample records made again
 lab report          # rebuild the last report from the ledger alone
@@ -374,7 +431,10 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - Groups are pooled to find the law only for values with repeated runs; counts, successes,
   robust summaries and single runs are asked group by group, and their constants are not
   compared. Pooling takes the groups to follow one form of law.
-- The report is text and tables, with no plot.
+- Only the report of `lab go` has a plot.
+- `lab go` reads plain means of values, one group at a time (it asks each group in turn and does not
+  compare their constants). It chooses settings of one x: it does not vary a second condition, raise
+  a time limit that runs ran into, or think of a mechanism.
 
 ## Research that is not "y against x"
 

@@ -38,7 +38,7 @@ from research_loop import data
 from research_loop import study as studies
 from research_loop.ledger import Ledger, LedgerError, canonical, check_order, clean, record_lines
 from research_loop.project import MARKER, Project, ProjectError, find, git, need
-from research_loop.provenance import provenance
+from research_loop.provenance import experiment_sha256, provenance
 
 TEMPLATES = {
     "CLAUDE.md.tmpl": "CLAUDE.md",
@@ -373,7 +373,8 @@ def cmd_ask(args) -> int:
             )
     seq = resume["seq"] if resume else len(ledger)
     project = find(args.question)
-    made_by = provenance(project.root if project else args.question.resolve().parent)
+    made_by = {**provenance(project.root if project else args.question.resolve().parent),
+               "experiment_sha256": experiment_sha256(question.experiment)}  # fmt: skip
 
     def make(q, number: int):
         """The experimenter for a question (or one group's part of it) and its records file."""
@@ -432,6 +433,43 @@ def cmd_ask(args) -> int:
     return 0
 
 
+GO_HELP = """\
+Go on by itself: choose which data to make next, make them, judge them, and stop when the question
+is settled or when nothing that can be paid for would settle it.
+
+The question file needs an experiment and the settings the loop may use:
+
+    id = "boil-time"
+    x = "volume (ml)"
+    y = "time to boil (s)"
+    range = [100, 3000]              # or a third number, a step: [100, 3000, 50]
+
+    [experiment]
+    kind = "function"                # or command, table, manual
+    function = "experiment.py:run"   # run(x, seed) -> a number
+
+Useful besides: laws = ["power", "linear"] (what to ask about; the loop's own curves are always
+compared), repeats = 10 (runs a setting gets at a time), tolerance = 0.05 (how well y is to be
+known; 0.1 when left out), title, reproducible = false (the same x and seed do not give the same y).
+
+Four answers: "found" (a law is named), "known" (y is known to the tolerance everywhere in the
+range, whichever law is right), "inconclusive" (what it would take is said) and "none fits" (how
+they miss is said, and followed up).
+"""
+
+
+def _in_brief(asked) -> str:
+    """An answer for a person at a terminal."""
+    name = f" for {asked.question.group}" if asked.question.group else ""
+    lines = [f"{asked.verdict}{name}{f': {asked.law}' if asked.law else ''}",
+             f"  {asked.note}"]  # fmt: skip
+    lines += [f"  - {c}" for c in asked.body.get("caveats") or []]
+    steps = [n for n in asked.body.get("next") or [] if n.get("price")]
+    lines += [f"  next: to {n['what']}: {n['price']}" for n in steps[:2]]
+    lines += [f"  {kind}: {path}" for kind, path in asked.files.items()]
+    return "\n".join(lines)
+
+
 def cmd_go(args) -> int:
     """`lab go`: research_loop.chain on a question's experiment. Each question is kept in the
     ledger as `<id>.go`, and takes over the runs already made of the same experiment, so asked
@@ -441,22 +479,35 @@ def cmd_go(args) -> int:
     from research_loop.question import Question
 
     question = Question.from_toml(args.question)
+    if args.tolerance is not None and not 0 < args.tolerance < 1:
+        raise ProjectError("--tolerance is a share of y, between 0 and 1: 5% is 0.05")
     limits = Limits(
         args.runs if args.runs is not None else question.max_runs,
         args.minutes if args.minutes is not None else math.inf,
     )
     if math.isinf(limits.runs) and math.isinf(limits.minutes):
-        raise ProjectError("say what may be spent: --runs N, --minutes M, or max_runs")
+        raise ProjectError("say what may be spent: --runs N, --minutes M, or max_runs in the file")
+    if limits.runs <= 0 or limits.minutes <= 0:
+        raise ProjectError("what may be spent has to be above 0")
     project = find(args.question)
     chain = Chain(
         _lab_dir(args.lab, args.question), workers=args.workers, log=_stderr,
-        tolerance=args.tolerance, fresh=args.fresh,
+        tolerance=args.tolerance, fresh=args.fresh, again=args.again,
         provenance=provenance(project.root if project else args.question.resolve().parent),
     )  # fmt: skip
-    asked = chain.run(question, limits, again=args.again)
-    if asked[-1].verdict == AWAITING:
-        print(asked[-1].note, file=sys.stderr)
+    asked = chain.run(question, limits)
+    for a in asked:
+        if a.verdict == AWAITING:
+            _stderr(a.note)
+    if sys.stdout.isatty() and not args.json:
+        print("\n\n".join(_in_brief(a) for a in asked))
+        return 0
     first, *others = [a.summary() for a in asked]
+    if question.groups:
+        groups = [a.summary() for a in asked if a.question.id.endswith(".go")]
+        first = {"question": question.id, "groups": groups, "note": (
+            "each group was asked on its own; `lab ask` compares their constants")}  # fmt: skip
+        others = [a.summary() for a in asked if not a.question.id.endswith(".go")]
     if others:
         first["asked_next"] = others
     print(json.dumps({**first, "ledger": str(chain.ledger.path)}, indent=1))
@@ -510,7 +561,8 @@ def cmd_relate(args) -> int:
         ),
         ledger, targets=targets, check=args.check, max_multiplier=args.max_multiplier,
         agree=args.agree, tests=args.tests, records_file=records, log=_stderr, resume=resume,
-        provenance=provenance(project.root if project else args.question.resolve().parent),
+        provenance={**provenance(project.root if project else args.question.resolve().parent),
+                    "experiment_sha256": experiment_sha256(question.experiment)},
     )  # fmt: skip
     report = lab / "reports" / f"{question.id}-{seq}.md"
     report.parent.mkdir(parents=True, exist_ok=True)
@@ -540,15 +592,12 @@ def _find_question(ledger: Ledger, key: str | None) -> dict:
 
 
 def cmd_report(args) -> int:
-    from research_loop.report import render
+    from research_loop.chain import write_files
 
     lab = _lab_dir(args.lab, Path.cwd() / "x")
     ledger = Ledger(lab / "ledger.jsonl")
     entry = _find_question(ledger, args.question)
-    path = lab / "reports" / f"{entry['body']['id']}-{entry['seq']}.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render(ledger, entry["hash"]))
-    print(json.dumps({"report": str(path)}))
+    print(json.dumps({k: str(v) for k, v in write_files(ledger, lab, entry).items()}))
     return 0
 
 
@@ -583,9 +632,6 @@ def cmd_selfcheck(args) -> int:
 def verify_lab(directory: Path, rerun: int) -> dict:
     """Problems and warnings for a lab directory: the ledger the discovery loop wrote, the
     order it kept, and sample records made again."""
-    from research_loop.experiment import experimenter_for, sample
-    from research_loop.question import Question, QuestionError
-
     ledger = Ledger(directory / "ledger.jsonl")
     out = {
         "lab": str(directory),
@@ -600,37 +646,76 @@ def verify_lab(directory: Path, rerun: int) -> dict:
         asked.append((q, None, q["body"].get("records_file")))
         asked += [(q, g, f) for g, f in (q["body"].get("records_files") or {}).items()]
     for q, group, records_file in asked:
-        spec = q["body"].get("spec")
-        if not rerun or not spec or not records_file:
+        if not q["body"].get("spec") or not records_file:
             continue
         where = f"question {q['seq']} ({q['body'].get('id')})"
         where += f", group {group}" if group else ""
-        if spec["experiment"]["kind"] not in ("function", "command"):
-            continue  # a table or a person: there is nothing to run again
+        _uncited(ledger, q, directory / records_file, where, out)
+        _verify_records(q, group, directory / records_file, where, rerun, out)
+    return out
+
+
+def _uncited(ledger: Ledger, question: dict, records: Path, where: str, out: dict) -> None:
+    """Records of a finished question that no entry mentions: what a stop left behind, or a ledger
+    that lost its last entries."""
+    mine = [e["body"] for e in ledger.entries if e["body"].get("question") == question["hash"]]
+    if not any(b.get("final") for b in mine):
+        return
+    cited = {r["offset"] for b in mine for r in b.get("records") or [] if isinstance(r, dict)}
+    left = sum(offset not in cited for offset, _, _ in record_lines(records))
+    if left and cited:
+        out["warnings"].append(f"{where}: {left} records in {records.name} are in no entry")
+
+
+def _verify_records(
+    question: dict, group: str | None, records: Path, where: str, rerun: int, out: dict
+) -> None:  # fmt: skip
+    """Sample records of a question made again, or the rows of a file compared with its records."""
+    from research_loop.experiment import RowsExperimenter, experimenter_for, same_outcome, sample
+    from research_loop.question import Question, QuestionError
+
+    spec = question["body"]["spec"]
+    lines = record_lines(records)
+    try:
+        asked = Question.from_dict(spec)
+        if group:  # one group's records of a question whose groups were pooled
+            asked = asked.for_group(group)
+        results = records.parent.parent / "results" / f"{asked.id.removesuffix('.go')}.csv"
+        experimenter = experimenter_for(asked, records, results=results)
+        if isinstance(experimenter, RowsExperimenter):
+            if experimenter.rows():
+                told = [json.loads(line) for _, _, line in lines]
+                moved = experimenter.moved((r["x"], r["seed"], r["y"]) for r in told)
+                if moved:
+                    out["warnings"].append(
+                        f"{where}: {experimenter.file()} is not as it was when it was read "
+                        f"({moved[0]}{f', and {len(moved) - 1} more' if len(moved) > 1 else ''})"
+                    )
+            return
+        if not rerun:
+            return
         if not spec.get("reproducible", True):
             out["warnings"].append(f"{where}: not reproducible by its own account, so not rerun")
-            continue
-        try:
-            question = Question.from_dict(spec)
-            if group:  # one group's records of a question whose groups were pooled
-                question = question.for_group(group)
-            experimenter = experimenter_for(question, directory / records_file)
-            different = 0
-            lines = record_lines(directory / records_file)
-            for _, _, line in sample(lines, rerun, q["hash"] + (group or "")):
-                out["reruns"]["checked"] += 1
-                same = canonical(experimenter.rerun(json.loads(line))).encode() == line
-                out["reruns"]["identical"] += same
-                different += not same
-        except (QuestionError, OSError) as exc:
-            out["warnings"].append(f"{where}: its experiment could not be run again ({exc})")
-            continue
-        if different:
-            out["problems"].append(
-                f"{where}: {different} record(s) made again differ from the stored ones. If the "
-                "experiment is not meant to repeat exactly, say `reproducible = false`"
-            )
-    return out
+            return
+        different = 0
+        for _, _, line in sample(lines, rerun, question["hash"] + (group or "")):
+            record = json.loads(line)
+            same = same_outcome(record, experimenter.rerun(record))
+            out["reruns"]["checked"] += 1
+            out["reruns"]["identical"] += same
+            different += not same
+    except (QuestionError, OSError) as exc:
+        out["warnings"].append(f"{where}: its experiment could not be run again ({exc})")
+        return
+    if not different:
+        return
+    told = f"{where}: {different} record(s) made again differ from the stored ones. "
+    files = (question["body"].get("provenance") or {}).get("experiment_sha256")
+    if files and files != experiment_sha256(spec["experiment"]):
+        out["warnings"].append(f"{told}The experiment's files have changed since it was asked")
+    else:
+        out["problems"].append(f"{told}If the experiment is not meant to repeat exactly, say "
+                               "`reproducible = false`")  # fmt: skip
 
 
 def _is_lab(directory: Path) -> bool:
@@ -648,15 +733,19 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--again", action="store_true", help="ask an answered question anew")
 
-    p = sub.add_parser("go", help="Go on by itself: choose the next data, make them, judge.")
+    p = sub.add_parser(
+        "go", help="Go on by itself: choose the next data, make them, judge.",
+        description=GO_HELP, formatter_class=argparse.RawDescriptionHelpFormatter,
+    )  # fmt: skip
     p.add_argument("question", type=Path)
     p.add_argument("--runs", type=float, default=None, help="runs it may make (or max_runs)")
     p.add_argument("--minutes", type=float, default=None, help="minutes of the experiment's time")
     p.add_argument("--tolerance", type=float, default=None, help="how well to know y (0.1 is 10%%)")
-    p.add_argument("--fresh", action="store_true", help="do not take over runs already made")
+    p.add_argument("--fresh", action="store_true", help="ask anew, without the runs already made")
+    p.add_argument("--json", action="store_true", help="print JSON, also to a terminal")
     p.add_argument("--lab", type=Path, default=None, help="where the ledger and reports go")
     p.add_argument("--workers", type=int, default=1)
-    p.add_argument("--again", action="store_true", help="go on from an answered question")
+    p.add_argument("--again", action="store_true", help="ask anew, from the runs already made")
 
     p = sub.add_parser("relate", help="Find which settings tell about which others.")
     p.add_argument("question", type=Path)

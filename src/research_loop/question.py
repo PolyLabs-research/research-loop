@@ -116,13 +116,52 @@ SCATTER = ("pooled", "varying")
 SUMMARY = ("mean", "median")
 
 
+def _with_range(values: dict) -> dict:
+    """A question's fields with its `range` read, and its first settings chosen from it when it
+    names none."""
+    try:
+        span = tuple(tidy(v) for v in values["range"])
+        low, high, *step = span
+        if len(step) > 1 or not low < high or (step and not step[0] > 0):
+            raise ValueError
+    except (TypeError, ValueError):
+        raise QuestionError(
+            "range is two numbers, the lowest and the highest setting, or three with a step"
+        ) from None
+    values = {**values, "range": span}
+    if {"fit_at", "heldout_pool"} & set(values):
+        return values
+    aside = [tidy(v) for v in values.get("confirm_at") or ()]
+    if not step and float(low).is_integer() and float(high).is_integer():
+        step = [1.0]
+    count = math.floor((high - low) / step[0] + 1e-9) + 1 if step else None
+    if count is not None and count <= 1000:
+        settings = [tidy(low + i * step[0]) for i in range(count)]
+    else:
+        parts = [i / 200 for i in range(201)]
+        spread = [low * (high / low) ** p if low > 0 else low + (high - low) * p for p in parts]
+        if step:
+            settings = [tidy(low + round((x - low) / step[0]) * step[0]) for x in spread]
+        else:
+            figures = 3 if low <= 0 or high / low > 1.5 else 5
+            settings = [low, *(float(f"{x:.{figures}g}") for x in spread[1:-1]), high]
+        settings = sorted({x for x in settings if low <= x <= high})
+    values["fit_at"], values["heldout_pool"] = split_range(settings, aside)
+    return values
+
+
 class QuestionError(ValueError):
     """A question file that cannot be asked as written."""
 
 
+def tidy(value) -> float:
+    """A setting to twelve figures: 17 steps of 0.1 are 1.7, and not 1.7000000000000002."""
+    return float(f"{float(value):.12g}")
+
+
 def xkey(value) -> str:
     """One name for a setting however it was written: 40, 40.0 and "40" are the same x."""
-    return repr(float(value))
+    return repr(tidy(value))
 
 
 def table_rows(
@@ -172,6 +211,23 @@ def table_rows(
     return rows
 
 
+NO_NUMBER = ("", "-", "na", "n/a", "nan", "none", "null", "inf", "-inf", "failed", "missing")
+
+
+def unreadable(path: Path, x_column: str, y_column: str) -> list[str]:
+    """The values of a file that are neither numbers nor one of the usual ways to say that there is
+    none ("12 cm", "1O"), each with its row."""
+    delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
+    out = []
+    with path.open(newline="") as f:
+        for n, row in enumerate(csv.DictReader(f, delimiter=delimiter), 1):
+            for column in (x_column, y_column):
+                value = str(row.get(column) or "").strip()
+                if _number(value) is None and value.lower() not in NO_NUMBER:
+                    out.append(f"row {n}: {column} is {value!r}, which is not a number")
+    return out
+
+
 def _number(text) -> float | None:
     try:
         value = float(text)
@@ -190,23 +246,32 @@ def split_table(xs: list[float]) -> tuple[list[float], list[float]]:
     return [x for x in low if x not in inside], inside + high
 
 
-def split_range(
-    low: float, high: float, step: float | None = None
-) -> tuple[list[float], list[float]]:
+FEWEST = 5  # settings a range must hold: four to fit and one to hold out
+
+
+def split_range(settings: list[float], aside: list[float] = ()) -> tuple[list[float], list[float]]:
     """The first settings for a question that gives a range and no settings: seven to fit, over the
-    lower two fifths of it, and five to hold out beyond them, evenly spaced on a log scale (on a
-    plain one, when the range takes in zero). Whole numbers when both its ends are."""
-    log = low > 0
-    if step is None and float(low).is_integer() and float(high).is_integer():
-        step = 1.0
+    lower two fifths of it, and five to hold out beyond them, evenly spread on a log scale (on a
+    plain one, when the range takes in zero). `settings` are the ones to choose from, in order;
+    `aside` is left out of both."""
+    at = math.log if settings[0] > 0 else float
+    clear = 0.05 * (at(settings[-1]) - at(settings[0]))  # not right beside a setting kept aside
+    settings = [x for x in settings if all(abs(at(x) - at(v)) > clear for v in aside)]
+    if len(settings) < FEWEST:
+        raise QuestionError(
+            f"range holds only {len(settings)} settings: at least {FEWEST} are needed"
+        )
+    low, high = settings[0], settings[-1]
 
-    def at(part: float) -> float:
-        x = low * (high / low) ** part if log else low + (high - low) * part
-        return float(f"{x:.3g}") if step is None else float(low + round((x - low) / step) * step)
+    def nearest(part: float) -> float:
+        want = at(low) + part * (at(high) - at(low))
+        return min(settings, key=lambda x: (abs(at(x) - want), x))
 
-    fit = sorted({float(low), *(at(0.4 * i / 6) for i in range(1, 7))})
-    held = {at(1.0), *(at(0.4 + 0.12 * i) for i in range(1, 5))} - set(fit)
-    return fit, sorted(x for x in held if x <= high)
+    fit = sorted({nearest(0.4 * i / 6) for i in range(7)})
+    if len(fit) < 4 or fit[-1] == high:  # few settings near the low end: start with the first ones
+        fit = settings[: max(4, min(7, len(settings) // 2))]
+    held = {high, *(nearest(0.4 + 0.12 * i) for i in range(1, 5))}
+    return fit, sorted(x for x in held if x > fit[-1])
 
 
 @dataclass(frozen=True)
@@ -369,11 +434,10 @@ class Question:
         }:  # fmt: skip
             out.append("confirm_at names settings of its own, not in fit_at or heldout_pool")
         if self.range is not None:
-            low, high = self.range[:2]
             named = (*self.fit_at, *self.heldout_pool, *self.confirm_at)
-            if not low < high or len(self.range) > 3:
+            if not self.range[0] < self.range[1] or len(self.range) > 3 or (self.step or 1) <= 0:
                 out.append("range is the lowest and the highest setting, and a step if need be")
-            elif any(not low <= x <= high or self.snap(x) != x for x in named):
+            elif any(not self.range[0] <= x <= self.top() or self.snap(x) != x for x in named):
                 out.append("range leaves out a setting that the question names")
         if self.confirm_at and self.groups and self.pool_groups:
             out.append("confirm_at is for one group at a time: set pool_groups = false")
@@ -385,12 +449,36 @@ class Question:
             out.append("max_runs must be positive")
         return out
 
+    @property
+    def step(self) -> float | None:
+        """The step of the range: the one given, or 1 when both its ends are whole numbers."""
+        if self.range is None:
+            return None
+        if len(self.range) == 3:
+            return self.range[2]
+        return 1.0 if all(float(v).is_integer() for v in self.range) else None
+
     def snap(self, x: float) -> float:
         """The setting nearest to x that the range's step allows."""
-        if self.range is None or len(self.range) < 3:
-            return float(x)
-        low, _, step = self.range
-        return float(low + round((x - low) / step) * step)
+        if self.step is None:
+            return tidy(x)
+        low = self.range[0]
+        return tidy(low + round((x - low) / self.step) * self.step)
+
+    def top(self) -> float:
+        """The highest setting the range allows: with a step, the last one that is in it."""
+        low, high = self.range[:2]
+        if self.step is None:
+            return float(high)
+        return tidy(low + math.floor((high - low) / self.step + 1e-9) * self.step)
+
+    def every_setting(self, most: int) -> list[float] | None:
+        """Every setting the range allows, or None when there are more than `most`."""
+        if self.step is None:
+            return None
+        low = self.range[0]
+        count = round((self.top() - low) / self.step) + 1
+        return [tidy(low + i * self.step) for i in range(count)] if count <= most else None
 
     @property
     def kind(self) -> str:
@@ -496,20 +584,13 @@ class Question:
                     whose = "" if name is None else f" for group {name}"
                     raise QuestionError(f"{path.name} has no rows at x = {absent}{whose}")
         if values.get("range") is not None:
-            try:
-                values["range"] = tuple(float(v) for v in values["range"])
-                low, high, *step = values["range"]
-                if len(step) > 1 or not low < high:
-                    raise ValueError
-            except (TypeError, ValueError):
-                raise QuestionError(
-                    "range is two numbers, the lowest and the highest setting, or three with a step"
-                ) from None
-            if not {"fit_at", "heldout_pool"} & set(values):
-                values["fit_at"], values["heldout_pool"] = split_range(low, high, *step)
+            values = _with_range(values)
         missing = [k for k in ("fit_at", "heldout_pool") if k not in values]
         if missing:
-            raise QuestionError(f"missing {', '.join(missing)}")
+            raise QuestionError(
+                f"missing {', '.join(missing)}: say which settings to use, or give "
+                "range = [lowest, highest]"
+            )
         try:
             values["fit_at"] = tuple(sorted(float(v) for v in values["fit_at"]))
             values["heldout_pool"] = tuple(sorted(float(v) for v in values["heldout_pool"]))

@@ -12,6 +12,8 @@ A relation here is, for one whole number k,
     s(y(kx)) = q s(y(x)) + c        s: the fit scale, log y or y
 
 with one q > 0 and one c for every x. On the log scale q = 1 is the plain case, y(kx) = A y(x).
+An outcome that repeats exactly is looked at on both scales, and the one on which more pairs are
+tied exactly is kept: what is counted in steps is often tied by a sum, y(2x) = y(x) + 1.
 
 What a relation is worth (`Classes`). If k holds for every x, a setting x tells you y at t
 whenever t / x is a product of powers of the multipliers that hold, and by itself tells you
@@ -316,6 +318,23 @@ def scan(
     return sorted(out, key=lambda r: (-r.share, r.multiplier))
 
 
+def scale_for(values: dict[float, float], **how) -> str:
+    """For an outcome that repeats exactly: "linear" or "log", whichever scale ties more pairs of
+    settings exactly (to one part in a million); "log" when they do as well, or when a value is
+    not above zero there is no choice."""
+    if min(values.values(), default=0.0) <= 0:
+        return "linear"
+    hits = {}
+    for space in ("log", "linear"):
+        told = {x: Reading(math.log(y) if space == "log" else y) for x, y in values.items()}
+        hits[space] = sum(
+            abs(_y(r(told[x]).value, space) - values[r.multiplier * x]) <= 1e-6 * abs(
+                values[r.multiplier * x])
+            for r in scan(told, space, **how) for x in told if r.multiplier * x in told
+        )  # fmt: skip
+    return "linear" if hits["linear"] > hits["log"] else "log"
+
+
 def candidates(scanned: Sequence[Relation]) -> list[Relation]:
     """The multipliers worth testing: at least half of their measured pairs agree."""
     return [r for r in scanned if r.agreed * 2 >= r.pairs]
@@ -524,6 +543,7 @@ def judge(
     out = {
         "multiplier": relation.multiplier, "formula": relation.formula(), "tested": n,
         "agreed": n - m, "missed": missed, "p": None, "luck": None, "may_fail": None,
+        "up_to": max(xs, default=None),
     }  # fmt: skip
     if n < MIN_PAIRS:
         return {**out, "status": "untested", "note": "too few held-out settings to say"}
@@ -589,28 +609,37 @@ def ask_relations(
     log: Callable[[str], None] | None = None,
     resume: dict | None = None,
     follows: dict | None = None,
+    known: dict[float, float] | None = None,
+    expect: int | None = None,
 ) -> RelationOutcome:
     """The steps of the module docstring, each looked for in the ledger first, so that a question
     that stopped part-way is carried on. When a relation holds, every target gets its advice
     (`settle`); the settings advised are measured, the targets predicted from them, and, with
     `check`, the targets themselves measured last. Targets are never measured before that, even
-    when they are in the pool."""
+    when they are in the pool.
+
+    `known`: for an outcome that repeats exactly, the values at settings that an earlier question
+    measured. They are read with those of `fit_at`, and no setting among them is measured again,
+    held out or used as a target."""
     log = log or (lambda message: None)
     targets = [float(t) for t in targets]
     if resume is None:
+        told = {"known": [[x, y] for x, y in sorted(known.items())]} if known else {}
         resume = ledger.append("question", {
             "id": question.id,
             "title": f"Which settings of {question.x} tell about which others, for {question.y}?",
             "spec": question.to_dict(),
             "relations": {
                 "targets": targets, "check": check, "max_multiplier": max_multiplier,
-                "agree": agree, "tests": tests,
+                "agree": agree, "tests": tests, **told,
             },
             "provenance": provenance or {}, "records_file": records_file,
             "questions_asked_before": len(ledger.questions()),
             **({"follows": follows} if follows else {}),
-        })  # fmt: skip
+        }, expect=expect)  # fmt: skip
     qh, records_file = resume["hash"], resume["body"].get("records_file")
+    known = {float(x): float(y) for x, y in resume["body"]["relations"].get("known") or []}
+    targets = [t for t in targets if t not in known]
 
     def mine(kind: str, **match) -> list[dict]:
         return [
@@ -640,6 +669,8 @@ def ask_relations(
                 "round": round_no, "role": role, "run": run["hash"],
                 "rows": [o.to_json() for o in got.observations], "records": got.records,
                 "runs": got.runs, "notes": got.notes,
+                **({"seconds": math.fsum(s for many in got.seconds.values() for s in many)}
+                   if got.seconds else {}),
             })]  # fmt: skip
         return run, seen[0], [Observation.from_json(r) for r in seen[0]["body"]["rows"]]
 
@@ -669,20 +700,31 @@ def ask_relations(
 
     for entry in mine("verdict", final=True):
         return outcome_of(entry)
-    if not mine("run_started", round=0) and question.cost(question.fit_at) > question.max_runs:
+    first = [x for x in question.fit_at if float(x) not in known]
+    if not mine("run_started", round=0) and question.cost(first) > question.max_runs:
         return finish(0, OPEN, "max_runs does not cover one measurement of fit_at")
 
     # 1. Measure and scan.
-    log(f"measuring {len(question.fit_at)} settings")
-    try:
-        _, fit_entry, fit_rows = measured(0, "fit", list(question.fit_at))
-    except Pending as pending:
-        return awaiting(pending)
+    log(f"measuring {len(first)} settings" + (f" beside {len(known)} known" if known else ""))
+    fitted: list[str] = []
+    fit_rows: list[Observation] = []
+    if first:
+        try:
+            _, fit_entry, fit_rows = measured(0, "fit", first)
+        except Pending as pending:
+            return awaiting(pending)
+        fitted = [fit_entry["hash"]]
     from research_loop.analysis import choose_space
+    from research_loop.experiment import observe
 
+    fit_rows = [*fit_rows, *(observe(x, [{"y": y}]) for x, y in known.items())]
     space = choose_space(question, fit_rows)
+    exact = all((o.within or 0.0) == 0 and not o.se for o in fit_rows if o.complete)
+    if exact and question.space == "auto":
+        space = scale_for({o.x: o.y for o in fit_rows if o.complete},
+                          max_multiplier=max_multiplier, agree=agree)  # fmt: skip
     values = readings(fit_rows, space)
-    pool = [float(x) for x in question.heldout_pool if float(x) not in set(targets)]
+    pool = [float(x) for x in question.heldout_pool if float(x) not in {*targets, *known}]
 
     # 2. Choose what to hold out.
     plans = mine("plan", round=1)
@@ -700,12 +742,15 @@ def ask_relations(
     scanned = [Relation.from_json(r) for r in body["scanned"]]
     wanted = [r for r in scanned if r.multiplier in body["candidates"]]
     labels = [float(x) for x in body["chosen"]]
-    fits = {"fit_observations": [fit_entry["hash"]], "plan": plans[0]["hash"]}
+    fits = {"fit_observations": fitted, "plan": plans[0]["hash"]}
     unreached = [{"target": t, "status": "out of reach", "by": None} for t in targets]
     if not wanted:
         tried = ", ".join(f"{r.multiplier}: {r.agreed} of {r.pairs}" for r in scanned)
-        note = "no multiplier ties even half of its measured pairs together" + (
-            f" (pairs that agree, by multiplier: {tried})" if tried else ""
+        note = (
+            "no multiplier ties even half of its measured pairs together"
+            + (f" (pairs that agree, by multiplier: {tried})" if tried else "")
+            + "; looked for "
+            + ("y(kx) = a y(x)^b" if space == "log" else "y(kx) = a y(x) + b")
         )
         return finish(1, NONE, note, space=space, cites=fits, targets=unreached)
     if not labels:
@@ -830,8 +875,9 @@ def _on_y(z: Reading | None, space: str) -> dict:
 
 def _told(relation: Relation, test: dict) -> str:
     text = (
-        f"{relation.formula()} held at {test['agreed']} of {test['tested']} settings held out, so "
-        f"it fails at no more than {test['may_fail']:.0%} of settings like them (95%)"
+        f"{relation.formula()} held at {test['agreed']} of {test['tested']} settings held out"
+        f"{f' (up to {test["up_to"]:.12g})' if test.get('up_to') else ''}, so it fails at no more "
+        f"than {test['may_fail']:.0%} of settings like them (95%)"
     )
     if relation.exceptions:
         at = ", ".join(xkey(x).removesuffix(".0") for x in relation.exceptions)

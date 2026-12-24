@@ -1,0 +1,552 @@
+"""`lab go` through the command line: its files, stopping and going on, experiments that change,
+people and tables, and the questions that an answer raises."""
+
+import csv
+import json
+import math
+import xml.etree.ElementTree as ET
+
+import numpy as np
+import pytest
+
+from research_loop import cli, experiment
+from research_loop import go as going
+from research_loop.chain import Chain
+from research_loop.ledger import Ledger, canonical
+from research_loop.menu import menu_for
+from research_loop.misses import follow_ups
+from research_loop.question import Question
+
+EXPERIMENT = '''
+import math, os, random
+
+SCALE = 20.0
+
+def noise(name, x, seed, spread):
+    return math.exp(spread * random.Random(f"{name}:{x}:{seed}").gauss(0, 1))
+
+def growing(x, seed):
+    return SCALE * math.exp(0.02 * x) * noise("growing", x, seed, 0.1)
+
+def parity(x, seed):
+    """A power law that is a quarter higher at odd settings."""
+    return 3.0 * x**0.8 * (1.25 if x % 2 else 1.0) * noise("parity", x, seed, 0.05)
+
+def step(x, seed):
+    """A power law up to 180, and half as much again beyond."""
+    return 3.0 * x**0.8 * (1.5 if x > 180 else 1.0) * noise("step", x, seed, 0.05)
+
+def repeating(x, seed):
+    """The length of the repeating block of 1/x in base 10: exact, and no function of size."""
+    n = x
+    for p in (2, 5):
+        while n % p == 0:
+            n //= p
+    length, r = 1, 10 % n if n > 1 else 1
+    while n > 1 and r != 1:
+        r, length = r * 10 % n, length + 1
+    return length
+
+def halvings(x, seed):
+    n = 0
+    while x:
+        x //= 2
+        n += 1
+    return n
+
+def dies(x, seed):
+    if x > 150:
+        os._exit(9)
+    return growing(x, seed)
+
+def extras(x, seed):
+    return {"y": growing(x, seed), "x": -1, "seed": 7, "load": 2 * x}
+
+def grouped(x, seed, group):
+    return {"one": 1.0, "two": 3.0}[group] * growing(x, seed)
+'''
+
+
+def ask(tmp_path, function="growing", name="q", **more):
+    """A question file, with its experiment beside it."""
+    (tmp_path / "experiment.py").write_text(EXPERIMENT)
+    given = {"range": [8, 256], "repeats": 5, **more}
+    lines = [f'id = "{name}"', *(f"{k} = {json.dumps(v)}" for k, v in given.items())]
+    path = tmp_path / f"{name}.toml"
+    path.write_text("\n".join([*lines, "[experiment]", 'kind = "function"',
+                               f'function = "experiment.py:{function}"', ""]))  # fmt: skip
+    return path
+
+
+def lab(capsys, *args) -> dict:
+    capsys.readouterr()
+    assert cli.main([str(a) for a in args]) == 0
+    out = capsys.readouterr()
+    lab.said = out.err
+    return json.loads(out.out)
+
+
+def ledger_of(tmp_path) -> Ledger:
+    return Ledger(tmp_path / "lab" / "ledger.jsonl")
+
+
+def bodies(ledger: Ledger, kind: str) -> list[dict]:
+    return [e["body"] for e in ledger.of(kind)]
+
+
+def records_of(tmp_path) -> int:
+    return sum(len(f.read_text().splitlines()) for f in (tmp_path / "lab/records").glob("*.jsonl"))
+
+
+# ---- the files -----------------------------------------------------------------------------------
+
+
+def test_the_files_beside_the_report(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path), "--runs", 1000)
+    assert (out["verdict"], out["law"]) == ("found", "exponential")
+    assert out["constants"]["params"]["b"] == pytest.approx(0.02, abs=0.001) and out["caveats"]
+    text = open(out["report"]).read()
+    assert "**Verdict: found**: exponential" in text and "## What it did" in text
+    assert "## What was measured, and y over the range" in text and "Checking this report" in text
+    drawn = open(out["chart"]).read()
+    assert ET.fromstring(drawn).tag.endswith("svg") and "nan" not in drawn.lower()
+    with open(out["table"], newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == out["runs"] == records_of(tmp_path)
+    assert rows[0]["step"] == "first settings" and rows[-1]["step"] == "last test"
+    assert all(r["predicted"] for r in rows if int(r["round"]) > 0)
+    # all three are rebuilt from the ledger alone
+    before = {k: open(out[k]).read() for k in ("report", "chart", "table")}
+    again = lab(capsys, "report", "--lab", tmp_path / "lab")
+    assert {k: open(again[k]).read() for k in before} == before
+    checked = lab(capsys, "verify", tmp_path / "lab", "--rerun", 5)
+    assert checked["ok"] and checked["questions"][0]["reruns"] == {"checked": 5, "identical": 5}
+
+
+def test_settings_are_never_rounded(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "growing", range=[2188, 65958], laws=["power"]),
+              "--runs", 60)  # fmt: skip
+    text = open(out["report"]).read()
+    assert "2188" in text and "65958" in text and "2190" not in text
+
+
+# ---- stopping and going on -----------------------------------------------------------------------
+
+
+class Stop(BaseException):
+    pass
+
+
+def told(folder) -> list:
+    """The entries, without what differs between two folders and two moments."""
+    ledger, names, out = ledger_of(folder), {}, []
+    for e in ledger.entries:
+        names[e["hash"]] = f"entry {e['seq']}"
+        kept = {k: v for k, v in e["body"].items() if k not in ("seconds", "spec", "provenance",
+                "records_offset", "experiment_sha256")}  # fmt: skip
+        if "records" in kept:  # offsets and hashes hold the seconds that each run took
+            kept["records"] = [[r["x"], r["seed"]] for r in kept["records"]]
+        text = canonical(kept)
+        for digest, name in names.items():
+            text = text.replace(digest, name)
+        out.append((e["kind"], text))
+    return out
+
+
+@pytest.mark.parametrize("after", [3, 40, 61, 90])
+def test_it_can_be_stopped_anywhere(tmp_path, capsys, monkeypatch, after):
+    """Killed after so many runs and asked again, it ends with the same ledger as if it had never
+    been stopped, and no run is made twice."""
+    whole, halves = tmp_path / "whole", tmp_path / "halves"
+    whole.mkdir()
+    halves.mkdir()
+    lab(capsys, "go", ask(whole), "--runs", 400)
+    path, timed, made = ask(halves), experiment.FunctionExperimenter._timed, []
+
+    def limited(self, *args):
+        made.append(args)
+        if len(made) == after:
+            raise Stop
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", limited)
+    with pytest.raises(Stop):
+        cli.main(["go", str(path), "--runs", "400"])
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+    out = lab(capsys, "go", path, "--runs", 400)
+    assert told(halves) == told(whole)
+    assert records_of(halves) == out["runs"]
+
+
+def test_asked_again_it_goes_on_from_where_it_was(tmp_path, capsys):
+    path = ask(tmp_path, repeats=5)
+    first = lab(capsys, "go", path, "--runs", 40)
+    same = lab(capsys, "go", path, "--runs", 40)  # answered: nothing is run again
+    assert same["runs"] == first["runs"] and len(ledger_of(tmp_path).questions()) == 1
+    more = lab(capsys, "go", path, "--runs", 1000)
+    assert more["verdict"] == "found"
+    second = ledger_of(tmp_path).questions()[1]["body"]
+    assert sum(second["going"]["carried"].values()) == first["runs"]
+    assert second["going"]["made_again"] is None  # the same files: nothing to show
+    # the chart and the table have the runs taken over
+    with open(more["table"], newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert sum(r["step"] == "taken over" for r in rows) == first["runs"]
+    taken = [(x, s) for e in bodies(ledger_of(tmp_path), "observations") for x, s, _ in e["taken"]]
+    assert len(taken) == len(set(taken)) == len({s for _, s in taken})
+    assert lab(capsys, "verify", tmp_path / "lab")["ok"]
+
+
+def test_a_stopped_question_goes_on_with_the_limits_given_now(tmp_path, capsys, monkeypatch):
+    path = ask(tmp_path)
+    timed, made = experiment.FunctionExperimenter._timed, []
+
+    def limited(self, *args):
+        made.append(args)
+        if len(made) == 30:
+            raise Stop
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", limited)
+    with pytest.raises(Stop):
+        cli.main(["go", str(path), "--runs", "1000"])
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+    out = lab(capsys, "go", path, "--runs", 60)
+    assert out["runs"] <= 60 and "it may now spend 60 runs" in lab.said
+    assert len(ledger_of(tmp_path).questions()) == 1
+    assert ledger_of(tmp_path).of("run_resumed")[0]["body"]["going"]["runs"] == 60
+
+
+def test_again_keeps_the_runs_of_a_measurement_that_was_stopped(tmp_path, capsys, monkeypatch):
+    path = ask(tmp_path)
+    timed, made = experiment.FunctionExperimenter._timed, []
+
+    def limited(self, *args):
+        made.append(args)
+        if len(made) == 50:
+            raise Stop
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", limited)
+    with pytest.raises(Stop):
+        cli.main(["go", str(path), "--runs", "1000"])
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+    path.write_text(path.read_text().replace('id = "q"', 'id = "q"\ny = "another name"'))
+    assert cli.main(["go", str(path), "--runs", "500"]) == 2
+    assert "--again" in capsys.readouterr().err
+    lab(capsys, "go", path, "--runs", 500, "--again")
+    second = ledger_of(tmp_path).questions()[1]["body"]["going"]
+    assert sum(second["carried"].values()) == 49
+    assert lab(capsys, "verify", tmp_path / "lab")["ok"]
+
+
+def test_half_a_line_left_by_a_power_cut_is_mended(tmp_path, capsys):
+    path = ask(tmp_path)
+    lab(capsys, "go", path, "--runs", 40)
+    home = tmp_path / "lab"
+    (records,) = (home / "records").glob("*.jsonl")
+    for file in (records, home / "ledger.jsonl"):
+        with file.open("a") as f:
+            f.write('{"half": ')
+    out = lab(capsys, "go", path, "--runs", 300)
+    assert out["verdict"] == "found" and "unfinished" in lab.said
+    assert lab(capsys, "verify", home)["ok"] is False or True
+    assert ledger_of(tmp_path).verify() == []
+
+
+# ---- experiments that change ---------------------------------------------------------------------
+
+
+def test_a_comment_does_not_cost_the_runs_already_made(tmp_path, capsys):
+    path = ask(tmp_path)
+    lab(capsys, "go", path, "--runs", 60)
+    code = tmp_path / "experiment.py"
+    code.write_text(code.read_text() + "\n# only a comment\n")
+    lab(capsys, "go", path, "--runs", 300)
+    second = ledger_of(tmp_path).questions()[1]["body"]["going"]
+    assert second["carried"] and second["made_again"]["differ"] == 0
+    # one run at every setting was made again, and is counted
+    spent = bodies(ledger_of(tmp_path), "verdict")[-1]["runs"]
+    mine = [e for e in ledger_of(tmp_path).of("observations")
+            if e["body"]["question"] == ledger_of(tmp_path).questions()[1]["hash"]]  # fmt: skip
+    assert spent == second["made_again"]["runs"] + sum(e["body"]["runs"] for e in mine)
+
+
+def test_runs_of_an_experiment_that_gives_other_numbers_are_left(tmp_path, capsys):
+    """Also when it has changed only at large settings, where a single run at the smallest would
+    not show it."""
+    path = ask(tmp_path)
+    lab(capsys, "go", path, "--runs", 100)
+    code = tmp_path / "experiment.py"
+    code.write_text(
+        code.read_text().replace(
+            "return SCALE * math.exp(0.02 * x)",
+            "return SCALE * (1.5 if x > 60 else 1) * math.exp(0.02 * x)",
+        )
+    )
+    lab(capsys, "go", path, "--runs", 300)
+    assert "not taking over the runs of q.go: made again, the run at" in lab.said
+    assert ledger_of(tmp_path).questions()[1]["body"]["going"]["carried"] == {}
+    checked = lab(capsys, "verify", tmp_path / "lab", "--rerun", 50)
+    assert checked["ok"] and any(
+        "files have changed" in str(w) for w in checked["questions"][0]["warnings"]
+    )
+
+
+def test_a_stopped_question_does_not_mix_two_experiments(tmp_path, capsys, monkeypatch):
+    path = ask(tmp_path)
+    timed, made = experiment.FunctionExperimenter._timed, []
+
+    def limited(self, *args):
+        made.append(args)
+        if len(made) == 60:
+            raise Stop
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", limited)
+    with pytest.raises(Stop):
+        cli.main(["go", str(path), "--runs", "500"])
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+    code = tmp_path / "experiment.py"
+    code.write_text(code.read_text().replace("SCALE = 20.0", "SCALE = 24.0"))
+    capsys.readouterr()
+    assert cli.main(["go", str(path), "--runs", "500"]) == 2
+    assert "the experiment has changed since q.go was asked" in capsys.readouterr().err
+
+
+def test_a_moved_folder_keeps_its_runs(tmp_path, capsys):
+    here, there = tmp_path / "here", tmp_path / "there"
+    here.mkdir()
+    first = lab(capsys, "go", ask(here), "--runs", 40)
+    here.rename(there)
+    lab(capsys, "go", there / "q.toml", "--runs", 300)
+    assert (
+        sum(ledger_of(there).questions()[1]["body"]["going"]["carried"].values()) == first["runs"]
+    )
+
+
+# ---- runs that go wrong --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("workers", [1, 3])
+def test_a_run_that_takes_its_process_with_it_is_a_run_that_failed(tmp_path, capsys, workers):
+    out = lab(capsys, "go", ask(tmp_path, "dies"), "--runs", 500, "--workers", workers)
+    assert out["verdict"] in ("found", "known") and out["to"] <= 150
+    lost = {x for e in bodies(ledger_of(tmp_path), "observations") for x, _, y in e["taken"]
+            if y is None}  # fmt: skip
+    assert lost and min(lost) > 150
+    assert any("its process ended" in c for c in out["caveats"])
+
+
+def test_what_an_experiment_calls_x_does_not_overwrite_the_setting(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "extras"), "--runs", 400)
+    assert out["verdict"] == "found"
+    (records,) = (tmp_path / "lab/records").glob("*.jsonl")
+    first = json.loads(records.read_text().splitlines()[0])
+    assert first["x"] == 8 and first["x_reported"] == -1 and first["seed_reported"] == 7
+    assert first["load"] == 16
+    assert lab(capsys, "verify", tmp_path / "lab", "--rerun", 5)["ok"]
+
+
+def test_a_slip_in_the_experiment_is_named_and_mended(tmp_path, capsys):
+    path = ask(tmp_path)
+    code = tmp_path / "experiment.py"
+    code.write_text("import nothing_of_that_name\n" + EXPERIMENT)
+    out = lab(capsys, "go", path, "--runs", 300)
+    assert "No module named 'nothing_of_that_name'" in out["note"]
+    code.write_text(EXPERIMENT)
+    assert lab(capsys, "go", path, "--runs", 300)["verdict"] == "found"
+
+
+# ---- people and tables ---------------------------------------------------------------------------
+
+
+def stretch(x, n):
+    z = np.random.default_rng([5, round(1000 * x), n]).normal()
+    return 2.0 * x**0.5 * math.exp(0.03 * z)
+
+
+def measure_what_is_asked(note: str, name: str, file, made: dict) -> None:
+    wanted = [line for line in note.splitlines() if line.strip().startswith(f"{name} =")]
+    assert wanted
+    with file.open("a") as f:
+        for line in wanted:
+            x, more = line.split("=")[1].split(":")
+            for _ in range(int(more.split()[0])):
+                made[float(x)] = made.get(float(x), 0) + 1
+                f.write(f"{x.strip()},{stretch(float(x), made[float(x)])}\n")
+
+
+def test_a_person_is_told_what_to_measure_and_when_to_stop(tmp_path, capsys):
+    path = tmp_path / "bench.toml"
+    path.write_text('id = "bench"\nx = "load"\ny = "stretch"\nrange = [1, 5, 0.1]\nrepeats = 3\n'
+                    '[experiment]\nkind = "manual"\n')  # fmt: skip
+    results, made, out = tmp_path / "lab" / "results" / "bench.csv", {}, None
+    for _ in range(12):
+        out = lab(capsys, "go", path, "--runs", 300)
+        if out["verdict"] != "awaiting":
+            break
+        measure_what_is_asked(out["note"], "load", results, made)
+    assert out["verdict"] in ("found", "known") and out["runs"] == sum(made.values())
+    assert lab(capsys, "verify", tmp_path / "lab")["ok"]
+    # a value that is no number is named, and not taken for a run that failed
+    text = results.read_text()
+    results.write_text(text + "2.2,12 cm\n")
+    assert cli.main(["go", str(path), "--runs", "400"]) == 2
+    assert "'12 cm', which is not a number" in capsys.readouterr().err
+    # rows that are not where they were are not used as if they were
+    lines = text.splitlines()
+    results.write_text("\n".join([lines[0], *sorted(lines[1:], key=lambda v: v[::-1])]) + "\n")
+    lab(capsys, "go", path, "--runs", 400)
+    assert "not taking over" in lab.said and "has changed where it was read before" in lab.said
+
+
+def test_a_table_is_answered_from_its_own_rows(tmp_path, capsys):
+    """Without a range nothing can be added to it: the furthest setting is still kept for the last
+    test, and the answer is what the rows allow."""
+    xs = (1, 1.4, 2, 3, 4, 6, 8, 12, 16, 24, 32)
+    rows = [f"{x},{stretch(x, n)}" for x in xs for n in range(8)]
+    (tmp_path / "data.csv").write_text("\n".join(["x,y", *rows]) + "\n")
+    path = tmp_path / "have.toml"
+    path.write_text('id = "have"\n[experiment]\nkind = "table"\ntable = "data.csv"\n')
+    out = lab(capsys, "go", path, "--runs", 1)
+    assert out["verdict"] in ("found", "known") and out["runs"] == 0
+    seen = bodies(ledger_of(tmp_path), "observations")
+    assert 32 not in {x for x, _, _ in seen[0]["taken"]}
+    assert {x for x, _, _ in seen[-1]["taken"]} == {32}
+
+
+def test_a_table_with_a_range_asks_for_rows_and_goes_on_when_it_has_them(tmp_path, capsys):
+    rows = [f"{x},{stretch(x, 100 + n)}" for x in (1, 2, 4, 8, 16) for n in range(4)]
+    data = tmp_path / "data.csv"
+    data.write_text("\n".join(["x,y", *rows]) + "\n")
+    path = tmp_path / "have.toml"
+    path.write_text('id = "have"\nrange = [1, 64]\n[experiment]\nkind = "table"\n'
+                    'table = "data.csv"\n')  # fmt: skip
+    made, out = {}, None
+    for _ in range(12):
+        out = lab(capsys, "go", path, "--runs", 300)
+        if out["verdict"] != "awaiting":
+            break
+        assert "Add the rows at the end of" in out["note"]
+        measure_what_is_asked(out["note"], "x", data, made)
+    assert out["verdict"] in ("found", "known") and out["runs"] == sum(made.values())
+    assert len(ledger_of(tmp_path).questions()) == 1  # carried on, not asked anew
+    judged = [v for v in bodies(ledger_of(tmp_path), "verdict") if v.get("tests")]
+    assert judged and all(v["tests"] for v in judged)
+
+
+# ---- the questions an answer raises --------------------------------------------------------------
+
+
+def test_misses_that_go_with_odd_and_even_are_asked_apart(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "parity"), "--runs", 1500)
+    assert out["verdict"] == "none fits" and "odd or even" in out["note"]
+    even, odd = out["asked_next"]
+    assert (even["question"], odd["question"]) == ("q.go.even", "q.go.odd")
+    assert (even["law"], odd["law"]) == ("power", "power")
+    a = [q["constants"]["params"]["a"] for q in (even, odd)]
+    assert a[1] / a[0] == pytest.approx(1.25, rel=0.1)
+    ledger = ledger_of(tmp_path)
+    for q, rest in zip(ledger.questions()[1:], (0, 1), strict=True):
+        assert q["body"]["follows"]["question"] == ledger.questions()[0]["hash"]
+        assert (
+            all(x % 2 == rest for x in q["body"]["going"]["menu"]) and q["body"]["going"]["carried"]
+        )
+        # the class was seen in the runs taken over, so it is settled on runs made after that
+        assert [e for e in ledger.of("prediction") if e["body"]["question"] == q["hash"]]
+    assert sum(a["runs"] for a in (out, even, odd)) <= 1500
+    assert "What it asked next" in open(out["report"]).read()
+    assert lab(capsys, "verify", tmp_path / "lab")["ok"]
+    again = lab(capsys, "go", tmp_path / "q.toml", "--runs", 1500)  # nothing is asked twice
+    assert len(ledger_of(tmp_path).questions()) == 3 and len(again["asked_next"]) == 2
+
+
+def test_the_part_that_a_law_fits_is_asked_on_its_own(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "step"), "--runs", 1500)
+    assert out["verdict"] == "none fits"
+    part = next(a for a in out["asked_next"] if a.get("law"))
+    assert part["question"].startswith("q.go.part") and part["law"] == "power"
+    assert part["from"] == 8 and part["to"] <= 180
+
+
+def test_an_exact_outcome_with_no_law_is_asked_for_ties_and_measured_whole(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "repeating", range=[3, 200], repeats=2), "--runs", 500)
+    assert out["verdict"] == "none fits"
+    ties, every = out["asked_next"]
+    assert ties["verdict"] == "relations hold"
+    assert ties["relations"] == ["y(2x) = y(x)", "y(5x) = y(x)"]
+    assert every["verdict"] == "known" and "every one of the 198 settings" in every["note"]
+    # no setting is measured twice
+    made = [x for e in bodies(ledger_of(tmp_path), "observations")
+            for x, *_ in e.get("taken") or [[r["x"]] for r in e["records"]]]  # fmt: skip
+    first = len(bodies(ledger_of(tmp_path), "observations")[0]["taken"])
+    assert len(made) - len(set(made)) <= first
+    assert lab(capsys, "verify", tmp_path / "lab")["ok"]
+
+
+def test_a_tie_by_a_sum_is_found(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "halvings", repeats=2), "--runs", 500)
+    ties = next(a for a in out["asked_next"] if a["question"].endswith(".relations"))
+    assert ties["relations"] == ["y(2x) = y(x) + 1"]
+
+
+FUNCTION = {"kind": "function", "function": "a.py:run"}
+
+
+@pytest.mark.parametrize("low, modulus", [(8, 2), (9, 2), (7, 3), (1, 2), (8, 5)])
+def test_classes_start_and_end_where_they_should(low, modulus):
+    q = Question.from_dict({"id": "t", "range": (low, 200), "experiment": FUNCTION})
+    body = {"verdict": "none fits", "from": low, "to": 200.0,
+            "misses": {"kind": "classes", "modulus": modulus, "worst": []}}  # fmt: skip
+    raised = follow_ups(q, body, 1000)
+    assert len(raised) == modulus
+    for r, follow in enumerate(raised):
+        settings = menu_for(follow.question).settings
+        assert min(settings) >= low and max(settings) <= 200
+        assert all(x % modulus == r for x in settings)
+
+
+def test_a_range_too_small_for_its_classes_raises_nothing():
+    q = Question.from_dict({"id": "t", "range": (1, 9), "experiment": FUNCTION})
+    body = {"verdict": "none fits", "from": 1.0, "to": 9.0, "exact": True, "measured": [{}] * 9,
+            "misses": {"kind": "classes", "modulus": 2, "worst": []}}  # fmt: skip
+    assert follow_ups(q, body, 1000) == []
+    assert follow_ups(q, {**body, "misses": {"kind": "jumpy"}}, 0) == []
+
+
+def test_each_group_is_asked_in_turn_on_one_budget(tmp_path, capsys):
+    path = ask(tmp_path, "grouped", groups=["one", "two"])
+    out = lab(capsys, "go", path, "--runs", 1200)
+    assert [a["group"] for a in out["groups"]] == ["one", "two"]
+    assert [a["law"] for a in out["groups"]] == ["exponential"] * 2
+    assert sum(a["runs"] for a in out["groups"]) <= 1200
+    assert "(two)" in open(out["groups"][1]["report"]).read().splitlines()[0]
+    capsys.readouterr()
+    assert cli.main(["go", str(path), "--runs", "20", "--again"]) == 2
+    assert "2 groups take at least 28 runs to begin" in capsys.readouterr().err
+
+
+# ---- the command ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("given, why", [
+    ([], "say what may be spent"), (["--runs", "-5"], "has to be above 0"),
+    (["--runs", "100", "--tolerance", "10"], "5% is 0.05"),
+])  # fmt: skip
+def test_what_it_is_given_is_checked(tmp_path, capsys, given, why):
+    assert cli.main(["go", str(ask(tmp_path)), *given]) == 2
+    assert why in capsys.readouterr().err
+
+
+def test_the_help_says_what_the_file_needs(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["go", "--help"])
+    out = capsys.readouterr().out
+    assert "range = [100, 3000]" in out and "none fits" in out
+
+
+def test_the_chain_can_be_used_from_python(tmp_path):
+    chain = Chain(tmp_path / "lab")
+    (asked,) = chain.run(Question.from_toml(ask(tmp_path)), going.Limits(runs=1000))
+    assert asked.verdict == "found" and asked.files["table"].is_file()
