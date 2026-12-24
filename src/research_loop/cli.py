@@ -1,6 +1,8 @@
 """The `lab` command.
 
     lab ask QUESTION.toml [--lab DIR] [--workers N]   run the experiment, analyse it, report
+    lab go QUESTION.toml --runs N [--minutes M]   go on by itself: choose what to measure next,
+                                                  measure it, and stop when settled or spent
     lab relate QUESTION.toml [--targets 176,104] [--check]   which settings tell about which others,
                                                   and what to measure to know y at the targets
     lab report [--lab DIR] [--question ID]        rebuild a question's report from the ledger
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import sys
 from datetime import date
@@ -429,6 +432,37 @@ def cmd_ask(args) -> int:
     return 0
 
 
+def cmd_go(args) -> int:
+    """`lab go`: research_loop.chain on a question's experiment. Each question is kept in the
+    ledger as `<id>.go`, and takes over the runs already made of the same experiment, so asked
+    again it goes on from where it ended."""
+    from research_loop.chain import Chain
+    from research_loop.go import AWAITING, Limits
+    from research_loop.question import Question
+
+    question = Question.from_toml(args.question)
+    limits = Limits(
+        args.runs if args.runs is not None else question.max_runs,
+        args.minutes if args.minutes is not None else math.inf,
+    )
+    if math.isinf(limits.runs) and math.isinf(limits.minutes):
+        raise ProjectError("say what may be spent: --runs N, --minutes M, or max_runs")
+    project = find(args.question)
+    chain = Chain(
+        _lab_dir(args.lab, args.question), workers=args.workers, log=_stderr,
+        tolerance=args.tolerance, fresh=args.fresh,
+        provenance=provenance(project.root if project else args.question.resolve().parent),
+    )  # fmt: skip
+    asked = chain.run(question, limits, again=args.again)
+    if asked[-1].verdict == AWAITING:
+        print(asked[-1].note, file=sys.stderr)
+    first, *others = [a.summary() for a in asked]
+    if others:
+        first["asked_next"] = others
+    print(json.dumps({**first, "ledger": str(chain.ledger.path)}, indent=1))
+    return 0
+
+
 def cmd_relate(args) -> int:
     """`lab relate`: research_loop.relations on a question's experiment and settings. It is kept
     in the ledger as a question of its own, `<id>.relations`."""
@@ -614,6 +648,16 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--again", action="store_true", help="ask an answered question anew")
 
+    p = sub.add_parser("go", help="Go on by itself: choose the next data, make them, judge.")
+    p.add_argument("question", type=Path)
+    p.add_argument("--runs", type=float, default=None, help="runs it may make (or max_runs)")
+    p.add_argument("--minutes", type=float, default=None, help="minutes of the experiment's time")
+    p.add_argument("--tolerance", type=float, default=None, help="how well to know y (0.1 is 10%%)")
+    p.add_argument("--fresh", action="store_true", help="do not take over runs already made")
+    p.add_argument("--lab", type=Path, default=None, help="where the ledger and reports go")
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--again", action="store_true", help="go on from an answered question")
+
     p = sub.add_parser("relate", help="Find which settings tell about which others.")
     p.add_argument("question", type=Path)
     p.add_argument("--targets", default="", help="settings to advise on, as 176,104")
@@ -684,6 +728,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     commands = {
         "ask": cmd_ask,
+        "go": cmd_go,
         "relate": cmd_relate,
         "report": cmd_report,
         "laws": cmd_laws,

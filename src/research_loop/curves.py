@@ -1,0 +1,183 @@
+"""Simple curves that stand in for a law nobody listed.
+
+A question names the laws it asks about, and the true one may not be among them. `lab go`
+therefore keeps this wider list in play beside the question's own laws, for three uses: a law is
+named only when no curve as simple as it does nearly as well; what is said of y over the range
+holds whichever of them is right; and new runs are spent where they still differ.
+
+**Two constants.** y, or log y, is a straight line in a power of x. The powers are Tukey's ladder,
+-1, -1/2, 0 (log x), 1/2, 1, 3/2, 2, 3. Five of the sixteen are laws Kepler already has: the
+logarithm and the straight line (y against log x and x), the power law, the exponential and the
+exponential in x^2 (log y against log x, x and x^2). The other eleven are here.
+
+**Three constants, and one of four.** One more bend: a power law times an exponential, a power law
+whose exponent drifts, log y straight in any power of x (two curves: powers above 0 and powers below
+it), an S-curve, and a power law that changes exponent. Kepler's `shifted_power` and `relaxation`
+join them.
+
+They are Kepler laws like any other (fitted, ranked and tested the same way), written so that a
+straight-line fit to the data gives starting constants close to the answer. They are descriptions:
+nothing here says why y should follow one. Nor are they every shape there is. A ripple, a jump or
+a second hump is on no list, and the check across the range (`research_loop.go`) is what shows it.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+
+import numpy as np
+from kepler import LAWS, Law
+
+from research_loop.own_laws import LIBRARY
+
+LADDER = {  # name: (the power, how it is written)
+    "inverse": (-1.0, "1/x"),
+    "inverse_root": (-0.5, "1/sqrt(x)"),
+    "root": (0.5, "sqrt(x)"),
+    "three_halves": (1.5, "x**1.5"),
+    "square": (2.0, "x**2"),
+    "cube": (3.0, "x**3"),
+}
+POWERS = (0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4)
+LEAST = 0.02  # the powers of `exp_power_up` and `exp_power_down` stay this far from 0 (see below)
+WITHOUT_ZERO = ("inverse", "inverse_root", "root", "three_halves")  # powers that need x > 0
+FROM_KEPLER = ("shifted_power", "relaxation")
+
+
+def _start(value: float, scale: float = 1.0) -> float:
+    """A starting constant: finite and not 0 (a fit cannot move a constant that starts at 0)."""
+    value = float(value)
+    return value if math.isfinite(value) and value != 0 else 1e-3 * (abs(scale) or 1.0)
+
+
+def _exp(value: float) -> float:
+    return _start(math.exp(min(max(float(value), -690.0), 690.0)))
+
+
+def _logs(y) -> np.ndarray:
+    return np.log(np.maximum(np.asarray(y, dtype=float), 1e-300))
+
+
+def _line(u: np.ndarray, v: np.ndarray) -> tuple[float, float, float]:
+    """(slope, level, sum of squares left over) of the straight line through v against u."""
+    u, v = np.asarray(u, dtype=float), np.asarray(v, dtype=float)
+    about = u - u.mean()
+    spread = float(np.sum(about**2))
+    slope = float(np.sum(about * v)) / spread if spread > 0 else 0.0
+    level = float(v.mean() - slope * u.mean())
+    return slope, level, float(np.sum((level + slope * u - v) ** 2))
+
+
+def _plane(columns: Sequence[np.ndarray], v: np.ndarray) -> np.ndarray:
+    return np.linalg.lstsq(np.column_stack([np.ones(len(v)), *columns]), v, rcond=None)[0]
+
+
+def _on_y(power: float) -> Callable:
+    def guess(x, y):
+        slope, level, _ = _line(np.asarray(x, dtype=float) ** power, y)
+        return [_start(slope), _start(level, float(np.mean(np.abs(y))))]
+
+    return guess
+
+
+def _on_log(power: float) -> Callable:
+    def guess(x, y):
+        slope, level, _ = _line(np.asarray(x, dtype=float) ** power, _logs(y))
+        return [_exp(level), _start(slope)]
+
+    return guess
+
+
+def _power_and_exponential(x, y):
+    x = np.asarray(x, dtype=float)
+    level, b, c = _plane([np.log(x), x], _logs(y))
+    return [_exp(level), _start(b), _start(c)]
+
+
+def _drifting(x, y):
+    u = np.log(np.asarray(x, dtype=float))
+    level, b, c = _plane([u, u * u], _logs(y))
+    return [_exp(level), _start(b), _start(c)]
+
+
+def _any_power(middle: float, sign: int) -> Callable:
+    def guess(x, y):
+        ratio, v = np.asarray(x, dtype=float) / middle, _logs(y)
+        tried = [(*_line((ratio ** (sign * p) - 1) / (sign * p), v), p) for p in POWERS]
+        slope, level, _, p = min(tried, key=lambda t: t[2])
+        return [_exp(level), _start(slope), math.sqrt(p - LEAST)]
+
+    return guess
+
+
+def _s_curve(x, y):
+    """1/y is a straight line in exp(-k x): a scan over k."""
+    x, v = np.asarray(x, dtype=float), 1.0 / np.maximum(np.asarray(y, dtype=float), 1e-300)
+    far, near = float(np.max(np.abs(x))) or 1.0, float(np.min(np.abs(x[x != 0]), initial=1.0))
+    best = None
+    for k in np.geomspace(0.2 / far, max(5.0 / near, 1.0 / far), 24):
+        slope, level, _ = _line(np.exp(-k * x), v)
+        off = float(np.sum(((level + slope * np.exp(-k * x)) / v - 1) ** 2))
+        if level > 0 and slope > 0 and (best is None or off < best[0]):
+            best = (off, level, slope, float(k))
+    if best is not None:
+        return [_start(best[1]), _start(best[2]), best[3]]
+    slope, level, _ = _line(x, _logs(y))
+    return [1e-3 * float(np.min(v)), _exp(-level), _start(abs(slope))]
+
+
+def _broken(x, y):
+    """Two straight lines in log y against log x that meet at one of the settings."""
+    u, v = np.log(np.asarray(x, dtype=float)), _logs(y)
+    best = None
+    for at in u[1:-1]:
+        above = np.maximum(u - at, 0.0)
+        level, b, c = _plane([u, above], v)
+        off = float(np.sum((level + b * u + c * above - v) ** 2))
+        if best is None or off < best[0]:
+            best = (off, level, b, float(at), c)
+    if best is None:
+        slope, level, _ = _line(u, v)
+        return [_exp(level), _start(slope), _exp(float(u.mean())), 1e-3]
+    return [_exp(best[1]), _start(best[2]), math.exp(best[3]), _start(best[4])]
+
+
+def stand_ins(low: float, high: float, space: str) -> tuple[str, ...]:
+    """The names of the curves for settings from `low` to `high`, made known to Kepler. In linear
+    space (values that are not all above zero) the curves for log y are left out, and so are those
+    that need every x above zero where one is not."""
+    positive = low > 0
+    middle = float(f"{math.sqrt(low * high):.3g}") if positive else 1.0
+    made: dict[str, Law] = {}
+
+    def add(name: str, formula: str, constants: tuple[str, ...], guess: Callable, above: bool):
+        if above and not positive:
+            return
+        told = "a curve that stands in for a law nobody listed (research_loop.curves)"
+        made[name] = Law(name, formula, constants, told, guess, positive_x=above)
+
+    for name, (power, text) in LADDER.items():
+        above = name in WITHOUT_ZERO
+        add(f"line_in_{name}", f"a*{text} + b", ("a", "b"), _on_y(power), above)
+        if space == "log" and name != "square":  # that one is Kepler's exponential_area
+            add(f"exp_{name}", f"a*exp(b*{text})", ("a", "b"), _on_log(power), above)
+    if space == "log":
+        three = ("a", "b", "c")
+        add("power_times_exp", "a*x**b*exp(c*x)", three, _power_and_exponential, True)
+        add("drifting_power", "a*x**(b + c*log(x))", three, _drifting, True)
+        # log y straight in x**p for any p above 0, and for any below it: written so that p = 0,
+        # the power law, is the limit both come near and neither reaches. There b/p would be
+        # infinite, and a fit to an exact power law would run into it.
+        ratio, power = f"(x/{middle:g})", f"({LEAST:g} + k**2)"
+        up, down = f"({ratio}**{power} - 1)/{power}", f"(1 - {ratio}**(-{power}))/{power}"
+        add("exp_power_up", f"a*exp(b*{up})", ("a", "b", "k"), _any_power(middle, 1), True)
+        add("exp_power_down", f"a*exp(b*{down})", ("a", "b", "k"), _any_power(middle, -1), True)
+        add("s_curve", "1/(a + b*exp(-k*x))", ("a", "b", "k"), _s_curve, False)
+        four = ("a", "b", "x0", "c")
+        add("broken_power", "a*x**b*(1 + (x/x0)**6)**(c/6)", four, _broken, True)
+    for name, law in made.items():
+        if name in LIBRARY:
+            raise ValueError(f"Kepler now has a law called {name!r}: rename the curve")
+        LAWS[name] = law
+    return (*made, *(n for n in FROM_KEPLER if positive or not LAWS[n].positive_x))

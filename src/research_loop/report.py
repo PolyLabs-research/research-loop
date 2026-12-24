@@ -626,6 +626,10 @@ def render_relations(ledger: Ledger, question_hash: str) -> str:
 def render(ledger: Ledger, question_hash: str) -> str:
     entries = entries_for(ledger, question_hash)
     question = entries[0]
+    if question["body"].get("going"):
+        from research_loop.report_go import render_go
+
+        return render_go(ledger, question_hash)
     if question["body"].get("relations"):
         return render_relations(ledger, question_hash)
     if question["body"].get("pooled"):

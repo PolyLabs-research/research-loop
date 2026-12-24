@@ -85,6 +85,13 @@ true law is not among those asked about, a wrong one often passes over the range
 in, and goes wrong soon after (docs/missing-law.md). It costs one setting's runs and applies to
 a question asked of one group, or of each group on its own.
 
+`range = [8, 512]` says which settings `lab go` may choose: any between the two (whole numbers, when
+every setting named is one). `fit_at` and `heldout_pool` may then be left out: seven settings over
+the lower part of the range are fitted first, and five beyond them held out. A third number is a
+step: `range = [4, 100, 2]` allows 4, 6, 8 and so on. A question that gives no range lets `lab go`
+choose between the lowest and the highest setting it names. The setting it keeps for its last test
+is the furthest in the range, or the one in `confirm_at`.
+
 Everything else has a default (see `Question`). Paths are taken from the question file's own
 directory.
 """
@@ -183,6 +190,25 @@ def split_table(xs: list[float]) -> tuple[list[float], list[float]]:
     return [x for x in low if x not in inside], inside + high
 
 
+def split_range(
+    low: float, high: float, step: float | None = None
+) -> tuple[list[float], list[float]]:
+    """The first settings for a question that gives a range and no settings: seven to fit, over the
+    lower two fifths of it, and five to hold out beyond them, evenly spaced on a log scale (on a
+    plain one, when the range takes in zero). Whole numbers when both its ends are."""
+    log = low > 0
+    if step is None and float(low).is_integer() and float(high).is_integer():
+        step = 1.0
+
+    def at(part: float) -> float:
+        x = low * (high / low) ** part if log else low + (high - low) * part
+        return float(f"{x:.3g}") if step is None else float(low + round((x - low) / step) * step)
+
+    fit = sorted({float(low), *(at(0.4 * i / 6) for i in range(1, 7))})
+    held = {at(1.0), *(at(0.4 + 0.12 * i) for i in range(1, 5))} - set(fit)
+    return fit, sorted(x for x in held if x <= high)
+
+
 @dataclass(frozen=True)
 class Question:
     id: str
@@ -237,6 +263,9 @@ class Question:
     compare_at: float | None = None
     # settings kept aside for a named law's last test (see the module docstring); empty for none
     confirm_at: tuple[float, ...] = ()
+    # the lowest and the highest setting `lab go` may choose, and a step when not every setting
+    # between them is allowed (see the module docstring); None for those of the settings named above
+    range: tuple[float, ...] | None = None
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
@@ -339,6 +368,13 @@ class Question:
             *keys, *(xkey(v) for v in self.heldout_pool)
         }:  # fmt: skip
             out.append("confirm_at names settings of its own, not in fit_at or heldout_pool")
+        if self.range is not None:
+            low, high = self.range[:2]
+            named = (*self.fit_at, *self.heldout_pool, *self.confirm_at)
+            if not low < high or len(self.range) > 3:
+                out.append("range is the lowest and the highest setting, and a step if need be")
+            elif any(not low <= x <= high or self.snap(x) != x for x in named):
+                out.append("range leaves out a setting that the question names")
         if self.confirm_at and self.groups and self.pool_groups:
             out.append("confirm_at is for one group at a time: set pool_groups = false")
         if len(self.fit_at) < self.min_points:
@@ -348,6 +384,13 @@ class Question:
         if not self.max_runs > 0:
             out.append("max_runs must be positive")
         return out
+
+    def snap(self, x: float) -> float:
+        """The setting nearest to x that the range's step allows."""
+        if self.range is None or len(self.range) < 3:
+            return float(x)
+        low, _, step = self.range
+        return float(low + round((x - low) / step) * step)
 
     @property
     def kind(self) -> str:
@@ -368,6 +411,10 @@ class Question:
         data["confirm_at"] = list(self.confirm_at)
         if not self.confirm_at:  # a question without it reads as it did before there was one
             del data["confirm_at"]
+        if self.range is None:
+            del data["range"]
+        else:
+            data["range"] = list(self.range)
         data["laws"] = list(self.laws)
         data["groups"] = list(self.groups)
         data["max_runs"] = None if math.isinf(self.max_runs) else self.max_runs
@@ -432,7 +479,10 @@ class Question:
             have = {xkey(r["x"]) for r in rows}
             if "fit_at" not in data:
                 aside = {xkey(v) for v in values.get("confirm_at", [])}
-                fit, held = split_table([r["x"] for r in rows if xkey(r["x"]) not in aside])
+                there = [r["x"] for r in rows if xkey(r["x"]) not in aside]
+                fit, held = split_table(there)
+                if len(fit) < values.get("min_points", cls.min_points):  # few: hold out one
+                    fit, held = sorted(set(there))[:-1], sorted(set(there))[-1:]
                 values["fit_at"] = fit
                 values.setdefault("heldout_pool", held)
             wanted = [
@@ -445,6 +495,18 @@ class Question:
                 if absent:
                     whose = "" if name is None else f" for group {name}"
                     raise QuestionError(f"{path.name} has no rows at x = {absent}{whose}")
+        if values.get("range") is not None:
+            try:
+                values["range"] = tuple(float(v) for v in values["range"])
+                low, high, *step = values["range"]
+                if len(step) > 1 or not low < high:
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise QuestionError(
+                    "range is two numbers, the lowest and the highest setting, or three with a step"
+                ) from None
+            if not {"fit_at", "heldout_pool"} & set(values):
+                values["fit_at"], values["heldout_pool"] = split_range(low, high, *step)
         missing = [k for k in ("fit_at", "heldout_pool") if k not in values]
         if missing:
             raise QuestionError(f"missing {', '.join(missing)}")

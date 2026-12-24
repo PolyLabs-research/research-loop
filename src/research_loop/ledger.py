@@ -23,7 +23,8 @@ A study's ledger holds these kinds, in the order a study writes them:
 (`research_loop.data`) is the same file format with kinds of its own.
 
 `check_order` is the order check: every verdict's predictions come before the run that tested
-them, and every record of that run lies past the end the records file had when it started.
+them, every record of that run lies past the end the records file had when it started, and no run
+that tested a prediction had been fitted before.
 """
 
 from __future__ import annotations
@@ -275,7 +276,36 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
         if not run["seq"] < observed["seq"] < verdict["seq"]:
             problems.append(f"{where}: run, observations and verdict are out of order")
         problems += _records_order(where, directory, run, observed)
+        problems += _used_once(ledger, where, cites, observed)
     return problems
+
+
+def _runs_used(entry: dict) -> set[tuple[float, int]]:
+    """(x, seed) of every run an observations entry used, where it says."""
+    body = entry["body"]
+    if body.get("taken"):
+        return {(float(x), int(seed)) for x, seed, _ in body["taken"]}
+    refs = body.get("records") or []
+    return {(float(r["x"]), int(r["seed"])) for r in refs if {"x", "seed"} <= set(r)}
+
+
+def _used_once(ledger: Ledger, where: str, cites: dict, observed: dict) -> list[str]:
+    """No run that tested the predictions had already been fitted: a setting may be measured
+    again, with runs that nobody had made."""
+    tested, fitted = _runs_used(observed), set()
+    for digest in cites.get("fit_observations") or []:
+        try:
+            fitted |= _runs_used(ledger.get(digest))
+        except LedgerError as exc:
+            return [f"{where}: cites a missing entry ({exc})"]
+    both = sorted(tested & fitted)
+    if not both:
+        return []
+    x, seed = both[0]
+    return [
+        f"{where}: {len(both)} run(s) that tested its predictions had been fitted before (x = "
+        f"{x:g}, seed {seed})"
+    ]
 
 
 def _records_order(where: str, directory: Path, run: dict, observed: dict) -> list[str]:

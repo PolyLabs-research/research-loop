@@ -588,6 +588,7 @@ def ask_relations(
     records_file: str | None = None,
     log: Callable[[str], None] | None = None,
     resume: dict | None = None,
+    follows: dict | None = None,
 ) -> RelationOutcome:
     """The steps of the module docstring, each looked for in the ledger first, so that a question
     that stopped part-way is carried on. When a relation holds, every target gets its advice
@@ -607,6 +608,7 @@ def ask_relations(
             },
             "provenance": provenance or {}, "records_file": records_file,
             "questions_asked_before": len(ledger.questions()),
+            **({"follows": follows} if follows else {}),
         })  # fmt: skip
     qh, records_file = resume["hash"], resume["body"].get("records_file")
 

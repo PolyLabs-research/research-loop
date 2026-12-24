@@ -22,6 +22,11 @@ produce numbers can be one. Four come with the package, chosen by a question's
 
 An experiment's result is a number, None (the run failed), a pair (y, its standard error), or a
 dict with "y" and anything else worth keeping in the record.
+
+`measure` makes the question's `repeats` runs at each setting, seeds 1 up. `lab go` asks for runs
+setting by setting instead (`runs`: the first seed and how many, so that a setting can be measured
+again with runs nobody has made), and reads how long they took from `Measurement.seconds`. Rows of
+a file are numbered in the order they stand at their setting, and count as the seeds do.
 """
 
 from __future__ import annotations
@@ -33,6 +38,7 @@ import json
 import math
 import shlex
 import subprocess
+import time
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
@@ -157,6 +163,11 @@ class Measurement:
     records: list[dict] = field(default_factory=list)  # {"offset", "sha256", "x", "seed"}
     runs: int = 0  # runs of the experiment this measurement took
     notes: list[str] = field(default_factory=list)
+    # {x: (seconds, runs)} for the runs made and timed here; not part of a record, which has to
+    # come out the same when its run is made again
+    seconds: dict[float, tuple[float, int]] = field(default_factory=dict)
+    # every run of this measurement as (x, seed, y), with None for a run that failed
+    taken: list[tuple[float, int, float | None]] = field(default_factory=list)
 
 
 class Pending(Exception):
@@ -197,6 +208,8 @@ class RecordsExperimenter:
     (`run_one`), or overrides `tasks` and `produce` when runs do not come one at a time."""
 
     costs_runs = True  # a record made here is a run of the experiment
+    asked: dict[str, tuple[int, int]] | None = None  # {setting: (first seed, runs)}, or `repeats`
+    forgiving = False  # a run that raises is a run that failed, and does not end the question
 
     def __init__(
         self,
@@ -222,13 +235,13 @@ class RecordsExperimenter:
         ]
 
     def tasks(self, labels: list[float], done: set[tuple[str, int]]) -> list[tuple[float, int]]:
-        """The runs still to make: (x, seed), seeds 1 to `repeats` at each setting."""
-        return [
-            (x, seed)
-            for x in labels
-            for seed in range(1, self.question.repeats + 1)
-            if (xkey(x), seed) not in done
-        ]
+        """The runs still to make: (x, seed), seeds 1 to `repeats` at each setting, or those asked
+        for (`asked`)."""
+        return [(x, s) for x in labels for s in self.seeds(x) if (xkey(x), s) not in done]
+
+    def seeds(self, x: float) -> range:
+        first, count = (self.asked or {}).get(xkey(x), (1, self.question.repeats))
+        return range(first, first + count)
 
     def run_one(self, x: float, seed: int) -> dict:
         raise NotImplementedError
@@ -237,8 +250,12 @@ class RecordsExperimenter:
         for x, seed in tasks:
             yield {"x": x, "seed": seed, **self.run_one(x, seed)}
 
-    def measure(self, labels: list[float], since: int) -> Measurement:
+    def measure(
+        self, labels: list[float], since: int, runs: dict[float, tuple[int, int]] | None = None
+    ) -> Measurement:
         labels = [float(v) for v in labels]
+        self.asked = None if runs is None else {xkey(x): tuple(v) for x, v in runs.items()}
+        self.timed: dict[float, tuple[float, int]] = {}
         wanted = {xkey(v) for v in labels}
         done = {(xkey(r["x"]), r["seed"]) for _, _, r in self._since(since)}
         todo = self.tasks(labels, done)
@@ -250,11 +267,12 @@ class RecordsExperimenter:
                     out.write(canonical(record) + "\n")
                     out.flush()
         by_x: dict[str, list[dict]] = {}
-        refs = []
+        refs, taken = [], []
         for offset, digest, record in self._since(since):
             key = xkey(record["x"])
             if key in wanted:
                 by_x.setdefault(key, []).append(record)
+                taken.append((float(record["x"]), record["seed"], record["y"]))
                 refs.append(
                     {"offset": offset, "sha256": digest, "x": record["x"], "seed": record["seed"]}
                 )
@@ -263,7 +281,12 @@ class RecordsExperimenter:
         ]
         notes = [f"x = {o.label:g}: {o.note}" for o in observations if o.note]
         # every record of this measurement is a run it took, also those made before a stop
-        return Measurement(observations, refs, len(refs) if self.costs_runs else 0, notes)
+        made = len(refs) if self.costs_runs else 0
+        return Measurement(observations, refs, made, notes, dict(self.timed), taken)
+
+    def _time(self, x: float, seconds: float) -> None:
+        before, runs = self.timed.get(float(x), (0.0, 0))
+        self.timed[float(x)] = (before + seconds, runs + 1)
 
     def rerun(self, record: dict) -> dict | None:
         """One stored record made again, or None when this kind of experiment cannot."""
@@ -293,6 +316,23 @@ def _call(spec: str, x: float, seed: int, group: str | None = None) -> dict:
     return result(function(_plain(x), seed) if group is None else function(_plain(x), seed, group))
 
 
+def _timed_call(
+    spec: str, x: float, seed: int, group: str | None = None, forgiving: bool = False
+) -> tuple[dict, float]:
+    """One run and the seconds it took. `forgiving`: an error the function raises makes it a run
+    that failed, with the error in its note."""
+    began = time.perf_counter()
+    try:
+        fields = _call(spec, x, seed, group)
+    except QuestionError:
+        raise
+    except Exception as exc:  # whatever the experiment's own code raises
+        if not forgiving:
+            raise
+        fields = {"y": None, "note": f"raised {type(exc).__name__}: {exc}"[:200]}
+    return fields, time.perf_counter() - began
+
+
 def _plain(x: float) -> int | float:
     """40.0 as 40: a setting is handed to the experiment the way a person would write it."""
     return int(x) if float(x).is_integer() else float(x)
@@ -306,23 +346,26 @@ class FunctionExperimenter(RecordsExperimenter):
         return _call(self.question.experiment["function"], x, seed, self.question.group)
 
     def produce(self, tasks):
+        spec, group = self.question.experiment["function"], self.question.group
         if self.workers == 1 or len(tasks) < 2:
-            yield from super().produce(tasks)
+            for x, seed in tasks:
+                fields, seconds = _timed_call(spec, x, seed, group, self.forgiving)
+                self._time(x, seconds)
+                yield {"x": x, "seed": seed, **fields}
             return
-        spec = self.question.experiment["function"]
         with ProcessPoolExecutor(self.workers) as pool:
             xs, seeds = zip(*tasks, strict=True)
-            groups = [self.question.group] * len(tasks)
-            made = pool.map(_call, [spec] * len(tasks), xs, seeds, groups)
-            for (x, seed), fields in zip(tasks, made, strict=True):
+            n = len(tasks)
+            made = pool.map(_timed_call, [spec] * n, xs, seeds, [group] * n, [self.forgiving] * n)
+            for (x, seed), (fields, seconds) in zip(tasks, made, strict=True):
+                self._time(x, seconds)
                 yield {"x": x, "seed": seed, **fields}
 
     def rerun(self, record: dict) -> dict:
-        return {
-            "x": record["x"],
-            "seed": record["seed"],
-            **self.run_one(record["x"], record["seed"]),
-        }
+        x, seed = record["x"], record["seed"]
+        raised = str(record.get("note", "")).startswith("raised ")
+        spec, group = self.question.experiment["function"], self.question.group
+        return {"x": x, "seed": seed, **_timed_call(spec, x, seed, group, forgiving=raised)[0]}
 
 
 class CommandExperimenter(RecordsExperimenter):
@@ -359,9 +402,13 @@ class CommandExperimenter(RecordsExperimenter):
             return {"y": None, "note": f"its last line was not a number: {lines[-1]}"[:200]}
 
     def produce(self, tasks):
+        def one(task):
+            began = time.perf_counter()
+            return self.run_one(*task), time.perf_counter() - began
+
         with ThreadPoolExecutor(self.workers) as pool:
-            made = pool.map(lambda task: self.run_one(*task), tasks)
-            for (x, seed), fields in zip(tasks, made, strict=True):
+            for (x, seed), (fields, seconds) in zip(tasks, pool.map(one, tasks), strict=True):
+                self._time(x, seconds)
                 yield {"x": x, "seed": seed, **fields}
 
     def rerun(self, record: dict) -> dict:
@@ -379,19 +426,64 @@ class RowsExperimenter(RecordsExperimenter):
         raise NotImplementedError
 
     def tasks(self, labels, done):
+        if self.asked is not None:
+            todo = super().tasks(labels, done)
+            there = self._numbered()
+            missing = [(x, seed) for x, seed in todo if (xkey(x), seed) not in there]
+            if missing:
+                raise Pending(self.request(missing))
+            return todo
         have = {key for key, _ in done}
         return [(x, 0) for x in labels if xkey(x) not in have]
 
+    def _numbered(self) -> dict[tuple[str, int], dict]:
+        """The file's rows by setting and by their number at that setting, from 1."""
+        out, last = {}, {}
+        for row in self.rows():
+            key = xkey(row["x"])
+            last[key] = last.get(key, 0) + 1
+            out[key, last[key]] = row
+        return out
+
+    def counts(self) -> dict[float, int]:
+        """How many rows the file has at each setting."""
+        out: dict[float, int] = {}
+        for row in self.rows():
+            out[float(row["x"])] = out.get(float(row["x"]), 0) + 1
+        return dict(sorted(out.items()))
+
+    def request(self, missing: list[tuple[float, int]]) -> str:
+        """What to say when rows asked for are not in the file yet."""
+        short: dict[float, int] = {}
+        for x, _ in missing:
+            short[x] = short.get(x, 0) + 1
+        q = self.question
+        needed = "\n".join(f"    {q.x} = {_plain(x)!r}: {n} more" for x, n in short.items())
+        return (
+            f"Measure {q.y} at these settings, one row per run (leave y empty for a run that "
+            f"failed):\n{needed}\nAdd the rows to {self.file()}, then ask again."
+        )
+
+    def file(self) -> str:
+        raise NotImplementedError
+
+    def _fields(self, row: dict) -> dict:
+        keys = ("y_err", "x_err", "trials", "exposure")
+        return {"y": row["y"], **{k: row[k] for k in keys if row.get(k) is not None}}
+
     def produce(self, tasks):
+        if self.asked is not None:
+            there = self._numbered()
+            for x, seed in tasks:
+                yield {"x": x, "seed": seed, **self._fields(there[xkey(x), seed])}
+            return
         wanted = [xkey(x) for x, _ in tasks]
         seeds = dict.fromkeys(wanted, 0)
         for row in self.rows():
             key = xkey(row["x"])
             if key in seeds:
                 seeds[key] += 1
-                keys = ("y_err", "x_err", "trials", "exposure")
-                extra = {k: row[k] for k in keys if row.get(k) is not None}
-                yield {"x": row["x"], "seed": seeds[key], "y": row["y"], **extra}
+                yield {"x": row["x"], "seed": seeds[key], **self._fields(row)}
 
 
 class TableExperimenter(RowsExperimenter):
@@ -401,6 +493,10 @@ class TableExperimenter(RowsExperimenter):
     nobody had looked."""
 
     costs_runs = False  # its measurements were made before the question was asked
+
+    def file(self) -> str:
+        spec = self.question.experiment
+        return f"{spec['table']} (columns {spec['x_column']}, {spec['y_column']})"
 
     def rows(self) -> list[dict]:
         spec = self.question.experiment
@@ -431,12 +527,25 @@ class ManualExperimenter(RowsExperimenter):
                 f"{self.results.stem}.{question.group}{self.results.suffix}"
             )
 
+    def file(self) -> str:
+        return f"{self.results} (columns x, y)"
+
     def rows(self) -> list[dict]:
         if not self.results.is_file():
             return []
         return table_rows(self.results, "x", "y", None)
 
+    def _begin(self) -> None:
+        """An empty results file for the person to fill, when there is none."""
+        if not self.results.is_file():
+            self.results.parent.mkdir(parents=True, exist_ok=True)
+            with self.results.open("w", newline="") as f:
+                csv.writer(f).writerow(["x", "y"])
+
     def tasks(self, labels, done):
+        if self.asked is not None:
+            self._begin()
+            return super().tasks(labels, done)
         todo = super().tasks(labels, done)
         counts: dict[str, int] = {}
         for row in self.rows():
@@ -447,10 +556,7 @@ class ManualExperimenter(RowsExperimenter):
             if counts.get(xkey(x), 0) < self.question.repeats
         ]
         if short:
-            if not self.results.is_file():
-                self.results.parent.mkdir(parents=True, exist_ok=True)
-                with self.results.open("w", newline="") as f:
-                    csv.writer(f).writerow(["x", "y"])
+            self._begin()
             q = self.question
             needed = "\n".join(f"    {q.x} = {x:g}: {n} more" for x, n in short)
             whose = f" for group {q.group}" if q.group else ""
