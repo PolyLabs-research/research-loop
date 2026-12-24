@@ -106,6 +106,7 @@ import csv
 import math
 import re
 import tomllib
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
@@ -118,6 +119,19 @@ SPACES = ("auto", "linear", "log")
 DATA = ("values", "successes", "counts")
 SCATTER = ("pooled", "varying")
 SUMMARY = ("mean", "median")
+
+
+def scale_of(low: float, high: float, step: float | None = None) -> tuple[Callable, Callable]:
+    """(at, back): where a setting lies on the scale that a range is divided on, and the way back.
+    The logarithm when the range begins above zero. When it begins at zero, one that is even close
+    to it and logarithmic further out, so that settings halve on the way there: much of what a dose
+    or a waiting time does, it does early. And x itself when zero lies inside the range."""
+    if low > 0:
+        return math.log, math.exp
+    if low < 0:
+        return float, float
+    unit = max(step or 0.0, high / 64)
+    return (lambda x: math.asinh(x / unit)), (lambda u: unit * math.sinh(u))
 
 
 def _with_range(values: dict) -> dict:
@@ -133,7 +147,8 @@ def _with_range(values: dict) -> dict:
             "range is two numbers, the lowest and the highest setting, or three with a step"
         ) from None
     values = {**values, "range": span}
-    if {"fit_at", "heldout_pool"} & set(values):
+    named = {"fit_at", "heldout_pool"} & set(values)
+    if len(named) == 2:
         return values
     aside = [tidy(v) for v in values.get("confirm_at") or ()]
     if not step and float(low).is_integer() and float(high).is_integer():
@@ -142,16 +157,22 @@ def _with_range(values: dict) -> dict:
     if count is not None and count <= 1000:
         settings = [tidy(low + i * step[0]) for i in range(count)]
     else:
-        parts = [i / 200 for i in range(201)]
-        spread = [low * (high / low) ** p if low > 0 else low + (high - low) * p for p in parts]
+        at, back = scale_of(low, high, step[0] if step else None)
+        spread = [back(at(low) + (at(high) - at(low)) * i / 200) for i in range(201)]
         if step:
             settings = [tidy(low + round((x - low) / step[0]) * step[0]) for x in spread]
         else:
             figures = 3 if low <= 0 or high / low > 1.5 else 5
             settings = [low, *(float(f"{x:.{figures}g}") for x in spread[1:-1]), high]
         settings = sorted({x for x in settings if low <= x <= high})
-    values["fit_at"], values["heldout_pool"] = split_range(settings, aside)
-    return values
+    fit, pool = split_range(settings, aside, scale_of(low, high, step[0] if step else None)[0])
+    if named == {"fit_at"}:
+        mine = {tidy(v) for v in values["fit_at"]}
+        return {**values, "heldout_pool": [x for x in pool if x not in mine]}
+    if named == {"heldout_pool"}:
+        mine = {tidy(v) for v in values["heldout_pool"]}
+        return {**values, "fit_at": [x for x in fit if x not in mine]}
+    return {**values, "fit_at": fit, "heldout_pool": pool}
 
 
 class QuestionError(ValueError):
@@ -197,7 +218,10 @@ def table_rows(
             raise QuestionError(
                 f"{path.name} has no column {', '.join(missing)} (its first line has {there}{hint})"
             )
-        for row in reader:
+        for n, row in enumerate(reader, 1):
+            wrong = _too_many(row, n)
+            if wrong:
+                raise QuestionError(f"{path.name}: {wrong}")
             try:
                 x = float(row[x_column])
             except (TypeError, ValueError):
@@ -226,6 +250,16 @@ def _reader(f, delimiter: str) -> csv.DictReader:
     return reader
 
 
+def _too_many(row: dict, n: int) -> str | None:
+    """What is wrong with a row that has more cells than the first line has names, for which
+    the reader leaves the rest under None: 18,66 is read as 18."""
+    if not any(str(cell).strip() for cell in row.get(None) or []):
+        return None
+    named = len(row) - 1
+    return (f"row {n} has {named + len(row[None])} cells where the first line has {named}; if that "
+            "is a decimal comma, write 18.66 for 18,66")  # fmt: skip
+
+
 NO_NUMBER = ("", "-", "na", "n/a", "nan", "none", "null", "inf", "-inf", "failed", "missing")
 
 
@@ -236,6 +270,10 @@ def unreadable(path: Path, x_column: str, y_column: str) -> list[str]:
     out = []
     with path.open(newline="", encoding="utf-8-sig") as f:
         for n, row in enumerate(_reader(f, delimiter), 1):
+            wrong = _too_many(row, n)
+            if wrong:
+                out.append(wrong)
+                continue
             for column in (x_column, y_column):
                 value = str(row.get(column) or "").strip()
                 if _number(value) is None and value.lower() not in NO_NUMBER:
@@ -264,12 +302,14 @@ def split_table(xs: list[float]) -> tuple[list[float], list[float]]:
 FEWEST = 5  # settings a range must hold: four to fit and one to hold out
 
 
-def split_range(settings: list[float], aside: list[float] = ()) -> tuple[list[float], list[float]]:
+def split_range(
+    settings: list[float], aside: list[float] = (), at: Callable | None = None
+) -> tuple[list[float], list[float]]:  # fmt: skip
     """The first settings for a question that gives a range and no settings: seven to fit, over the
-    lower two fifths of it, and five to hold out beyond them, evenly spread on a log scale (on a
-    plain one, when the range takes in zero). `settings` are the ones to choose from, in order;
-    `aside` is left out of both."""
-    at = math.log if settings[0] > 0 else float
+    lower two fifths of it, and five to hold out beyond them, evenly spread on the range's scale
+    (`at`; a log scale when they are all above zero). `settings` are the ones to choose from, in
+    order; `aside` is left out of both."""
+    at = at or (math.log if settings[0] > 0 else float)
     clear = 0.05 * (at(settings[-1]) - at(settings[0]))  # not right beside a setting kept aside
     settings = [x for x in settings if all(abs(at(x) - at(v)) > clear for v in aside)]
     if len(settings) < FEWEST:

@@ -195,11 +195,12 @@ class Measurement:
 
 
 class Pending(Exception):
-    """The measurements are not in yet: somebody has to make them. `request` says which."""
+    """The measurements are not in yet: somebody has to make them. `request` says which in words,
+    `wanted` as {setting: rows}, and `file` where they go."""
 
-    def __init__(self, request: str) -> None:
+    def __init__(self, request: str, wanted: dict | None = None, file: str = "") -> None:
         super().__init__(request)
-        self.request = request
+        self.request, self.wanted, self.file = request, wanted or {}, file
 
 
 class Experimenter(Protocol):
@@ -340,10 +341,12 @@ class RecordsExperimenter:
     def measure(
         self, labels: list[float], since: int, runs: dict[float, tuple[int, int]] | None = None,
         stop_after: float = math.inf, check: Callable[[], None] = lambda: None,
+        most: float = math.inf,
     ) -> Measurement:  # fmt: skip
         """Make the runs that are not there yet, and read them all. `stop_after`: seconds of the
-        experiment's own time after which no further run is begun. `check` is called as each run
-        ends, before it is written down, and may raise to refuse it and all that would follow."""
+        experiment's own time after which no further run is begun; `most`: how many this
+        measurement may come to. `check` is called as each run ends, before it is written down,
+        and may raise to refuse it and all that would follow."""
         labels = [float(v) for v in labels]
         self.asked = None if runs is None else {xkey(x): tuple(v) for x, v in runs.items()}
         wanted = {xkey(v) for v in labels}
@@ -352,6 +355,7 @@ class RecordsExperimenter:
         done = {(xkey(r["x"]), r["seed"]) for _, _, r in before}
         spent = math.fsum(r.get("seconds") or 0.0 for _, _, r in before)
         todo = self.tasks(labels, done)
+        todo = todo[: max(0, int(min(most - len(before), len(todo))))]
         if todo and spent < stop_after:
             at = [_plain(x) for x in sorted({x for x, _ in todo})]
             self.progress(f"{len(todo)} runs at x = {at}")
@@ -696,7 +700,8 @@ class RowsExperimenter(RecordsExperimenter):
             there = self.numbered()
             missing = [(x, seed) for x, seed in todo if (xkey(x), seed) not in there]
             if missing:
-                raise Pending(self.request(missing))
+                wanted = dict(Counter(x for x, _ in sorted(missing)))
+                raise Pending(self.request(missing), wanted, self.file().partition(" (")[0])
             return todo
         have = {key for key, _ in done}
         return [(x, 0) for x in labels if xkey(x) not in have]
@@ -717,15 +722,23 @@ class RowsExperimenter(RecordsExperimenter):
             out[tidy(row["x"])] = out.get(tidy(row["x"]), 0) + 1
         return dict(sorted(out.items()))
 
-    def moved(self, taken: Iterable[tuple[float, int, float | None]]) -> list[str]:
-        """Which of the rows read before are not there any more, or read differently."""
+    def changed(self, taken: Iterable[tuple[float, int, float | None]]) -> list[tuple]:
+        """The rows read before that are not there any more, or read differently: (x, its number
+        there, what it said, whether it is gone, what it says now)."""
         there, out = self.numbered(), []
         for x, seed, y in taken:
             row = there.get((xkey(x), seed))
             if row is None or clean(row["y"]) != y:
-                now = "is gone" if row is None else f"now says {clean(row['y'])}"
-                out.append(f"row {seed} at {_plain(x)}, which said {y}, {now}")
+                out.append((x, seed, y, row is None, None if row is None else clean(row["y"])))
         return out
+
+    def moved(self, taken: Iterable[tuple[float, int, float | None]]) -> list[str]:
+        """The same in words."""
+        return [
+            f"row {seed} at {_plain(x)}, which said {was}, "
+            + ("is gone" if gone else f"now says {now}")
+            for x, seed, was, gone, now in self.changed(taken)
+        ]
 
     def request(self, missing: list[tuple[float, int]]) -> str:
         """What to say when rows asked for are not in the file yet."""

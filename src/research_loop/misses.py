@@ -5,6 +5,8 @@
     classes       the misses go with what is left when x is divided by a small whole number (odd
                   and even, for 2)
     one setting   a law fits everything else
+    some settings a law fits everything but a few, which miss the same way and have no remainder
+                  in common
     end           a law fits up to some setting (or from one), and y leaves it beyond
     smooth        settings next to each other miss the same way: a bend that no curve here has
     fast          they do not, but right beside the setting that misses most y misses the same way:
@@ -37,6 +39,7 @@ STANDS_OUT = 2.5  # standard errors from the best law at which a miss is told
 FITS = 0.05  # a law fits "everything else" when its lack of fit there is no worse than this
 ALIKE = 0.25  # neighbours miss together when this share of the misses' squares says so
 SHUFFLES = 4000
+OF_A_KIND = 0.8  # of a class's settings have to miss alike for the class to be what matters
 MOST_CLASSES = 12  # x modulo m is looked at for m up to this
 A_CLASS = 30  # runs that must be left for each class, for each to be asked on its own
 
@@ -180,6 +183,45 @@ def classes(misses: Sequence[tuple[float, float]]) -> tuple[int, float] | None:
     return None
 
 
+def _worst_class(misses: Sequence[tuple[float, float]], m: int) -> tuple[int, bool]:
+    """(the remainder whose settings miss most, whether nearly all of them miss alike). Costs that
+    jump at 8, 16, 32 and 64 go with x modulo 8 until somebody looks at 24 and 40."""
+    of: dict[int, list[float]] = {}
+    for x, z in misses:
+        of.setdefault(int(x) % m, []).append(z)
+    many = {r: zs for r, zs in of.items() if len(zs) >= 2} or of
+    worst = max(many, key=lambda r: abs(float(np.mean(many[r]))))
+    middle = float(np.median(many[worst]))
+    alike = np.mean([z / middle >= 1 / 3 for z in many[worst]]) if middle else 0.0
+    return worst, bool(alike >= OF_A_KIND)
+
+
+def _a_few(picture: Picture, misses: Sequence[tuple[float, float]]) -> tuple | None:
+    """(some settings that all miss the same way, a law that fits everything else, how far y lies
+    from it there): from two of them to a third of all. The settings that miss the best law pull it
+    to themselves and make others seem to miss, so they are looked for again beside the law that
+    fits without them."""
+    least = 1.0 if picture.exact else STANDS_OUT
+    size = picture._errors(picture.eligible[0].fit) if not picture.exact else None
+    for sign in (1, -1):
+        some = [x for x, z in misses if sign * z >= least]
+        for _ in range(4):
+            if not 2 <= len(some) <= len(misses) / 3:
+                break
+            (told,) = without(picture, [some])
+            if not told:
+                break
+            off = -picture._off(told[2])
+            share = picture._share(off)
+            far = np.abs(share) > picture.tolerance if picture.exact else off * sign / size >= least
+            again = [x for x, f in zip(picture.xs, far, strict=True) if f and x in some]
+            if again == some:
+                there = [float(v) for x, v in zip(picture.xs, share, strict=True) if x in some]
+                return (some, told[0], there) if all(sign * v > 0 for v in there) else None
+            some = again
+    return None
+
+
 def _odd_and_even(picture: Picture) -> tuple[int, float] | None:
     """The same for odd against even alone, with each miss weighted by how well it was measured:
     an effect that fades as x grows shows here sooner than among ranks. The misses of the odd
@@ -232,11 +274,15 @@ def how_they_miss(
     nearest = f"{best} comes nearest"
     if size:
         nearest += f" and misses by up to {_percent(size[at])} (at {at:.12g})"
-    split, end = classes(misses) or _odd_and_even(picture), one_end(picture)
+    split, end = classes(misses), one_end(picture)
+    if split is not None and split[0] > 2 and not _worst_class(misses, split[0])[1]:
+        split = None
+    split = split or _odd_and_even(picture)
     if split is not None and (end is None or split[1] < 0.001):
         m, p = split
         which = "whether x is odd or even" if m == 2 else f"what is left when x is divided by {m}"
-        return out | {"kind": "classes", "modulus": m, "p": p, "note": (
+        worst = _worst_class(misses, m)[0]
+        return out | {"kind": "classes", "modulus": m, "p": p, "class": worst, "note": (
             f"{nearest}, and its misses go with {which} (p = {p:.1g}): each of those classes of "
             "settings needs a law of its own"
         )}  # fmt: skip
@@ -247,6 +293,15 @@ def how_they_miss(
             f"without the setting {x:.12g} {law} fits everything else, and there y lies "
             f"{_percent(off)} {'above' if off > 0 else 'below'} it: that setting is special, or "
             "something went wrong there"
+        )}  # fmt: skip
+    few = _a_few(picture, misses) if end is None else None
+    if few is not None:
+        some, law, far = few
+        named = ", ".join(f"{x:.12g}" for x in some[:-1]) + f" and {some[-1]:.12g}"
+        return out | {"kind": "some settings", "law": law, "left_out": some, "off": far, "note": (
+            f"without the settings {named} {law} fits everything else, and there y lies "
+            f"{_percent(min(map(abs, far)))} to {_percent(max(map(abs, far)))} "
+            f"{'above' if far[0] > 0 else 'below'} it: what do these have in common?"
         )}  # fmt: skip
     if end is not None:
         left, law = end

@@ -130,3 +130,29 @@ min_band_coverage = 0.90
 # With normal noise the median error of a predicted target is at most this share of the median
 # error of the nearest setting's own reading (the look: 0.10 in both worlds).
 max_error_ratio = 0.25
+
+[going_on]
+# scripts/going_on.py, registered run on salts 111 and 112 (no run has used them), 2 questions a
+# salt for each of 16 truths and three regimes: 192 questions, each put in three ways (go, planned,
+# ask). The truths are in a file that another agent wrote, sha256 55d33805d9c4..., with orders not to
+# say what they are; whoever changed the loop has not opened it. Known of them: five are on the
+# question's list, three are exactly a stand-in curve, and eight are on no list, about half of those
+# with something local in them. Written 2026-12-24 after the looks (docs/going-on.md), all of them on
+# other truths, and before the registered run.
+#
+# A settled question is good when what is said of y is within 10% of the truth at every whole number
+# of the range. The loop has at least this many times as many good ones as the same number of runs
+# shared evenly over fourteen settings fixed beforehand (the look: 1.4)...
+min_good_over_planned = 1.15
+# ... and this many times as many as `lab ask` on those settings (the look: 3.4).
+min_good_over_ask = 2.0
+# Of what it settles, at most this share is off by more than 10% somewhere (the look: none) ...
+max_bad = 0.10
+# ... and this share by more than 20%.
+max_far = 0.03
+# Of the names it gives, at most this share are laws on the question's list that are not the truth
+# (the look: 0.01).
+max_wrong = 0.10
+#
+# If a mark is missed: what went wrong is found out and written down, the run stays in the record as
+# missed, and after one mend the whole may be repeated once, on salts 113 and 114.

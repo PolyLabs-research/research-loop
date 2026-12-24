@@ -29,7 +29,9 @@ What is counted, for each question:
     good       settled, and what was said of y is within 10% of the truth at every whole number
                from 8 to 256
     bad        settled, and it is not (`far`: off by more than 20% somewhere)
-    right      the true law was named; `wrong`: another was
+    right      the true law was named; `wrong`: a law on the question's list was, and is not the
+               truth; `described`: a stand-in curve was that is not the truth, which the answer
+               itself calls a description with no reason behind it
     holds      the truth lies inside the stated band at every setting of the loop's menu
     misleads   the truth at x = 512, twice the furthest setting, lies outside the 95% band that a
                named law gives there
@@ -217,7 +219,9 @@ def score(world: World, name: str, same: dict, told: dict) -> dict:
                                     "misses")}  # fmt: skip
     law, band = told["law"], told["band"]
     out["right"] = law is not None and (law == name or law in same.get(name, ()))
-    out["wrong"] = law is not None and not out["right"]
+    listed = law in question_for("normal").laws
+    out["wrong"] = law is not None and not out["right"] and listed
+    out["described"] = law is not None and not out["right"] and not listed
     out["settled"] = told["verdict"] in (going.FOUND, going.KNOWN)
     out["holds"] = out["off"] = None
     if band:
@@ -271,7 +275,8 @@ def one_question(make, name, number, replicate, salt, regime, arms, same) -> lis
 
 def tally(rows: list[dict]) -> dict:
     out = {k: sum(bool(r[k]) for r in rows)
-           for k in ("settled", "good", "bad", "far", "right", "wrong", "misleads")}  # fmt: skip
+           for k in ("settled", "good", "bad", "far", "right", "wrong", "described",
+                     "misleads")}  # fmt: skip
     return {
         "questions": len(rows), "runs": float(np.mean([r["runs"] for r in rows])), **out,
         "known": sum(r["verdict"] == going.KNOWN for r in rows),
@@ -283,7 +288,8 @@ def tally(rows: list[dict]) -> dict:
 COLUMNS = (
     ("Runs a question", "runs", ".0f"), ("Settled, and within 10% everywhere", "good", "d"),
     ("Settled, and off by more", "bad", "d"), ("of those, by over 20%", "far", "d"),
-    ("Right name", "right", "d"), ("Wrong name", "wrong", "d"), ("Known, no name", "known", "d"),
+    ("Right name", "right", "d"), ("Wrong name", "wrong", "d"),
+    ("Another curve named", "described", "d"), ("Known, no name", "known", "d"),
     ("None fits", "none_fits", "d"), ("Settled and the band holds", "holds", "d"),
     ("Name misleads at 512", "misleads", "d"),
 )  # fmt: skip
@@ -316,10 +322,11 @@ def by_truth(rows: list[dict], arm: str = "go") -> str:
     out = []
     for name in dict.fromkeys(r["truth"] for r in rows):
         mine = [r for r in rows if r["truth"] == name and r["arm"] == arm]
-        t, laws = tally(mine), sorted({r["law"] for r in mine if r["wrong"]})
+        t = tally(mine)
+        laws = sorted({r["law"] for r in mine if r["wrong"] or r["described"]})
         out.append(
             f"{name}: {len(mine)} questions, {t['good']} good, {t['bad']} bad ({t['far']} by over "
-            f"20%), {t['right']} right names, {t['wrong']} wrong"
+            f"20%), {t['right']} right names, {t['wrong']} wrong, {t['described']} described"
             f"{f' ({chr(44).join(laws)})' if laws else ''}, {t['none_fits']} none fits, "
             f"{len(mine) - t['settled'] - t['none_fits']} open"
         )
@@ -354,7 +361,8 @@ def measured_against(rows: list[dict], marks: dict) -> list[tuple]:
          over(go_["bad"], go_["settled"]), "<=", marks["max_bad"]),
         ("go: off by more than 20% somewhere, of the settled",
          over(go_["far"], go_["settled"]), "<=", marks["max_far"]),
-        ("go: wrong names, of all names", over(go_["wrong"], go_["right"] + go_["wrong"]), "<=",
+        ("go: a law on the list named that is not the truth, of all names",
+         over(go_["wrong"], go_["right"] + go_["wrong"] + go_["described"]), "<=",
          marks["max_wrong"]),
     ]  # fmt: skip
 

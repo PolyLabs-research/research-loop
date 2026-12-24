@@ -290,7 +290,7 @@ def test_runs_of_an_experiment_that_gives_other_numbers_are_left(tmp_path, capsy
         )
     )
     lab(capsys, "go", path, "--runs", 300)
-    assert "not taking over the runs of q.go: made again, the run at" in lab.said
+    assert re.search(r"not taking over the \d+ runs of q.go: made again, the run at", lab.said)
     assert ledger_of(tmp_path).questions()[1]["body"]["going"]["carried"] == {}
     checked = lab(capsys, "verify", tmp_path / "lab", "--rerun", 50)
     assert checked["ok"] and any(
@@ -341,6 +341,82 @@ def test_an_edit_while_runs_are_being_made_is_noticed(tmp_path, capsys, monkeypa
     assert checked["ok"] and checked["questions"][0]["reruns"]["checked"] > 60
 
 
+def stopped(tmp_path, monkeypatch, path, after: int, *more) -> None:
+    """The question asked, and stopped as run number `after` begins."""
+    timed, made = experiment.FunctionExperimenter._timed, []
+
+    def limited(self, *args):
+        made.append(args)
+        if len(made) == after:
+            raise Stop
+        return timed(self, *args)
+
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", limited)
+    with pytest.raises(Stop):
+        cli.main(["go", str(path), *map(str, more)])
+    monkeypatch.setattr(experiment.FunctionExperimenter, "_timed", timed)
+
+
+def test_a_smaller_limit_holds_for_the_step_it_was_stopped_in(tmp_path, capsys, monkeypatch):
+    """The step had been planned when more was allowed, and was once made in full all the same."""
+    path = ask(tmp_path, spread=0.0)
+    stopped(tmp_path, monkeypatch, path, 70, "--runs", 1000)
+    out = lab(capsys, "go", path, "--runs", 75)
+    assert "it may now spend 75 runs in all" in lab.said
+    assert out["runs"] <= 75 and records_of(tmp_path) <= 75
+    assert lab(capsys, "verify", tmp_path / "lab", "--rerun", 20)["ok"]
+
+
+def test_a_check_that_failed_is_not_made_twice(tmp_path, capsys, monkeypatch):
+    path, code = ask(tmp_path), tmp_path / "experiment.py"
+    stopped(tmp_path, monkeypatch, path, 40, "--runs", 400)
+    code.write_text(EXPERIMENT.replace("SCALE = 20.0", "SCALE = 40.0"))
+    again = []
+    whole = experiment.RecordsExperimenter.again
+    monkeypatch.setattr(experiment.RecordsExperimenter, "again", lambda self, runs, *more: (
+        again.extend(runs), whole(self, runs, *more))[1])  # fmt: skip
+    for _ in range(3):
+        assert cli.main(["go", str(path), "--runs", "400"]) == 2
+        assert "the experiment has changed since q.go was asked" in capsys.readouterr().err
+    made = len(again)
+    assert 3 <= made <= 12 and lab(capsys, "go", path, "--runs", 400, "--again")["runs"] <= 400
+    assert len(again) == made
+    assert lab(capsys, "verify", tmp_path / "lab")["ok"]
+
+
+def test_no_run_is_lost_by_asking_again_and_again(tmp_path, capsys):
+    """Each earlier question once had to be checked anew, and the oldest runs fell out of what the
+    checks may cost."""
+    path = ask(tmp_path)
+    total = lab(capsys, "go", path, "--runs", 120)["runs"]
+    for _ in range(5):
+        out = lab(capsys, "go", path, "--runs", 20, "--again")
+        given = ledger_of(tmp_path).questions()[-1]["body"]["going"]
+        assert (given["made_again"] or {"runs": 0})["runs"] <= 3
+        assert sum(given["carried"].values()) == total and "left_behind" not in given
+        total += out["runs"] - (given["made_again"] or {"runs": 0})["runs"]
+
+
+def test_two_questions_on_one_experiment_share_no_seed(tmp_path, capsys, monkeypatch):
+    one, two = ask(tmp_path, name="one"), ask(tmp_path, name="two")
+    stopped(tmp_path, monkeypatch, one, 30, "--runs", 200)
+    lab(capsys, "go", two, "--runs", 100, "--fresh")
+    lab(capsys, "go", one, "--runs", 200)
+    seeds = [s for e in bodies(ledger_of(tmp_path), "observations") for _, s, _ in e["taken"]]
+    assert len(seeds) == len(set(seeds))
+
+
+def test_the_table_of_a_follow_up_holds_what_its_answer_rests_on(tmp_path, capsys):
+    out = lab(capsys, "go", ask(tmp_path, "parity"), "--runs", 900)
+    for part in out["asked_next"]:
+        rows = list(csv.DictReader(open(part["table"], newline="")))
+        kinds = {int(r["x"]) % 2 for r in rows}
+        assert kinds == {part["question"].endswith("odd")}
+        body = next(q["body"] for q in ledger_of(tmp_path).questions()
+                    if q["body"]["id"] == part["question"])  # fmt: skip
+        assert len(rows) == part["runs"] + sum(body["going"]["carried"].values())
+
+
 def test_what_a_stop_left_behind_is_checked_after_an_edit(tmp_path, capsys, monkeypatch):
     path, code = ask(tmp_path), tmp_path / "experiment.py"
     timed, made = experiment.FunctionExperimenter._timed, []
@@ -369,7 +445,9 @@ def test_a_file_that_nobody_watches_is_noticed_by_the_runs_made_again(tmp_path, 
     lab(capsys, "go", path, "--runs", 60)
     (tmp_path / "scale.txt").write_text("30.0")
     lab(capsys, "go", path, "--runs", 300)
-    assert "not taking over the runs of q.go: made again" in lab.said
+    assert re.search(r"not taking over the \d+ runs of q.go: made again", lab.said)
+    last = ledger_of(tmp_path).questions()[-1]["body"]["going"]
+    assert last["left_behind"][0][0] == "q.go" and last["takes_over"] == []
 
 
 def test_a_second_command_on_the_same_question_is_refused(tmp_path, capsys):
@@ -481,6 +559,10 @@ def test_a_person_is_told_what_to_measure_and_when_to_stop(tmp_path, capsys):
         out = lab(capsys, "go", path, "--runs", 300)
         if out["verdict"] != "awaiting":
             break
+        assert out["measure"] and out["results"].endswith("bench.csv")
+        wanted = {f"{m['x']:g}": m["rows"] for m in out["measure"]}
+        assert all(f"load = {x}: {n} more" in out["note"] for x, n in wanted.items())
+        assert "It asked for load = " in open(out["report"]).read()
         measure_what_is_asked(out["note"], "load", results, made)
     assert out["verdict"] in ("found", "known") and out["runs"] == sum(made.values())
     assert lab(capsys, "verify", tmp_path / "lab")["ok"]
@@ -489,11 +571,18 @@ def test_a_person_is_told_what_to_measure_and_when_to_stop(tmp_path, capsys):
     results.write_text(text + "2.2,12 cm\n")
     assert cli.main(["go", str(path), "--runs", "400"]) == 2
     assert "'12 cm', which is not a number" in capsys.readouterr().err
-    # rows that are not where they were are not used as if they were
+    # rows that are not as they were are used as they are now
     lines = text.splitlines()
     results.write_text("\n".join([lines[0], *sorted(lines[1:], key=lambda v: v[::-1])]) + "\n")
-    lab(capsys, "go", path, "--runs", 400)
-    assert "not taking over" in lab.said and "has changed where it was read before" in lab.said
+    out = lab(capsys, "go", path, "--runs", 400)
+    assert "has changed where it was read before" in lab.said and "were corrected" in lab.said
+    given = ledger_of(tmp_path).questions()[-1]["body"]["going"]
+    now = {}
+    for line in results.read_text().splitlines()[1:]:
+        x, y = map(float, line.split(","))
+        now.setdefault(x, []).append(y)
+    assert given["corrected"] and all(now[x][seed - 1] == y for x, seed, y in given["corrected"])
+    assert "had been corrected since they were first read" in open(out["report"]).read()
 
 
 def test_a_table_is_answered_from_its_own_rows(tmp_path, capsys):
@@ -509,6 +598,56 @@ def test_a_table_is_answered_from_its_own_rows(tmp_path, capsys):
     seen = bodies(ledger_of(tmp_path), "observations")
     assert 32 not in {x for x, _, _ in seen[0]["taken"]}
     assert {x for x, _, _ in seen[-1]["taken"]} == {32}
+
+
+def table(tmp_path, rows, name="t", **more):
+    (tmp_path / f"{name}.csv").write_text("x,y\n" + "".join(f"{x},{y}\n" for x, y in rows))
+    path = tmp_path / f"{name}.toml"
+    lines = [f'id = "{name}"', *(f"{k} = {json.dumps(v)}" for k, v in more.items())]
+    path.write_text(
+        "\n".join([*lines, "[experiment]", 'kind = "table"', f'table = "{name}.csv"', ""])
+    )
+    return path
+
+
+def readings(xs, n=5, key=1, truth=lambda x: 3 * x**0.7):
+    rng = np.random.default_rng(key)
+    return [(x, f"{truth(x) * math.exp(0.03 * rng.normal()):.5g}") for x in xs for _ in range(n)]
+
+
+def test_a_hole_in_a_table_is_told_and_what_would_fill_it(tmp_path, capsys):
+    """Nothing between 50 and 300, where the truth had a peak: "known everywhere from 10 to 500"."""
+    out = lab(capsys, "go", table(tmp_path, readings((10, 14, 20, 28, 38, 50, 300, 360, 430, 500))))
+    assert out["verdict"] in ("found", "known")
+    assert "the widest gap is 50 to 300" in out["note"]
+    assert any("(50 and 300)" in c for c in out["caveats"])
+    fill = next(n for n in out["next"] if "gaps" in n["what"])
+    assert fill["at"] and all(50 < float(x) < 300 for x in fill["at"])
+    whole = lab(capsys, "go", table(tmp_path, readings((10, 14, 20, 28, 38, 50, 70)), "whole"))
+    assert "gap" not in whole["note"] and any("furthest neighbours" in c for c in whole["caveats"])
+
+
+def test_a_corrected_row_is_noticed_by_every_question_that_rests_on_it(tmp_path, capsys):
+    """Also when a later question had taken it over from an earlier one."""
+    rows = readings((8, 12, 17, 24, 34, 48, 64))
+    path = table(tmp_path, rows)
+    lab(capsys, "go", path)
+    more = rows + readings((90, 128))
+    table(tmp_path, more)
+    first = lab(capsys, "go", path)
+    assert len(ledger_of(tmp_path).questions()) == 2
+    wrong = [(x, f"{float(y) * 1.5:.5g}") if x == 64 else (x, y) for x, y in more]
+    table(tmp_path, wrong)
+    second = lab(capsys, "go", path)
+    assert "asking anew" in lab.said and "5 rows" in lab.said
+    assert second["note"] != first["note"] and "without the setting 64" in second["note"]
+
+
+def test_a_decimal_comma_is_not_cut_off(tmp_path, capsys):
+    path = table(tmp_path, [(x, y.replace(".", ",")) for x, y in readings((8, 12, 17, 24, 34, 48))])
+    assert cli.main(["go", str(path)]) == 2
+    assert "3 cells where the first line has 2" in capsys.readouterr().err
+    assert cli.main(["ask", str(path)]) == 2
 
 
 def test_one_reading_a_setting_is_enough_of_a_table(tmp_path, capsys):
@@ -635,8 +774,8 @@ print(3.0 * x**0.5 * math.exp(0.6 * math.exp(-made / 25) + rng.gauss(0, 0.04)))
     y = eval(law["formula"], {"sqrt": math.sqrt, "exp": math.exp, "log": math.log}, {
         "x": 64.0, **law["params"]})  # fmt: skip
     assert y == pytest.approx(24.0, rel=0.08)
-    ledger = ledger_of(tmp_path)
-    assert ledger.questions()[-1]["body"]["going"]["takes_over"] == []
+    settled = [q["body"] for q in ledger_of(tmp_path).questions()][-1]
+    assert settled["going"]["takes_over"] == []
     text = open(out["report"]).read()
     assert "would depend on when they are made" in text and "`sim.py`" in text
 

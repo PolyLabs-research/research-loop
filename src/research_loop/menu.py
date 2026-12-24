@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from research_loop.question import Question, tidy
+from research_loop.question import Question, scale_of, tidy
 
 SPACING = 1.15  # between the settings of a menu, about, when a range is given
 FINEST = 20  # and no range is divided into fewer steps than this
@@ -19,19 +19,23 @@ STEPS = (7, 20)  # a check across the range takes at least and at most this many
 
 @dataclass(frozen=True)
 class Menu:
-    """The settings, and how far apart they are: on a log scale when they are all above zero
-    (`where` is then log x)."""
+    """The settings, and where each lies on the scale that they are divided on (`where`): log x
+    when they are all above zero (`logarithmic`), see `research_loop.question.scale_of`."""
 
     settings: tuple[float, ...]
     where: np.ndarray = field(repr=False)
     logarithmic: bool
     complete: bool = False  # these are all the settings there are
+    at: Callable = field(default=float, repr=False)
+    back: Callable = field(default=float, repr=False)
 
     @classmethod
-    def of(cls, settings: Sequence[float], complete: bool = False) -> Menu:
+    def of(
+        cls, settings: Sequence[float], complete: bool = False, step: float | None = None
+    ) -> Menu:  # fmt: skip
         xs = tuple(sorted({float(x) for x in settings}))
-        log = xs[0] > 0
-        return cls(xs, np.log(xs) if log else np.array(xs), log, complete)
+        at, back = scale_of(xs[0], xs[-1], step)
+        return cls(xs, np.array([at(x) for x in xs]), xs[0] > 0, complete, at, back)
 
     @property
     def low(self) -> float:
@@ -47,14 +51,11 @@ class Menu:
     def index(self, x: float) -> int:
         return self.settings.index(float(x))
 
-    def at(self, x: float) -> float:
-        return math.log(x) if self.logarithmic else float(x)
-
     def step(self, factor: float) -> float:
         """The longest step of a check across the range: a factor, unless that makes too few steps
-        or too many (`STEPS`); in a range that takes in zero, a ninth of it."""
+        or too many (`STEPS`); in a range with zero inside it, a ninth of it."""
         whole = float(self.where[-1] - self.where[0])
-        if not self.logarithmic:
+        if self.low < 0:
             return whole / 9
         return min(max(math.log(factor), whole / STEPS[1]), whole / STEPS[0])
 
@@ -139,9 +140,9 @@ def whole(values: Sequence[float]) -> bool:
 def menu_for(question: Question) -> Menu:
     """The settings the loop may choose from. With no `range`, those the question names and no
     others. With one, every setting in it when they are few; otherwise the settings named and,
-    between them, others about a factor of 1.15 apart (evenly spaced, when the range takes in
-    zero): whole numbers when the ends are, or three figures, so that a setting is always used
-    exactly as it is written."""
+    between them, others about a factor of 1.15 apart (halving towards zero when the range begins
+    there, evenly spaced when zero lies inside it): whole numbers when the ends are, or three
+    figures, so that a setting is always used exactly as it is written."""
     named = {float(x) for x in (*question.fit_at, *question.heldout_pool, *question.confirm_at)}
     if question.range is None:
         return Menu.of(named, complete=True)
@@ -150,17 +151,18 @@ def menu_for(question: Question) -> Menu:
         return Menu.of(every, complete=True)
     low, high = question.range[0], question.top()
     named = {x for x in named if low <= x <= high} | {low, high}
-    at = math.log if low > 0 else float
-    count = max(FINEST, math.ceil(math.log(high / low) / math.log(SPACING))) if low > 0 else 30
-    made = np.geomspace(low, high, count + 1) if low > 0 else np.linspace(low, high, count + 1)
+    at, back = scale_of(low, high, question.step)
+    whole = at(high) - at(low)
+    count = 30 if low < 0 else max(FINEST, math.ceil(whole / math.log(SPACING)))
+    made = [back(at(low) + whole * i / count) for i in range(count + 1)]
     if question.step is not None:
         made = [question.snap(x) for x in made]
     else:
         figures = 3 if low <= 0 or high / low > 1.5 else 5
         made = [float(f"{x:.{figures}g}") for x in made]
-    near = 0.4 * (at(high) - at(low)) / count
+    near = 0.4 * whole / count
     out = sorted(named)
     for x in made:
         if low < x < high and min(abs(at(x) - at(v)) for v in out) > near:
             out.append(tidy(x))
-    return Menu.of(out)
+    return Menu.of(out, step=question.step)

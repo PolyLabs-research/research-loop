@@ -14,11 +14,12 @@ which says what it follows and why.
 
 **Runs already made** are used again when they came from the same experiment. While its files are
 the same (`research_loop.provenance.experiment_files` says which are watched) three runs are made
-again, at the lowest, a middle and the highest setting, since it may read something that nobody
-watches. When they are not, or cannot be told, one run is made again at every setting. The old runs
-are used only if all of those come out as they did. They are counted and recorded with the
-question, and take no more than a quarter of what it may spend. The rows of a table or a person's
-file are compared one by one.
+again, at the lowest, a middle and the highest setting of all, since it may read something that
+nobody watches. When they are not, or cannot be told, one run is made again at every setting of each
+earlier question. The old runs are used only if all of those come out as they did. They are counted
+and recorded with the question, and take no more than a quarter of what it may spend; what could not
+be checked for that is left behind, and said to be. The rows of a table or a person's file are
+compared one by one, and those that were corrected are taken as they are now.
 
 **Asked again**, the chain finds each question where it stands. One that was answered is not asked
 twice, unless it may spend another amount, or its experiment has changed. One that was stopped is
@@ -46,7 +47,7 @@ from research_loop.misses import follow_ups
 from research_loop.provenance import Watch, experiment_sha256
 from research_loop.question import Question, xkey
 from research_loop.report import render
-from research_loop.report_go import chart_of, render_go, table_of
+from research_loop.report_go import chart_of, render_go, runs_table, table_of
 from research_loop.taken import earlier_observations, runs_in, same_experiment
 
 DEPTH = 3  # how long a chain of questions may get, each raised by the one before
@@ -85,7 +86,8 @@ class Asked:
             "standing": [{k: law[k] for k in ("law", "formula", "params")} for law in laws] or None,
             "misses": (body.get("misses") or {}).get("kind"),
             "relations": [r["formula"] for r in body.get("relations") or []] or None,
-            "next": body.get("next") or None, "runs": self.runs,
+            "one_value": body.get("one_value"), "measure": body.get("measure"),
+            "results": body.get("results"), "next": body.get("next") or None, "runs": self.runs,
             "seconds": self.seconds or None, **{k: str(v) for k, v in self.files.items()},
         }  # fmt: skip
         return clean({k: v for k, v in out.items() if v is not None})
@@ -240,6 +242,9 @@ class Chain:
                     "--again, or another limit, goes on from there"
                 )
                 return entry
+            elif not question.kind == "table" or question.range is not None:
+                self.log(f"{question.id} was answered with {int(done['body']['runs']):,} runs; "
+                         f"{going.answer.budget(limits)} more may now be spent")  # fmt: skip
             self._leave(entry, experimenter)
             return None
         if not same:
@@ -250,7 +255,14 @@ class Chain:
         self.log(f"carrying on with {question.id} (entry {entry['seq']})")
         body = {}
         if not alike:
-            told = self._made_again(experimenter, entry, limits)
+            told = self._refused(entry, files)
+            if told is None:
+                runs = [*self._runs_of(entry), *(t for t, _ in self._open_runs(entry))]
+                told = self._made_again(experimenter, [entry["hash"]], runs, limits)
+                if told["differ"]:  # so that nobody has to make those runs a second time
+                    self.ledger.append("run_resumed", {
+                        "question": entry["hash"], "refused": {"files": files, "made_again": told},
+                    })  # fmt: skip
             if told["differ"]:
                 raise ValueError(
                     f"the experiment has changed since {question.id} was asked, and "
@@ -265,7 +277,7 @@ class Chain:
             raise ValueError(f"{moved}: put it back, or ask with --again")
         if body or any(given[k] != v for k, v in wanted.items()):
             if any(given[k] != v for k, v in wanted.items()):
-                self.log("it may now spend " + going.answer.budget(limits))
+                self.log(f"it may now spend {going.answer.budget(limits)} in all")
             self.ledger.append("run_resumed", {
                 "question": entry["hash"], "going": {**wanted, **body},
             })  # fmt: skip
@@ -310,6 +322,28 @@ class Chain:
                 out |= {k: v for k, v in e["body"]["going"].items() if k != "made_again"}
         return out
 
+    def _rests_on(self, entry: dict) -> list[tuple[float, int, float | None]]:
+        """Every run that a question has read: those it took over, as they were then, and its
+        own."""
+        given, out = entry["body"].get("going") or {}, []
+        now = {(float(x), int(seed)): y for x, seed, y in given.get("corrected") or []}
+        gone = {(float(x), int(seed)) for x, seed in given.get("gone") or []}
+        for digest in given.get("takes_over") or []:
+            for x, seed, y in runs_in(self.ledger, self.ledger.get(digest), self.lab):
+                if (x, seed) not in gone:
+                    out.append((x, seed, now.get((x, seed), y)))
+        return out + self._runs_of(entry)
+
+    def _refused(self, entry: dict, files: str | None) -> dict | None:
+        """The runs that already showed, for these very files, that a stopped question's experiment
+        is another one."""
+        for e in self.ledger.of("run_resumed"):
+            told = e["body"].get("refused")
+            if told and files and e["body"].get("question") == entry["hash"] and (
+                told["files"] == files):  # fmt: skip
+                return told["made_again"]
+        return None
+
     def _runs_of(self, entry: dict) -> list[tuple[float, int, float | None]]:
         """Every run in a question's observations entries."""
         return [
@@ -322,21 +356,22 @@ class Chain:
         """What is wrong with the rows of a file that a question has already read."""
         if not isinstance(experimenter, RowsExperimenter):
             return None
-        moved = experimenter.moved(self._runs_of(entry))
+        moved = experimenter.moved(self._rests_on(entry))
         return None if not moved else (
             f"{experimenter.file()} has changed where it was read before ({moved[0]}"
             + (f", and {len(moved) - 1} more)" if len(moved) > 1 else ")"))  # fmt: skip
 
     def _made_again(
-        self, experimenter, entry: dict, limits: going.Limits, most: float = math.inf,
-        used: dict | None = None,
+        self, experimenter, of: list[str], runs: list[tuple], limits: going.Limits,
+        most: float = math.inf, used: dict | None = None,
     ) -> dict:  # fmt: skip
-        """One run made again at every setting a question measured, or at `most` of them, the ends
-        and evenly between; and at fewer when that would take more than a quarter of what may be
-        spent. `used`: what other checks have taken of that quarter."""
+        """One run made again at every setting among some runs, or at `most` of them, the ends and
+        evenly between; and at fewer when that would take more than a quarter of what may be
+        spent. `of`: the questions that made them; `used`: what other checks have taken of that
+        quarter."""
         used = used or {"runs": 0, "seconds": 0.0}
         first: dict[float, tuple[float, int, float]] = {}
-        for x, seed, y in (*self._runs_of(entry), *(t for t, _ in self._open_runs(entry))):
+        for x, seed, y in runs:
             if y is not None:
                 first.setdefault(x, (x, seed, y))
         pairs = [first[x] for x in sorted(first)]
@@ -353,7 +388,7 @@ class Chain:
         now = {(x, seed): y for x, seed, y, _ in made}
         rows = [[x, s, y, now[x, s]] for x, s, y in pairs if (x, s) in now]
         return {
-            "of": entry["hash"], "runs": len(rows), "seconds": math.fsum(m[3] for m in made),
+            "of": of, "runs": len(rows), "seconds": math.fsum(m[3] for m in made),
             "rows": rows, "differ": sum(y != now for _, _, y, now in rows),
         }  # fmt: skip
 
@@ -397,64 +432,96 @@ class Chain:
     def _take_over(
         self, question: Question, experimenter, files: str | None, limits: going.Limits,
         parent: str | None,
-    ) -> tuple[list[str], dict | None]:  # fmt: skip
-        """The observations of earlier questions that this one may use, and the runs made again to
-        see that it may (module docstring)."""
+    ) -> dict:  # fmt: skip
+        """What this question may use of the runs that earlier ones made (module docstring):
+        `takes_over`, the hashes of their observations; `made_again`, the runs made once more to
+        see that it may; and as `more` the rows of a file that are not as they were read, and the
+        runs that had to be left behind."""
         found = earlier_observations(self.ledger, question, files)
-        if question.extra.get("settled"):  # the runs so far were made while it was changing
-            return [], None
-        if self.fresh:  # a follow-up goes on from the runs that raised it, all the same
+        if question.extra.get("settled"):  # the others were made while it was changing
+            found = [
+                e for e in found
+                if self.ledger.get(e["body"]["question"])["body"]["id"] == question.id
+            ]  # fmt: skip
+        elif self.fresh:  # a follow-up goes on from the runs that raised it, all the same
             found = [e for e in found if e["body"]["question"] == parent]
         by_question: dict[str, list[dict]] = {}
         for e in found:
             by_question.setdefault(e["body"]["question"], []).append(e)
-        kept, again, used = [], [], {"runs": 0, "seconds": 0.0}
+        rows = isinstance(experimenter, RowsExperimenter)
+        kept, pool, others, behind, corrected, gone = [], [], [], [], [], []
         # the latest first: it rests on the most runs, and the checks may not take all that is spent
         for asked, entries in sorted(by_question.items(), key=lambda i: -i[1][-1]["seq"]):
             entry = self.ledger.get(asked)
-            whose, made = f"the runs of {entry['body']['id']}", self._given(entry)["files"]
-            why = None
             try:
                 runs = [t for t in self._runs_of(entry) if t[2] is not None]
             except (LedgerError, OSError) as exc:
-                self.log(f"not taking over {whose}: {exc}")
+                self.log(f"not taking over the runs of {entry['body']['id']}: {exc}")
                 continue
-            if not runs:
-                continue
+            made = self._given(entry)["files"]
             alike = files is not None and made == files
-            if isinstance(experimenter, RowsExperimenter):
-                why = self._moved(experimenter, entry)
-            elif asked in self.shown or (alike and not question.reproducible):
-                pass
-            elif not question.reproducible:
+            if rows:
+                for x, seed, _, out, now in experimenter.changed(self._runs_of(entry)):
+                    (gone if out else corrected).append([x, seed] if out else [x, seed, now])
+                kept += [e["hash"] for e in entries]
+            elif runs and (asked in self.shown or (alike and not question.reproducible)):
+                kept += [e["hash"] for e in entries]
+            elif runs:
+                (pool if alike else others).append((entry, entries, runs))
+        checks, used = [], {"runs": 0, "seconds": 0.0}
+
+        def check(some: list[tuple], most: float) -> None:
+            """Make some runs again for these questions together; take their runs over or not."""
+            nonlocal used
+            of, among = [e["hash"] for e, _, _ in some], [t for _, _, runs in some for t in runs]
+            told = self._made_again(experimenter, of, among, limits, most, used)
+            used = {k: used[k] + told[k] for k in used}
+            if told["runs"]:
+                checks.append(told)
+            why = _differs(told) if told["differ"] else None if told["runs"] else (
+                "too little may be spent to see that it is still the same experiment")  # fmt: skip
+            for entry, entries, runs in some:
+                self._take_or_leave(entry, entries, runs, why, kept, behind)
+
+        if pool:
+            check(pool, FEW)
+        for one in others:
+            known = self._refused(one[0], files)
+            if not question.reproducible:
                 why = ("the experiment's files are not the ones that made them, and with "
                        "reproducible = false nothing can show that it is the same")  # fmt: skip
+                self._take_or_leave(*one, why, kept, behind)
+            elif known:
+                self._take_or_leave(*one, _differs(known), kept, behind)
             else:
-                told = self._made_again(
-                    experimenter, entry, limits, FEW if alike else math.inf, used
-                )
-                used = {k: used[k] + told[k] for k in used}
-                if told["runs"]:
-                    again.append(told)
-                    why = _differs(told) if told["differ"] else None
-                else:
-                    why = "too little may be spent to see that it is still the same experiment"
-            if why:
-                self.log(f"not taking over {whose}: {why}")
-            else:
-                self.shown.add(asked)
-                kept += [e["hash"] for e in entries]
+                check([one], math.inf)
+        if corrected or gone:
+            self.log(f"{len(corrected)} rows of {experimenter.file()} were corrected since they "
+                     f"were read, and {len(gone)} are gone")  # fmt: skip
         if kept:
             kept.sort(key=lambda h: self.ledger.get(h)["seq"])
             self.log(f"taking over the runs of {len(kept)} earlier measurement(s)")
-        if not again:
-            return kept, None
-        return kept, {
-            "of": [t["of"] for t in again], "runs": sum(t["runs"] for t in again),
-            "seconds": math.fsum(t["seconds"] for t in again),
-            "rows": [r for t in again for r in t["rows"]],
-            "differ": sum(t["differ"] for t in again),
+        more = {"corrected": corrected, "gone": gone, "left_behind": behind}
+        again = None if not checks else {
+            "of": [h for t in checks for h in t["of"]], "runs": sum(t["runs"] for t in checks),
+            "seconds": math.fsum(t["seconds"] for t in checks),
+            "rows": [r for t in checks for r in t["rows"]],
+            "differ": sum(t["differ"] for t in checks),
         }  # fmt: skip
+        return {"takes_over": kept, "made_again": again,
+                "more": {k: v for k, v in more.items() if v}}  # fmt: skip
+
+    def _take_or_leave(
+        self, entry: dict, entries: list[dict], runs: list, why: str | None, kept: list,
+        behind: list,
+    ) -> None:  # fmt: skip
+        if why is None:
+            self.shown.add(entry["hash"])
+            kept += [e["hash"] for e in entries]
+            return
+        name = entry["body"]["id"]
+        behind.append([name, len(runs), why])
+        self.log(f"not taking over the {len(runs):,} runs of {name}: {why}")
 
     def _seeds_after(self, question: Question, files: str | None) -> int:
         """The highest seed that any run of this experiment has had."""
@@ -510,12 +577,12 @@ class Chain:
         )  # fmt: skip
         if entry is None:
             experimenter = self._experimenter(question, "records/none.jsonl", results)
-            takes, again = self._take_over(
+            how |= self._take_over(
                 question, experimenter, files, limits, (follows or {}).get("question")
             )
             rows = isinstance(experimenter, RowsExperimenter)
             how |= dict(
-                takes_over=takes, made_again=again, results=f"results/{results}.csv",
+                results=f"results/{results}.csv",
                 seeds_after=0 if rows else self._seeds_after(question, files),
             )  # fmt: skip
             out, seq = self._numbered(question.id, lambda seq, records: going.go(
@@ -630,6 +697,10 @@ def write_files(ledger: Ledger, lab: Path, entry: dict) -> dict[str, Path]:
     out = {"report": reports / f"{name}.md"}
     if not entry["body"].get("going"):
         out["report"].write_text(render(ledger, entry["hash"]))
+        if entry["body"].get("relations") is not None:
+            tables.mkdir(parents=True, exist_ok=True)
+            out["table"] = tables / f"{name}.csv"
+            out["table"].write_text(runs_table(ledger, entry, lab))
         return out
     drawn = chart_of(ledger, entry["hash"], lab)
     if drawn:

@@ -63,6 +63,13 @@ def to(width: float, space: str = "log") -> str:
     return f"to {told}" if width < 0.5 else f"only to within {told}"
 
 
+def of_what(picture) -> str:
+    """On the linear scale, where y gets small: what the percentages are of there."""
+    if not picture.standing or not picture.small:
+        return ""
+    return f" (or of {0.1 * picture.largest:.3g}, a tenth of the largest y, where y is less)"
+
+
 def count(n: int, what: str = "run") -> str:
     return f"{n:,} {what}{'' if n == 1 else 's'}"
 
@@ -98,7 +105,8 @@ def price(going, bill) -> str:
     if going.limits.timed:
         told += f" ({time(going.price(whole))})"
     if bill.route or n >= 100:
-        told += f" (an estimate: allow {allowance(n):,})"
+        more = 2.0 if bill.goal == "tell the laws apart" and bill.route else 1.25
+        told += f" (an estimate: allow {allowance(n, more):,})"
     what = "to rule out the rivals" if bill.goal == "tell the laws apart" else "to pin y down"
     parts = [f"{sum(part.values()):,} {name}" for part, name in (
         (bill.route, what), (bill.check, "to check the whole range"),
@@ -107,10 +115,11 @@ def price(going, bill) -> str:
                    if parts else "")  # fmt: skip
 
 
-def allowance(n: int) -> int:
-    """A quarter more than an estimate, in two figures."""
+def allowance(n: int, more: float = 1.25) -> int:
+    """More than an estimate, in two figures: twice as much to tell laws apart, for which a quarter
+    more was enough in about half of the questions tried, and a quarter more otherwise."""
     figures = 10 ** max(len(str(n)) - 2, 0)
-    return math.ceil(1.25 * n / figures) * figures
+    return math.ceil(more * n / figures) * figures
 
 
 # ---- why a step is taken -------------------------------------------------------------------------
@@ -134,37 +143,43 @@ def _so_far(picture, bill) -> str:
     return f"y is known {to(picture.width, picture.space)}"
 
 
-def why_check(picture, bill, tolerance: float, only_back: bool) -> str:
-    if only_back:
-        return (f"{_so_far(picture, bill)}; does the experiment still give what it gave at the "
-                "start?")  # fmt: skip
+def why_check(picture, bill, tolerance: float) -> str:
     how = f", measured to {bill.level:.0%}?" if bill.level > tolerance else "?"
     return f"{_so_far(picture, bill)}; is that so across the whole range{how}"
 
 
 def why_break(picture, bill, weak) -> str:
+    if picture.exact:
+        return (f"{_so_far(picture, bill)}; does it come out the same again at the "
+                f"{count(len(weak), 'setting')} that were measured once?")  # fmt: skip
     where = f"{settings(weak)}, where the runs so far leave the most room for it"
     return (f"{_so_far(picture, bill)}; but does {picture.leader.name} miss by more than "
             f"{bill.level:.0%} at {where}?")  # fmt: skip
 
 
-def why_last(going, picture, bill) -> str:
-    at = settings(bill.last)
+def why_last(going, picture, bill, aside) -> str:
+    at = settings([x for x in bill.last if x in aside])
     if going.lasts:
         return f"{_so_far(picture, bill)}; does it hold at {at}, after the last test at " + (
             f"{settings(going.lasts[-1]['at'])}?")  # fmt: skip
-    if any(going.taken.made(x) for x in bill.last):
+    if any(going.taken.made(x) for x in bill.last if x in aside):
         return (f"{_so_far(picture, bill)}, and every setting was measured before; does it hold in "
                 f"new runs at {at}?")  # fmt: skip
-    where = "the setting kept aside" if len(bill.last) == 1 else "the settings kept aside"
+    where = "the setting kept aside" if len(aside) == 1 else "the settings kept aside"
     return f"{_so_far(picture, bill)}; does it hold at {where}, {at}?"
 
 
 # ---- the answers ---------------------------------------------------------------------------------
 
 
-def _where(going) -> str:
-    return f"from {number(going.menu.low)} to {number(going.menu.high)}"
+def _where(going, picture=None) -> str:
+    """The range that is spoken of; and when the settings measured leave a hole in it, that."""
+    told = f"from {number(going.menu.low)} to {number(going.menu.high)}"
+    if picture is None or going.covered(picture):
+        return told
+    a, b = going.gap(picture)
+    return (f"{told}, if nothing happens between the settings measured (the widest gap is "
+            f"{number(a)} to {number(b)})")  # fmt: skip
 
 
 def _tested(going, names: Sequence[str]) -> str:
@@ -203,7 +218,7 @@ def found(going, picture, apart) -> str:
         f"ruled out; {_tested(going, [entry.name])}. "
         + ("If it is exactly right, it gives y " if listed_law else
            "Whichever law or curve that still stands is right, y is known ")
-        + f"{to(width, picture.space)} anywhere {_where(going)}"
+        + f"{to(width, picture.space)}{of_what(picture)} anywhere {_where(going, picture)}"
     )  # fmt: skip
 
 
@@ -211,25 +226,19 @@ def known(going, picture, apart) -> str:
     names = picture.names()
     tested = _tested(going, names)
     if picture.exact:
-        lead = picture.leader.name
-        return (
-            f"{lead} comes within {share(max(picture.miss[lead], 1e-9))} of y at every one of the "
-            f"{len(picture.xs)} settings measured {_where(going)}; the outcome repeats exactly, so "
-            f"{lead} is not the law itself, and at a setting that was not measured it can miss by "
-            f"more (allow {share(picture.width, picture.space)})"
-            + (f"; {tested}" if tested else "")
-        )
-    if "constant" in names:
+        return _nearly(going, picture) + (f"; {tested}" if tested else "")
+    if flat(picture):
         return f"{_no_trend(going, picture)}; {tested}"
     if len(names) == 1:
         return (
             f"{names[0]} is the one law that still stands, and if it is right y is known "
-            f"{to(picture.width, picture.space)} everywhere {_where(going)}; {tested}"
+            f"{to(picture.width, picture.space)}{of_what(picture)} everywhere "
+            f"{_where(going, picture)}; {tested}"
         )
     return (
         f"which law it is stays open ({len(names)} still stand: {listed(names)}) and makes no "
-        f"practical difference: whichever is right, y is known {to(picture.width, picture.space)} "
-        f"everywhere {_where(going)}; {tested}"
+        f"practical difference: whichever is right, y is known {to(picture.width, picture.space)}"
+        f"{of_what(picture)} everywhere {_where(going, picture)}; {tested}"
     )
 
 
@@ -263,13 +272,30 @@ def _reach(going, picture) -> str:
     """Which settings were measured, when they do not reach across the range."""
     if going.covered(picture):
         return ""
-    low, high = going.menu.widest([going.menu.low, *picture.xs, going.menu.high])
+    low, high = going.gap(picture, ends=True)
     where = f"only {number(picture.xs[0])} to {number(picture.xs[-1])} was measured"
     if high == going.menu.high and high not in picture.xs:
         return f"; {where}, and nothing above {number(low)}"
     if low == going.menu.low and low not in picture.xs:
         return f"; {where}, and nothing below {number(high)}"
     return f"; nothing was measured between {number(low)} and {number(high)}"
+
+
+def flat(picture) -> bool:
+    """Whether one value is as good as any law: then there is no sign that y depends on x. When it
+    still stands but another law is clearly ahead, there is one, if not enough to go by."""
+    return picture.standing and picture.leader.name == "constant"
+
+
+def _about_zero(going, picture) -> str:
+    """Where y is about zero, and some law of x does better than one value."""
+    far = picture.width * 0.1 * picture.largest
+    told = f"y is known to about {far:.2g}, in its own units, {_where(going)}"
+    if "constant" in picture.names():
+        behind = picture.bics["constant"] - min(picture.bics.values())
+        told += (f"; {picture.leader.name} does better than one value by {behind:.1f} BIC points, "
+                 "too little to go by")  # fmt: skip
+    return told
 
 
 def _no_trend(going, picture) -> str:
@@ -302,8 +328,23 @@ def close(going, picture, entry, direct) -> str:
     )
 
 
+def _nearly(going, picture) -> str:
+    """What a law that is not the outcome itself says of an outcome that repeats exactly."""
+    lead = picture.leader.name
+    return (
+        f"{lead} comes within {share(max(picture.miss[lead], 1e-9))} of y at every one of the "
+        f"{len(picture.xs)} settings measured {_where(going)}; the outcome repeats exactly, so "
+        f"{lead} is not the law itself, and at a setting that was not measured it can miss by more "
+        f"(allow {share(picture.width, picture.space)})"
+    )
+
+
 def _prices(going, bills, picture, apart) -> list[str]:
     known = picture.width <= going.tolerance
+    whole = every_setting(going, picture)
+    if whole:
+        return [f"to have y at every setting there is would take {whole[0]['price']} (every = true "
+                "in the question)"]  # fmt: skip
     out = []
     for bill in (going.anew(b, picture, apart) for b in bills):
         if bill.goal == "tell the laws apart":
@@ -318,8 +359,10 @@ def unsettled(going, picture, bills, apart) -> str:
     """When nothing that would settle it can be paid for: what is known all the same, with what it
     rests on, and what would settle it."""
     lead, names = picture.leader.name, picture.names()
-    if "constant" in names:
+    if flat(picture):
         told = _no_trend(going, picture)
+    elif picture.about_zero:
+        told = _about_zero(going, picture)
     elif picture.exact:
         how = "gives y exactly" if picture.right(lead) else (
             f"comes within {share(max(picture.miss[lead], 1e-9))} of y")  # fmt: skip
@@ -339,17 +382,17 @@ def unsettled(going, picture, bills, apart) -> str:
 
 def roughly(going, picture, apart, bill, bills) -> str:
     """When y is known to a coarser level than was asked, checked and tested."""
-    told = (f"y is known {to(picture.width, picture.space)} {_where(going)}, checked to "
-            f"{share(bill.level)}, not to the {going.tolerance:.0%} asked for; "
+    told = (f"y is known {to(picture.width, picture.space)}{of_what(picture)} {_where(going)}, "
+            f"checked to {share(bill.level)}, not to the {going.tolerance:.0%} asked for; "
             f"{_tested(going, picture.names())}")  # fmt: skip
+    if picture.exact and not picture.right(picture.leader.name):
+        told = f"{_nearly(going, picture)}; {_tested(going, picture.names())}"
     if picture.about_zero:
-        far = float(np.max(picture.widths(*picture.envelope()))) * 0.1 * picture.largest
-        told = f"y is known to about {far:.2g}, in its own units, {_where(going)}"
-        if "constant" in picture.names():
-            told = _no_trend(going, picture)
+        told = _no_trend(going, picture) if flat(picture) else _about_zero(going, picture)
         return "; ".join([told, _tested(going, picture.names()), NEAR_ZERO, left(going)])
-    if "constant" in picture.names():
-        told = f"{_no_trend(going, picture)}; {told}"
+    if flat(picture):
+        told = (f"{_no_trend(going, picture)}, checked to {share(bill.level)}; "
+                f"{_tested(going, picture.names())}")  # fmt: skip
     if going.closed:
         return told
     rest = [b for b in bills if b is not bill and (b.whole() or not b.arrives)]
@@ -424,13 +467,18 @@ def by_the_runs(going, picture) -> tuple[float, list[float], list[float]] | None
 
 
 def means(going, picture) -> dict | None:
-    """In log space y is the geometric mean of the runs. How far their plain mean lies from it, at
-    most, and where; None on the linear scale."""
+    """In log space y is the geometric mean of the runs. How far their plain mean lies above it,
+    over all settings (`typical`), and at most, and where, among those with ten runs or more, for
+    a handful of runs says little about that; None on the linear scale."""
     if picture is None or picture.space != "log" or picture.exact:
         return None
-    ratio = [(o.y / math.exp(o.log_mean) - 1, o.x) for o in picture.rows if o.log_mean is not None]
-    most, at = max(ratio, default=(0.0, None))
-    return {"most": most, "at": at}
+    ratio = [(o.y / math.exp(o.log_mean) - 1, o.x, o.n) for o in picture.rows
+             if o.log_mean is not None]  # fmt: skip
+    if not ratio:
+        return None
+    typical = float(np.average([r for r, _, _ in ratio], weights=[n for _, _, n in ratio]))
+    most, at = max(((r, x) for r, x, n in ratio if n >= 10), default=(typical, None))
+    return {"typical": typical, "most": most, "at": at}
 
 
 def caveats(going, picture, apart, end) -> list[str]:
@@ -449,11 +497,15 @@ def caveats(going, picture, apart, end) -> list[str]:
     wild = wild_runs(going)
     if wild:
         x, y, middle, n = max(wild, key=lambda w: abs(w[1] - w[2]))
+        seed = next((s for s, v in going.taken.at[x].items() if v == y), None)
+        which = "" if seed is None or going.rows else f" (seed {seed})"
         out.append(
             f"{count(len(wild), 'run')} lie{'s' if len(wild) == 1 else ''} far from all the others "
-            f"at {'its' if len(wild) == 1 else 'their'} setting: at {number(x)} one gave {y:.3g} "
-            f"where the {n} there centre on {middle:.3g}. If something went wrong in "
-            f"{'it' if len(wild) == 1 else 'them'}, the answer is better without."
+            f"at {'its' if len(wild) == 1 else 'their'} setting: at {number(x)} one{which} gave "
+            f"{y:.3g} where the {n} there centre on {middle:.3g}. If something went wrong in "
+            f"{'it' if len(wild) == 1 else 'them'}, the answer is better without. "
+            f"{'It counts' if len(wild) == 1 else 'They count'} for little in the fits: what is "
+            "given as y is what an ordinary run gives, and not the average of all."
         )
     early = sum(e["body"].get("there_before") or 0 for e in going.mine("plan"))
     if early:
@@ -473,11 +525,14 @@ def caveats(going, picture, apart, end) -> list[str]:
         )
     if picture.exact and not going.closed:
         proved = [o.x for o in picture.rows if o.n > 1]
-        if proved and len(proved) < len(picture.xs):
+        again = sum(o.n - 1 for o in picture.rows)
+        if proved:
+            rest = "" if len(proved) == len(picture.xs) else "; the others were measured once"
             out.append(
                 f"That it repeats exactly was seen at {count(len(proved), 'setting')}, from "
-                f"{number(proved[0])} to {number(proved[-1])}, where every run gave the same; the "
-                "others were measured once."
+                f"{number(proved[0])} to {number(proved[-1])}: every run gave the same{rest}. "
+                f"With {count(again, 'run')} made a second time and none that differed, up to one "
+                f"in {max(again // 3, 1)} may still do so (95%)."
             )
     if going.raised_by and end.law and end.law != going.raised_by:
         out.append(f"This was asked because {going.raised_by} seemed to fit here. With the runs "
@@ -489,6 +544,8 @@ def caveats(going, picture, apart, end) -> list[str]:
         if failed["left_out"]:
             told += f" Left out for that: {settings(failed['left_out'])}."
         out.append(told + why)
+    for whose, n, why in going.left_behind:
+        out.append(f"{count(n)} that {whose} made of this experiment are not used: {why}.")
     if picture.drifts:  # nothing is said of y, so there is nothing to qualify
         return out
     beyond = [x for x in (failed or {}).get("left_out", []) if x > going.menu.high]
@@ -506,13 +563,15 @@ def caveats(going, picture, apart, end) -> list[str]:
             who = end.law or "one of the laws that still stand"
             rest = "" if not few else (
                 f" (at {settings(few)} too few runs were made to say as much)")  # fmt: skip
+            within = share(most, picture.space)
+            if picture.about_zero:
+                within = f"{most * 0.1 * picture.largest:.2g} (in its own units)"
             out.append(
                 f"That takes {who} to be right. The runs alone, whatever the law, put y within "
-                f"{share(most, picture.space)} of {picture.leader.name} at the "
-                f"{count(len(well), 'setting')} measured well, all at once with 95% "
-                f"confidence{rest}."
+                f"{within} of {picture.leader.name} at the {count(len(well), 'setting')} measured "
+                f"well, all at once with 95% confidence{rest}."
             )
-    gap = going.menu.widest([x for x in picture.xs if x in going.menu])
+    gap = going.gap(picture)
     if gap:
         apart_by = (f"a factor of {gap[1] / gap[0]:.3g}" if gap[0] > 0
                     else number(gap[1] - gap[0]))  # fmt: skip
@@ -527,13 +586,13 @@ def caveats(going, picture, apart, end) -> list[str]:
         if small:
             out.append(f"At {settings(small)} y is close to zero, and what is given there as a "
                        "percentage is one of a tenth of the largest y measured.")  # fmt: skip
-    if picture.standing and picture.small:
-        low, high = min(picture.small), max(picture.small)
-        where = number(low) if low == high else f"{number(low)} to {number(high)}"
-        size = float(np.max(picture.widths(*picture.envelope()))) * 0.1 * picture.largest
+    if picture.standing and picture.small and not picture.about_zero:
+        far = np.maximum(picture.widths(*picture.envelope()), picture.least) / picture.scale
+        there = [f for x, f in zip(going.menu.settings, far, strict=True) if x in picture.small]
         out.append(
-            f"At {where} y is close to zero, where a percentage of it means little: there it is "
-            f"known to about {size:.2g}, in y's own units."
+            f"At {settings(picture.small, 4)} y is small beside the largest measured, and a share "
+            f"is there one of {0.1 * picture.largest:.3g}. In y's own units it is known to "
+            f"{min(there):.2g} to {max(there):.2g} there."
         )
     average = _average(going, picture)
     if average:
@@ -549,9 +608,10 @@ def _average(going, picture) -> tuple[str, bool] | None:
     text, much = "y is the typical value of the runs, their geometric mean.", False
     if told["most"] > going.tolerance / 3:
         much = True
-        text += (f" Their plain average is higher, by up to {told['most']:.0%} (at "
-                 f"{number(told['at'])}): for a law of the average, set space = \"linear\" in the "
-                 "question.")  # fmt: skip
+        most = "" if told["at"] is None else (
+            f", and by up to {told['most']:.0%} (at {number(told['at'])})")  # fmt: skip
+        text += (f" Their plain average is higher, by about {told['typical']:.0%}{most}: for a law "
+                 "of the average, set space = \"linear\" in the question.")  # fmt: skip
     return text, much
 
 
@@ -564,8 +624,8 @@ def _visits(going, picture) -> str | None:
     return (
         "Runs of one setting made in different rounds differ by more than runs made together (p = "
         f"{picture.scatter.visit_p:.1g}): the experiment drifts, or every visit has an error of "
-        f"its own, of about {told}. The errors given here allow for it. More runs in one visit "
-        "do not mend it; more visits do."
+        f"its own, of about {told}. The errors given here allow for one that all the settings of a "
+        "round share. More runs in one round do not mend it; more rounds do."
     )
 
 
@@ -583,9 +643,16 @@ def wild_runs(going) -> list[tuple[float, float, float, int]]:
         z = np.log(y) if log else y
         told[x] = (y, z, float(np.median(z)), float(np.median(np.abs(z - np.median(z)))))
     usual = [size for y, _, _, size in told.values() if len(y) >= 4]
-    if len(usual) < 3 or not np.median(usual) > 0:
+    if len(usual) < 3:
         return []
     out = []
+    if not np.median(usual) > 0:  # most runs give the very same: one that does not stands out
+        for x, (y, _, _, _) in told.items():
+            middle = float(np.median(y))
+            off = np.abs(y - middle) > going.tolerance * (abs(middle) or 1.0)
+            if len(y) >= 4 and 0 < np.sum(off) <= len(y) / 4:
+                out += [(x, float(v), middle, len(y)) for v in y[off]]
+        return out
     for x, (y, z, middle, size) in told.items():
         far = np.abs(z - middle) > WILD * 1.4826 * max(size, float(np.median(usual)))
         if len(y) >= 4:
@@ -615,7 +682,7 @@ def next_steps(going, picture, bills, end) -> list[dict]:
             "at": {number(x): n for x, n in whole.items()} if bill.arrives else {},
             "price": price(going, bill),
         })  # fmt: skip
-    out += every_setting(going, picture)
+    out += every_setting(going, picture) + fill_gaps(going, picture)
     out.sort(key=lambda s: (not s["arrives"], s["runs"]))
     far = part_company(going, picture)
     return out + ([far] if far else [])
@@ -637,6 +704,29 @@ def every_setting(going, picture) -> list[dict]:
         "what": "have y at every setting there is, law or no law (set every = true in the "
                 "question)", "arrives": True, "runs": rest, "seconds": seconds, "at": {},
         "price": count(rest),
+    }]  # fmt: skip
+
+
+def fill_gaps(going, picture) -> list[dict]:
+    """For a question without a range: settings that would leave no gap wider than a check's."""
+    if going.question.range is not None or going.covered(picture):
+        return []
+    xs, out = picture.xs, []
+    step = 1.3 * going.menu.step(1.5)
+    for a, b in zip(xs, xs[1:], strict=False):
+        low, high = going.menu.at(a), going.menu.at(b)
+        n = math.ceil((high - low) / step)
+        for part in (i / n for i in range(1, n)):
+            x = low + part * (high - low)
+            x = float(f"{going.menu.back(x):.3g}")
+            out.append(float(round(x)) if all(v.is_integer() for v in xs) else x)
+    out = [x for x in dict.fromkeys(out) if x not in xs][:20]
+    if not out:
+        return []
+    n = max(1, int(np.median(list(picture.counts.values()))))
+    return [{
+        "what": "see whether anything happens in the gaps", "arrives": True, "runs": n * len(out),
+        "seconds": None, "at": {number(x): n for x in out}, "price": count(n * len(out), "row"),
     }]  # fmt: skip
 
 
@@ -715,8 +805,8 @@ def accounts(going, bills) -> dict:
 def _constants(fit) -> dict:
     return {
         "law": fit.name, "formula": fit.formula, "words": in_words(fit.name),
-        "params": dict(zip(fit.param_names, fit.params, strict=True)),
-        "stderr": dict(zip(fit.param_names, fit.stderr, strict=True)),
+        "params": dict(sorted(zip(fit.param_names, fit.params, strict=True))),
+        "stderr": dict(sorted(zip(fit.param_names, fit.stderr, strict=True))),
     }  # fmt: skip
 
 
@@ -749,6 +839,9 @@ def statement(going, last, end) -> dict:
         out["set_apart"] = set_apart(going, picture, apart)
     if picture.standing:
         i = picture.lead
+        if flat(picture) and not picture.exact:
+            y, low, high = (float(v[0]) for v in predict(picture.leader.fit, [1.0]))
+            out["one_value"] = {"y": y, "low": low, "high": high}
         own = end.law in going.question.laws
         low, high = picture.band(i) if own else picture.envelope()
         back = np.exp if picture.space == "log" else (lambda v: v)
@@ -759,12 +852,16 @@ def statement(going, last, end) -> dict:
                 for x, m, lo, hi in told
             ],
             "constants": _constants(picture.leader.fit),
-            "laws": [_constants(e.fit) for e in picture.standing],
+            "laws": [_constants(e.fit) for e in sorted(
+                picture.standing, key=lambda e: e is not picture.leader)],
             "beyond_the_range": beyond(going, picture.leader.fit),
             "next": next_steps(going, picture, last.bills, end),
         }  # fmt: skip
         if end.verdict in ("found", "known") or going.covered(picture):
-            out["known_to"] = picture.width  # if one of the laws that stand is right
+            # if the named law is right, or else one of those that stand
+            seen = picture.repeats and going.seen_all()
+            out["known_to"] = 0.0 if seen else (
+                max(float(np.max(picture.widths(low, high))), picture.least))  # fmt: skip
         told = by_the_runs(going, picture)
         if told:
             out["by_the_runs_alone"], out["measured_well"] = told[0], told[1]

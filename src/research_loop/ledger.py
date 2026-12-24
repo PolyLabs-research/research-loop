@@ -199,9 +199,12 @@ class Ledger:
     def of(self, kind: str) -> list[dict]:
         return [e for e in self._entries if e["kind"] == kind]
 
-    def append(self, kind: str, body: dict, expect: int | None = None) -> dict:
-        """Write one entry. `expect`: the number it must get (a question's records file is named
-        after it), or nothing is written."""
+    def append(
+        self, kind: str, body: dict | Callable[[], dict], expect: int | None = None
+    ) -> dict:  # fmt: skip
+        """Write one entry. `body` may be a function that gives it, called once everything that
+        other commands have written is read and none can write. `expect`: the number it must get
+        (a question's records file is named after it), or nothing is written."""
         if kind not in self.kinds:
             raise ValueError(f"unknown ledger kind {kind!r}")
         if self.truncated:
@@ -225,7 +228,7 @@ class Ledger:
             "kind": kind,
             "time": self._clock(),
             "prev": self.head,
-            "body": clean(body),
+            "body": clean(body() if callable(body) else body),
         }
         entry["hash"] = entry_hash(entry)
         if f is not None:

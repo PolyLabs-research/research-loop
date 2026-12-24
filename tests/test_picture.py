@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 import pytest
+from kepler import predict_covariance
 
 from research_loop import curves
 from research_loop.analysis import _fit_one, prediction_body, runs_of
@@ -348,11 +349,13 @@ def test_an_error_that_every_visit_shares_is_found_and_allowed_for():
 
     def visits(shift):
         one = lambda x: power(x) * np.exp(shift * rng.normal() + 0.05 * rng.normal(size=6))  # noqa: E731
-        return {float(x): [[(0, float(y)) for y in one(x)] for _ in range(3)] for x in XS[:8]}
+        return {float(x): {(x, v): [(0, float(y)) for y in one(x)] for v in range(3)}
+                for x in XS[:8]}  # fmt: skip
 
     for shift, there in ((0.0, False), (0.08, True)):
         told = visits(shift)
-        some = [observe(x, [{"y": y} for many in v for _, y in many]) for x, v in told.items()]
+        some = [observe(x, [{"y": y} for many in v.values() for _, y in many])
+                for x, v in told.items()]  # fmt: skip
         s = Scatter.of(runs_of(some, "log"), visits=told)
         assert (s.visit > 0) == there
         if there:
@@ -366,15 +369,16 @@ def over_time(change, visit=0.0, noise=0.05, key=0):
     rng, visits, t = np.random.default_rng([5, key]), {}, 0
     first = (8, 10, 13, 16, 20, 25, 32)
     rounds = [(first, 2), (first, 3), ((63, 125, 223), 5), ((42, 89, 167), 5), (first, 5)]
-    for xs, n in rounds:
+    for number, (xs, n) in enumerate(rounds):
         own, got = {x: visit * rng.normal() for x in xs}, {}
         for x in rng.permutation(np.repeat(xs, n)):
             t += 1
             y = power(x) * math.exp(change(t) + own[x] + noise * rng.normal())
             got.setdefault(float(x), []).append((t, y))
         for x, v in got.items():
-            visits.setdefault(x, []).append(v)
-    some = [observe(x, [{"y": y} for v in visits[x] for _, y in v]) for x in sorted(visits)]
+            visits.setdefault(x, {})[number] = v
+    some = [observe(x, [{"y": y} for v in visits[x].values() for _, y in v])
+            for x in sorted(visits)]  # fmt: skip
     runs = runs_of(some, "log")
     return drift(runs, Scatter.of(runs).variance, visits)
 
@@ -390,12 +394,52 @@ def test_a_change_over_time_is_told_from_visits_that_differ():
         assert sum(d.p < 0.001 for d in calm) <= 1
 
 
+def test_an_error_that_a_whole_round_shares_is_in_the_bands():
+    """Another day, another calibration: the level is known no better than the days allow, however
+    many runs were made on each. The bands once took each setting's days to err on their own."""
+    holds = lone = seen = 0
+    for key in range(60):
+        rng, visits = np.random.default_rng([8, key]), {}
+        for day in range(4):
+            shift = 0.1 * rng.normal()
+            for x in XS[day % 2 :: 2]:
+                y = power(x) * np.exp(shift + 0.05 * rng.normal(size=5))
+                visits.setdefault(float(x), {})[day] = [(0, float(v)) for v in y]
+        some = [observe(x, [{"y": y} for v in visits[x].values() for _, y in v]) for x in visits]
+        s = Scatter.of(runs_of(some, "log"), visits=visits)
+        if not s.visit:
+            continue
+        seen += 1
+        law = s.fit("power")
+        centre, cov = (np.asarray(v, dtype=float) for v in predict_covariance(law, list(XS)))
+        off = np.abs(centre - np.log([power(x) for x in XS])) / np.sqrt(np.diag(cov))
+        holds += bool(np.all(off < 3.0))
+        s.common = 0 * s.common
+        centre, cov = (np.asarray(v, dtype=float) for v in predict_covariance(
+            s.fit("power"), list(XS)))  # fmt: skip
+        lone += bool(np.all(np.abs(centre - np.log([power(x) for x in XS])) < 3.0 * np.sqrt(
+            np.diag(cov))))  # fmt: skip
+    assert seen >= 45 and holds >= 0.8 * seen and holds > lone
+
+
+def test_a_few_settings_that_scatter_do_not_run_away_with_the_rest():
+    """7x exactly, but for a band where a run scatters by 30%: a power of the mean fitted to that
+    once gave the settings beyond a spread of a factor of 10^11 in one run."""
+    rng = np.random.default_rng(5)
+    some = [observe(x, [{"y": 7.0 * x * math.exp((0.3 if 35 <= x <= 49 else 0.0) * z)}
+                        for z in rng.normal(size=2)]) for x in XS]  # fmt: skip
+    s = Scatter.of(runs_of(some, "log"))
+    assert np.max(s.variance) < 3 * np.max(s.own) and np.max(s.function(s.z + 5)) < 3 * np.max(
+        s.own
+    )
+
+
 def test_rows_that_somebody_sorted_are_no_drift():
     rng = np.random.default_rng(4)
     rows, t = {}, 0
     for x in XS:
         many = sorted(power(x) * np.exp(0.2 * rng.normal(size=5)))
-        rows[float(x)] = [[(t := t + 1, float(y)) for y in many]]
+        rows[float(x)] = {0: [(t := t + 1, float(y)) for y in many]}
     some = [observe(x, [{"y": y} for _, y in v[0]]) for x, v in rows.items()]
     runs = runs_of(some, "log")
     variance = Scatter.of(runs).variance

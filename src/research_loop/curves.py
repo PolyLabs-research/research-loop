@@ -15,8 +15,8 @@ play whether the question lists them or not.
 
 **Three constants, and one of four.** One more bend: a power law times an exponential, a power law
 whose exponent drifts, log y straight in any power of x (two curves: powers above 0 and powers below
-it), an S-curve, and a power law that changes exponent. Kepler's `shifted_power` and `relaxation`
-join them.
+it), a level approached as x/(x + k), as rates and doses do, an S-curve, and a power law that
+changes exponent. Kepler's `shifted_power` and `relaxation` join them.
 
 They are Kepler laws like any other (fitted, ranked and tested the same way), written so that a
 straight-line fit to the data gives starting constants close to the answer. They are descriptions:
@@ -75,6 +75,7 @@ WORDS = {  # what a law or a curve is, for a reader
     "drifting_power": "a power of x whose exponent drifts with x",
     "exp_power_up": "log y a straight line in some power of x above 0",
     "exp_power_down": "log y a straight line in some power of x below 0",
+    "saturating": "a level approached as x/(x + k)",
     "s_curve": "an S-shaped curve that levels off",
     "broken_power": "a power of x that changes exponent",
 }
@@ -148,6 +149,15 @@ def _any_power(middle: float, sign: int) -> Callable:
     return guess
 
 
+def _saturating(x, y):
+    """y is a straight line in x/(x + k): a scan over k."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    far = float(np.max(np.abs(x))) or 1.0
+    tried = [(*_line(x / (x + k), y), float(k)) for k in np.geomspace(far / 1000, 10 * far, 32)]
+    slope, level, _, k = min(tried, key=lambda t: t[2])
+    return [_start(level, float(np.mean(np.abs(y)))), _start(slope), math.sqrt(k)]
+
+
 def _s_curve(x, y):
     """1/y is a straight line in exp(-k x): a scan over k."""
     x, v = np.asarray(x, dtype=float), 1.0 / np.maximum(np.asarray(y, dtype=float), 1e-300)
@@ -197,6 +207,8 @@ def stand_ins(low: float, high: float, space: str) -> tuple[str, ...]:
         add(f"line_in_{name}", f"a*{text} + b", ("a", "b"), _on_y(power), above)
         if space == "log" and name != "square":  # that one is Kepler's exponential_area
             add(f"exp_{name}", f"a*exp(b*{text})", ("a", "b"), _on_log(power), above)
+    if low >= 0:
+        add("saturating", "c + a*x/(x + k**2)", ("c", "a", "k"), _saturating, False)
     if space == "log":
         three = ("a", "b", "c")
         add("power_times_exp", "a*x**b*exp(c*x)", three, _power_and_exponential, True)

@@ -104,9 +104,9 @@ class Taken:
         same = all(max(y) - min(y) <= 1e-12 * abs(y[0]) for y in many)
         return same and len(many) >= 3 and len({float(f"{y[0]:.9g}") for y in many}) >= 3
 
-    def visits(self) -> dict[float, list[list[tuple[int, float]]]]:
-        """Each setting's runs, a list for every measurement that made some of them; each run as
-        (its place in the order that all were made in, y)."""
+    def visits(self) -> dict[float, dict[object, list[tuple[int, float]]]]:
+        """Each setting's runs by the measurement that made them; each run as (its place in the
+        order that all were made in, y)."""
         if self._visits is not None:
             return self._visits
         out: dict[float, dict] = {}
@@ -114,8 +114,8 @@ class Taken:
             if (y := self.at[x][seed]) is not None:
                 run = (self.made_at[x, seed], y)
                 out.setdefault(x, {}).setdefault(visit, []).append(run)
-        self._visits = {x: list(many.values()) for x, many in out.items()}
-        return self._visits
+        self._visits = out
+        return out
 
     def first(self, among: Sequence[float]) -> list[float]:
         """Those of some settings that the earliest measurement of any of them made runs at."""
@@ -126,7 +126,7 @@ class Taken:
     def seen_again(self, x: float) -> bool:
         """Whether a setting was measured at two times at least, the last of them in the later half
         of all that was made."""
-        many = self.visits().get(float(x), [])
+        many = list(self.visits().get(float(x), {}).values())
         return len(many) > 1 and max(t for t, _ in many[-1]) > len(self.made_at) / 2
 
     def told(self) -> dict | None:

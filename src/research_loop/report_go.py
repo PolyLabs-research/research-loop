@@ -67,6 +67,8 @@ def _batch(runs: dict) -> str:
 
 
 def _spend(given: dict) -> str:
+    if given["runs"] == 0:
+        return "nothing: a finished table has the rows it has"
     parts = [count(int(given["runs"]))] if given["runs"] is not None else []
     parts += [f"{given['minutes']:g} minutes"] if given["minutes"] is not None else []
     return " and ".join(parts)
@@ -98,8 +100,9 @@ def chart_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
     else:
         band = [{k: math.nan if b[k] is None else b[k] for k in ("x", "y", "low", "high")}
                 for b in final.get("over_the_range") or []]  # fmt: skip
-        said = f"{final['law']}, with its band" if final.get("law") else (
-            "what the laws that stand allow")  # fmt: skip
+        own = final.get("law") in question["spec"]["laws"]
+        said = f"{final['law']}, with its band" if own else (
+            f"{final['leader']}, and what the laws that stand allow")  # fmt: skip
         if final.get("exact"):
             band = [{"x": b["x"], "y": b["y"]} for b in band]
             said = f"{final['leader']}"
@@ -134,13 +137,17 @@ def table_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
     writer.writerow(["x", "seed", "y", "question", "round", "step", "leading_law", "predicted",
                      "low", "high"])  # fmt: skip
     question, written = entries[0]["body"], set()
+    used = {float(x) for x in question["going"].get("carried") or {}}
+    now = {(float(x), seed): y for x, seed, y in question["going"].get("corrected") or []}
+    gone = {(float(x), seed) for x, seed in question["going"].get("gone") or []}
     for digest in question["going"]["takes_over"]:
         entry = ledger.get(digest)
         name = ledger.get(entry["body"]["question"])["body"]["id"]
         try:
             for x, seed, y in runs_in(ledger, entry, lab):
-                if (x, seed) not in written:  # two questions may have made the same run
-                    written.add((x, seed))
+                if x in used and (x, seed) not in gone and (x, seed) not in written:
+                    written.add((x, seed))  # two questions may have made the same run
+                    y = now.get((x, seed), y)
                     told = "" if y is None else repr(y)
                     writer.writerow([number(x), seed, told, name, entry["body"]["round"],
                                      "taken over", "", "", "", ""])  # fmt: skip
@@ -165,6 +172,21 @@ def table_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
                 number(x), seed, "" if y is None else repr(y), question["id"], n,
                 plan.get("step", "first settings"), leader or "", *row,
             ])  # fmt: skip
+    return out.getvalue()
+
+
+def runs_table(ledger: Ledger, entry: dict, lab: Path) -> str:
+    """Every run that a question of another command made, as CSV."""
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["x", "seed", "y", "question", "round"])
+    for e in entries_for(ledger, entry["hash"]):
+        if e["kind"] == "observations":
+            for x, seed, y in runs_in(ledger, e, lab):
+                told = "" if y is None else repr(y)
+                writer.writerow(
+                    [number(x), seed, told, entry["body"]["id"], e["body"].get("round")]
+                )
     return out.getvalue()
 
 
@@ -255,6 +277,14 @@ def _what_it_did(rounds: list[dict], entries: list[dict], spec: dict, given: dic
             f"Taken over from earlier questions about the same experiment: "
             f"{count(sum(carried.values()))} at {count(len(carried), 'setting')}.", "",
         ]  # fmt: skip
+    fixed = given.get("corrected") or []
+    if fixed or given.get("gone"):
+        said = [f"{number(x)}: now {'empty' if y is None else _fmt(y)}" for x, _, y in fixed]
+        lines += [
+            f"Of those, {count(len(fixed), 'row')} had been corrected since they were first read "
+            f"({listed(said) or 'none'}), and {count(len(given.get('gone') or []), 'row')} had "
+            "been taken out of the file.", "",
+        ]  # fmt: skip
     again = given.get("made_again")
     if again:
         lines += [
@@ -331,10 +361,11 @@ def _measured(final: dict, spec: dict) -> list[str]:
             row += [_fmt(near.get(x), 4)]
         lines.append("| " + " | ".join(row) + " |")
     if law and not exact:
-        whose = f"{final['law']}'s own" if final.get("law") else (
-            "takes in the band of every law and curve that still stands")  # fmt: skip
-        lines += ["", f"The band {'is ' if final.get('law') else ''}{whose}, and holds at every "
-                  "setting at once if one of them is right."]  # fmt: skip
+        own = final.get("law") in spec["laws"]
+        whose = f"is {final['law']}'s own, and holds at every setting at once if it is right" if (
+            own) else ("takes in the band of every law and curve that still stands, and holds at "
+                       "every setting at once if one of them is right")  # fmt: skip
+        lines += ["", f"The band {whose}."]
     apart = final.get("set_apart")
     if apart:
         lines += ["", f"{number(apart['x'])}, which is left out, gave {_fmt(apart['y'], 4)} over "
@@ -434,6 +465,16 @@ def _round(r: dict) -> list[str]:
     return lines
 
 
+def _wanted(entries: list[dict], spec: dict) -> list[str]:
+    """What a question that waits is waiting for."""
+    runs = [e for e in entries if e["kind"] == "run_started"]
+    done = {e["body"].get("run") for e in entries if e["kind"] == "observations"}
+    if not runs or runs[-1]["hash"] in done:
+        return []
+    asked = {x: n for x, (_, n) in runs[-1]["body"]["runs"].items()}
+    return [f"It asked for {spec['x']} = {_batch(asked)}, counting what may be there already.", ""]
+
+
 def _follows_row(ledger: Ledger, question: dict) -> list[str]:
     follows = question["body"].get("follows")
     if not follows:
@@ -465,6 +506,8 @@ def _unused(final: dict, given: dict) -> str:
     if given["runs"] is None:
         return ""
     rest = int(given["runs"] - final["runs"])
+    if given["runs"] == 0:
+        return ""
     if rest <= 0:
         return "all that was allowed"
     if final["verdict"] in (FOUND, KNOWN):
@@ -485,6 +528,7 @@ def render_go(
     lines = [f"# {question['body']['title']}", ""]
     if final is None:
         lines += [f"**No verdict yet** ({AWAITING} measurements, or stopped part-way).", ""]
+        lines += _wanted(entries, spec)
     else:
         lines += [
             f"**Verdict: {final['verdict']}**" + (f": {final['law']}" if final.get("law") else ""),

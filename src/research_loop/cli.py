@@ -452,9 +452,10 @@ Useful besides: laws = ["power", "linear"] (what to ask about; the loop's own cu
 compared), repeats = 10 (runs a setting gets at a time), tolerance = 0.05 (how well y is to be
 known; 0.1 when left out), title, reproducible = false (the same x and seed do not give the same y),
 space = "linear" (y is the plain average of the runs; left out, it is their geometric mean when
-every value is above zero). [experiment] files = ["params.json"] names files that the experiment
-reads. A table with no range in the question is taken to be finished: it is answered from its own
-rows, needs no --runs, and one reading a setting will do.
+every value is above zero), every = true (for an outcome that repeats exactly: measure every setting
+of the range). [experiment] files = ["params.json"] names files that the experiment reads. A table
+with no range in the question is taken to be finished: it is answered from its own rows, needs no
+--runs, and one reading a setting will do.
 
 Four answers: "found" (a law is named), "known" (y is known to the tolerance everywhere in the
 range, whichever law is right), "inconclusive" (what it would take is said) and "none fits" (how
@@ -616,6 +617,12 @@ def cmd_laws(args) -> int:
         if law.variables == ("x",):
             default = "  (asked by default)" if name in GROWTH_LAWS else ""
             print(f"{name:<24} y = {law.formula}{default}")
+    from research_loop.curves import TAKEN, WORDS
+
+    print("\nCurves that `lab go` compares beside these, and that no question names:")
+    for name in WORDS:
+        if name in TAKEN:
+            print(f"{name:<24} {WORDS[name]}")
     print("\nA question may add laws of its own: see research_loop.own_laws.")
     return 0
 
@@ -659,7 +666,11 @@ def verify_lab(directory: Path, rerun: int) -> dict:
         where = f"question {q['seq']} ({q['body'].get('id')})"
         where += f", group {group}" if group else ""
         _uncited(ledger, q, directory / records_file, where, out)
-        _verify_records(q, group, directory / records_file, where, rerun, out)
+        once = any(
+            later["seq"] > q["seq"] and not (later["body"].get("spec") or {}).get(
+                "reproducible", True) and later["body"]["spec"]["experiment"] == (
+                q["body"]["spec"]["experiment"]) for later in ledger.questions())  # fmt: skip
+        _verify_records(q, group, directory / records_file, where, rerun, out, once)
     return out
 
 
@@ -685,9 +696,11 @@ def _uncited(ledger: Ledger, question: dict, records: Path, where: str, out: dic
 
 
 def _verify_records(
-    question: dict, group: str | None, records: Path, where: str, rerun: int, out: dict
+    question: dict, group: str | None, records: Path, where: str, rerun: int, out: dict,
+    once: bool = False,
 ) -> None:  # fmt: skip
-    """Sample records of a question made again, or the rows of a file compared with its records."""
+    """Sample records of a question made again, or the rows of a file compared with its records.
+    `once`: a later question says of the same experiment that it does not repeat."""
     from research_loop.experiment import RowsExperimenter, experimenter_for, same_outcome, sample
     from research_loop.question import Question, QuestionError
 
@@ -731,6 +744,8 @@ def _verify_records(
     files = (question["body"].get("provenance") or {}).get("experiment_sha256")
     if files and files != experiment_sha256(spec["experiment"]):
         out["warnings"].append(f"{told}The experiment's files have changed since it was asked")
+    elif once:
+        out["warnings"].append(f"{told}A later question says that this experiment does not repeat")
     else:
         out["problems"].append(f"{told}If the experiment is not meant to repeat exactly, say "
                                "`reproducible = false`")  # fmt: skip
@@ -756,8 +771,11 @@ def _parser() -> argparse.ArgumentParser:
         description=GO_HELP, formatter_class=argparse.RawDescriptionHelpFormatter,
     )  # fmt: skip
     p.add_argument("question", type=Path)
-    p.add_argument("--runs", type=float, default=None, help="runs it may make (or max_runs)")
-    p.add_argument("--minutes", type=float, default=None, help="minutes of the experiment's time")
+    p.add_argument("--runs", type=float, default=None, help=(
+        "runs it may make, beside those already there (or max_runs); for a question that was "
+        "stopped, all of its runs together"))  # fmt: skip
+    p.add_argument("--minutes", type=float, default=None, help=(
+        "minutes of the experiment's own time, counted in the same way"))  # fmt: skip
     p.add_argument("--tolerance", type=float, default=None, help="how well to know y (0.1 is 10%%)")
     p.add_argument("--fresh", action="store_true", help="ask anew, without the runs already made")
     p.add_argument("--json", action="store_true", help="print JSON, also to a terminal")

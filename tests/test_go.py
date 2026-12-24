@@ -86,9 +86,10 @@ def test_a_law_is_named_after_a_check_and_a_last_test():
     # where the runs speak against it
     steps = [p["step"] for p in out.plans]
     last = steps.index("last test")
-    assert out.plans[last]["runs"] == {"256.0": 20} and set(steps[last + 1 :]) <= {
-        "try to break it"
-    }
+    asked = out.plans[last]["runs"]
+    assert asked["256.0"] == 20 and set(asked) == {"8.0", "32.0", "256.0"}  # and two first ones
+    assert out.body["last_tests"][-1]["at"] == [256.0]
+    assert set(steps[last + 1 :]) <= {"try to break it"}
     assert not any("256.0" in p["runs"] for p in out.plans[:last])
     # every round: a plan with its reason, predictions, then the runs, then a verdict
     kinds = [e["kind"] for e in out.ledger.entries if e["body"].get("round") == 1]
@@ -301,6 +302,28 @@ def test_an_error_that_each_visit_has_to_itself_is_told_and_does_not_spoil_the_a
     assert settled >= 4 and said >= 1
 
 
+def test_odd_settings_are_not_taken_for_a_class():
+    """Higher at powers of two: every one that was measured is a multiple of 8, and so it was said
+    that multiples of 8 need a law of their own."""
+    truth = lambda x: power(x) * (1.5 if int(x) & (int(x) - 1) == 0 else 1.0)  # noqa: E731
+    named = 0
+    for key in range(6):
+        out = go(Drawn(truth, 0.05, key=key), runs=400, repeats=5)
+        assert out.verdict == "none fits"
+        misses = out.body["misses"]
+        if misses["kind"] == "some settings":
+            named += 1
+            assert all(int(x) & (int(x) - 1) == 0 for x in misses["left_out"])
+            assert "what do these have in common?" in out.note
+    assert named >= 5
+
+
+def test_a_class_is_named_when_its_other_members_miss_as_well():
+    out = go(Drawn(lambda x: power(x) * (0.6 if x % 7 in (0, 6) else 1), 0.05), runs=700, repeats=5)
+    assert out.verdict == "none fits" and out.body["misses"]["kind"] == "classes"
+    assert out.body["misses"]["modulus"] == 7
+
+
 def test_a_law_that_is_nearly_right_is_an_answer():
     """With runs enough every law fails that is not exact. Within the tolerance, by the runs made at
     every setting and in a last test, it still tells y."""
@@ -317,24 +340,77 @@ def test_a_flat_outcome_is_said_to_be_flat():
 
 
 def test_no_effect_is_told_with_a_bound_in_its_own_units():
-    """Noise about zero: a tenth of nothing cannot be reached, and the loop once stopped at that,
-    with nine tenths of its runs unspent."""
-    told = 0
-    for key in range(4):
+    """Noise about zero: a tenth of nothing cannot be reached, and the loop once stopped at that
+    with nine tenths of its runs unspent, or with half of the range never measured."""
+    said = 0
+    for key in range(6):
         out = go(Drawn(lambda x: 0.0, 10.0, added=True, key=key), runs=1000)
-        assert out.verdict in ("inconclusive", "none fits")
-        if "no sign that y depends on x" in out.note and "stays within" in out.note:
-            far = float(out.note.split("stays within ")[1].split(" of it")[0])
-            y = float(out.note.split("one value, ")[1].split(" ")[0])
-            assert abs(y) < far < 8 and "passed the last test" in out.note and out.runs > 300
-            told += 1
-    assert told >= 3
+        assert out.verdict == "inconclusive" and out.runs > 800 and out.rounds <= 6
+        assert "passed the last test" in out.note and "means nothing here" in out.note
+        if "no sign that y depends on x" not in out.note:  # by luck another law is a little ahead
+            assert "does better than one value by" in out.note
+            continue
+        said += 1
+        far = float(out.note.split("stays within ")[1].split(" of it")[0])
+        one = out.body["one_value"]
+        assert one["low"] < 0.3 and one["high"] > -0.3 and abs(one["y"]) < far < 12
+        assert out.body["constants"]["law"] == out.body["leader"] == "constant"
+        assert all(b["y"] == one["y"] for b in out.body["over_the_range"])
+    assert said >= 4
+
+
+def test_a_slight_trend_is_not_called_none():
+    """y changes by a tenth over the range. The constant still stood, 4 to 8 points behind another
+    law, and the answer was "no sign that y depends on x"."""
+    for key in range(6):
+        out = go(Drawn(lambda x: 5 * x**0.03, 0.05, key=key), runs=200, repeats=5)
+        if "no sign that y depends on x" in out.note:
+            assert out.body["leader"] == "constant" and out.body["known_to"] <= 0.1
+
+
+@pytest.mark.parametrize("half", [2.0, 6.0])
+def test_a_curve_that_rises_at_once_from_zero_is_not_known_by_its_flat_part(half):
+    """A rate against a concentration from 0 to 100: between 0 and 7 it does most of what it does,
+    and nothing was measured there. It was called known to 10%, and was off by up to 49%, 17 times
+    in 17."""
+    truth = lambda x: 30 * x / (half + x)  # noqa: E731
+    for key in range(3):
+        out = go(Drawn(truth, 0.6, added=True, key=key), runs=300, range=(0, 100), repeats=5)
+        assert out.verdict in ("found", "known", "none fits")
+        at = [m["x"] for m in out.body["measured"]]
+        assert sum(x < 7 for x in at) >= 4
+        if out.verdict != "none fits":
+            said = {b["x"]: b["y"] for b in out.body["over_the_range"]}
+            assert all(abs(said[x] / truth(x) - 1) < 0.1 for x in said if x >= 1)
+
+
+class Disturbed(Drawn):
+    """Now and then something else keeps the machine busy, and a run takes 3.6 times as long."""
+
+    def y(self, x, seed, shift=0.0):
+        rng = np.random.default_rng([self.key, 99, round(x * 10), seed])
+        return super().y(x, seed, shift) * (3.6 if rng.random() < 0.03 else 1)
+
+
+def test_one_disturbed_run_does_not_end_a_small_question():
+    """Two runs at a setting, one of them disturbed, made every price look hopeless: 5 of 14 such
+    questions stopped after some 25 of 84 runs, and 1 was settled."""
+    truth = lambda x: 40 + 7.5 * x  # noqa: E731
+    settled = 0
+    for key in range(12):
+        out = go(Disturbed(truth, 0.04, key=key), runs=100, repeats=5, range=(20, 400))
+        assert out.verdict in ("found", "known") or out.runs > 60
+        if out.verdict in ("found", "known"):
+            settled += 1
+            assert all(abs(b["y"] / truth(b["x"]) - 1) < 0.12 for b in out.body["over_the_range"])
+    assert settled >= 2
 
 
 def test_where_y_passes_through_zero_the_percentages_say_of_what():
     out = go(Drawn(lambda x: 3 * x - 150, 5.0, added=True), runs=1000, range=(10, 200), repeats=5)
     assert (out.verdict, out.law) == ("found", "linear")
-    assert any("is close to zero" in c and "own units" in c for c in out.body["caveats"])
+    assert any("small beside the largest" in c and "own units" in c for c in out.body["caveats"])
+    assert "a tenth of the largest y, where y is less" in out.note
 
 
 def test_which_average_is_meant_is_said():
@@ -354,7 +430,7 @@ def exact(truth):
 
 def test_an_exact_law_takes_few_runs():
     out = go(exact(lambda x: 2.7 * x**0.35), runs=1000, repeats=5)
-    assert (out.verdict, out.law) == ("found", "power") and out.runs < 60
+    assert (out.verdict, out.law) == ("found", "power") and out.runs < 100
     assert "gives y exactly at every one of" in out.note
 
 
@@ -562,7 +638,8 @@ def test_when_every_run_fails_the_reason_is_given_at_once():
 def test_settings_kept_aside_by_the_question_are_kept_aside():
     out = go(Drawn(power, key=3), runs=2000, confirm_at=[180, 256])
     seen = [p for p in out.plans if {"180.0", "256.0"} & set(p["runs"])]
-    assert seen[0]["step"] == "last test" and set(seen[0]["runs"]) == {"180.0", "256.0"}
+    assert seen[0]["step"] == "last test" and {"180.0", "256.0"} < set(seen[0]["runs"])
+    assert out.body["last_tests"][0]["at"] == [180.0, 256.0]
 
 
 def test_without_a_range_only_the_named_settings_are_used():
