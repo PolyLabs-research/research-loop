@@ -216,6 +216,15 @@ def test_one_odd_setting_is_set_apart_once_its_neighbours_are_in_order():
     assert 25 not in after["fit_labels"] and after["standing"]
 
 
+def test_an_odd_setting_that_comes_back_in_steps_is_not_set_apart():
+    """Odd settings act as the next even one, which shows at the small ones first: 5 stands out by
+    itself long before 7 and 9 do. Along a row of settings it is seen to come back."""
+    for key in (1, 4):
+        steps = Drawn(lambda x: 0.25 * (x + x % 2) ** 2, 0.5, key=key)
+        out = go(steps, runs=6000, range=(4, 100), repeats=5)
+        assert out.verdict == "none fits" and out.body["apart"] is None
+
+
 def test_a_verdict_always_says_what_it_rests_on():
     """Also when the question ends in the decision that sets a setting apart."""
     for runs in (90, 140, 200, 300, 420):

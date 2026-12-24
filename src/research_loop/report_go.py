@@ -116,7 +116,7 @@ def chart_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
     apart = final.get("set_apart")
     try:
         return chart(
-            band, points, x=spec["x"], y=spec["y"] + (" (typical value)" if log else ""),
+            band, points, x=spec["x"], y=spec["y"] + (", typical value" if log else ""),
             title=question["title"], said=said, log_x=min(p["x"] for p in points) > 0, log_y=log,
             failed=failed, apart=apart and {k: apart[k] for k in ("x", "y")},
         )  # fmt: skip

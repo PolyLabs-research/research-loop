@@ -6,10 +6,12 @@ stand; how well y is known over the range whichever of those is right; and what 
 law from being named. `Picture.route` then plans the runs that would settle it.
 
 **Standing.** A law stands when it fits everything measured, at 1%, and is within `decisive_bic`
-points of the best that does. Whether it fits is asked in two ways, with the level shared between
-them: Kepler's lack-of-fit test, which adds up the misses of every setting against the runs' own
-scatter; and the largest sum of misses over one to five neighbouring settings, which sees a hump
-that the first spreads too thin to notice (`_stretch`).
+points of the best that does. Whether it fits is asked in up to three ways, with the level shared
+between them: Kepler's lack-of-fit test, which adds up the misses of every setting against the
+runs' own scatter; the largest sum of misses over one to five neighbouring settings, which sees a
+hump that the first spreads too thin to notice; and, where the settings are whole numbers, whether
+the odd ones miss otherwise than the even ones, the commonest way for a law of size alone to be
+wrong (`_patterns`).
 
 **Outcomes that repeat exactly** have no scatter to hide behind. When at least three settings were
 measured twice or more and gave the same every time, a law is judged by the largest share of y by
@@ -156,21 +158,26 @@ class Picture:
         """How well a law fits everything measured: the chance of misses as bad as these, were it
         right (module docstring); None where nothing can be asked (no setting measured twice)."""
         whole = lack_of_fit(fit, self.runs)
-        return None if whole is None else min(1.0, 2.0 * min(whole.p, self._stretch(fit)))
+        if whole is None:
+            return None
+        asked = [whole.p, *self._patterns(fit)]
+        return min(1.0, len(asked) * min(asked))
 
-    def _stretch(self, fit) -> float:
+    def _patterns(self, fit) -> list[float]:
         """The chance, if a law is right, of a sum of misses over one to `STRETCH` neighbouring
-        settings as large as the largest there is. By simulation: runs are drawn about the law,
-        and what a fit takes up of them (its constants, weighted by the counts) is taken out."""
+        settings as large as the largest there is; and of odd settings that miss as differently
+        from even ones as these do, where there are three of each. By simulation: runs are drawn
+        about the law, and what a fit takes up of them (its constants, weighted by the counts) is
+        taken out."""
         n, k = len(self.rows), fit.n_constants
         centre, cov = predict_covariance(fit, self.xs)
         centre, cov = np.asarray(centre, dtype=float), np.asarray(cov, dtype=float)
         if n - k < 2 or not (np.all(np.isfinite(centre)) and np.all(np.isfinite(cov))):
-            return 1.0
+            return [1.0]
         counts = np.array([o.n for o in self.rows], dtype=float)
         sd = np.sqrt(self._spread(fit, centre) / counts)
         if not np.all(sd > 0):
-            return 1.0
+            return [1.0]
         span = np.linalg.eigh(cov)[1][:, -k:]  # the directions the constants can move the law in
         taken = span @ np.linalg.pinv((span.T * counts) @ span) @ (span.T * counts)
         left = (np.eye(n) - taken) * sd[None, :] / sd[:, None]
@@ -179,7 +186,15 @@ class Picture:
         off = np.sqrt(rng.chisquare(dof, DRAWS) / dof)[:, None]
         drawn = rng.normal(size=(DRAWS, n)) @ left.T / off
         seen = ((self.seen - centre) / sd)[None, :]
-        return float((1 + np.sum(_largest_sum(drawn) >= _largest_sum(seen)[0])) / (DRAWS + 1))
+        out = [float((1 + np.sum(_largest_sum(drawn) >= _largest_sum(seen)[0])) / (DRAWS + 1))]
+        odd = np.array([x % 2 for x in self.xs])
+        if np.all((odd == 0) | (odd == 1)) and min(np.sum(odd == 0), np.sum(odd == 1)) >= 3:
+            # the mean miss of each kind, every setting weighted by how well it was measured
+            weigh = [np.where(odd == r, 1 / sd, 0) / np.sum(1 / sd[odd == r] ** 2) for r in (0, 1)]
+            apart = np.abs(drawn @ (weigh[1] - weigh[0]))
+            told = abs(float((seen @ (weigh[1] - weigh[0]))[0]))
+            out.append(float((1 + np.sum(apart >= told)) / (DRAWS + 1)))
+        return out
 
     def fits(self, name: str) -> bool:
         """Whether a law fits everything measured."""
@@ -423,7 +438,7 @@ class Picture:
 
     # ---- what would say more ---------------------------------------------------------------------
 
-    def _one(self, x: float) -> float:
+    def one_run(self, x: float) -> float:
         """One run's variance at a setting as a share of y squared (on the log scale, of log y)."""
         if self.standing and x in self.menu:
             i = self.menu.index(x)
@@ -438,7 +453,7 @@ class Picture:
 
     def needed(self, x: float, level: float) -> float:
         """Runs for the mean at a setting to have a standard error of `level` over `CHECK`."""
-        return max(self._one(x) * (CHECK / self.allowance(level)) ** 2 - 1e-9, 1.0)
+        return max(self.one_run(x) * (CHECK / self.allowance(level)) ** 2 - 1e-9, 1.0)
 
     def needed_close(self, entry, level: float) -> dict[float, float] | None:
         """Runs at each measured setting for its own mean to show that y is within `level` of a law
@@ -452,7 +467,7 @@ class Picture:
             return None
         room = want - np.minimum(np.sqrt(np.maximum(off**2 - se**2, 0.0)), 0.6 * want)
         far = self._reach_of_one()
-        return {x: self._one(x) * (far / r) ** 2 for x, r in zip(self.xs, room, strict=True)}
+        return {x: self.one_run(x) * (far / r) ** 2 for x, r in zip(self.xs, room, strict=True)}
 
     def route(
         self, goal: str, unit: int, most: float, allowed: np.ndarray, cost: np.ndarray,

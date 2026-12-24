@@ -165,7 +165,8 @@ def _legend(said: str, fitted: bool, exact: bool, others: Sequence[str]) -> list
         at += 26 + int(6.7 * len(said)) + 22
     marks = {"a last test": 'class="o" stroke-width="2" r="4"',
              "left out": 'class="a" stroke-width="2" r="4"'}  # fmt: skip
-    told = "measured" if exact else "measured, ± 2 standard errors"
+    told = "measured" if exact else "measured ± 2 s.e." if len(others) > 1 else (
+        "measured, ± 2 standard errors")  # fmt: skip
     for text in (told, *others):
         if text == "no number":
             out.append(f'<path class="x" stroke-width="2" d="M{at + 1} {row - 8}l8 8m0 -8l-8 8"/>')

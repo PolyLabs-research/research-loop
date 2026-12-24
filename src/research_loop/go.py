@@ -224,7 +224,7 @@ class Going:
         self.looked: dict[float, int] = {}  # how often a setting was looked into on its own
         self.apart: float | None = None  # the one setting left out because it stays odd
         self.repeated = self.described = self.rowed = False
-        self.near: tuple[float, list[float]] | None = None  # looked right beside this one
+        self.sides: list[float] = []  # settings that were looked right beside
         self.reasons: list[str] = []  # what failed runs said
         self.hash = self.records_file = self.salt = ""
         self._how: tuple[Picture, dict] | None = None  # how the laws miss, worked out once
@@ -483,15 +483,26 @@ class Going:
         """What the check across the range still lacks once the runs in `more` are made: the
         cheapest settings that cover it, each measured to half of `level`. Which of several as
         cheap is left to chance (drawn once for the question), so that two questions do not both
-        miss the same places."""
+        miss the same places; but of whole numbers the kind, odd or even, that was measured well
+        less often comes first, among the small ones and among the rest."""
         lack, cost = {}, np.full(len(self.menu.settings), math.inf)
+        kind = lambda x: (x < 4 * self.menu.low, x % 2 == 1)  # noqa: E731
+        well = {kind(x): 0 for x in self.menu.settings}
+        for x in self.menu.settings:
+            if x != apart and x not in self.aside and not self.taken.lost(x):
+                have = self.taken.count(x) + (more or {}).get(x, 0)
+                lack[x] = self.short(picture, x, self.enough(picture, x, level), have)
+                well[kind(x)] += have > 0 and not lack[x]
         for i, x in enumerate(self.menu.settings):
             if x in self.aside:  # the last test measures it
                 cost[i] = 0.0
-            elif x != apart and not self.taken.lost(x):
-                have = self.taken.count(x) + (more or {}).get(x, 0)
-                lack[x] = self.short(picture, x, self.enough(picture, x, level), have)
-                cost[i] = lack[x] * self.cost(x) * (1 + 0.2 * self.luck(x)) + 1e-9
+            elif x in lack:
+                small, odd = kind(x)
+                often = self.question.step == 1.0 and well[small, odd] > well.get(
+                    (small, not odd), 0
+                )
+                dearer = 1 + 0.2 * self.luck(x) + 0.6 * often
+                cost[i] = lack[x] * self.cost(x) * dearer + 1e-9
         return {x: n for x in self.menu.path(cost, STEP) if (n := lack.get(x))}
 
     def luck(self, x: float) -> float:
@@ -709,23 +720,19 @@ class Going:
         if close is not None:
             return close
         how = self.how(picture)
-        if how["kind"] == "unclear" and self.near is None:
-            x = how["largest"][0]
-            unit = self.unit(picture)
-            n = unit if picture.exact else max(unit, min(self.taken.count(x), 4 * unit))
-            ahead = next_step(BESIDE, f"do the settings right beside {x:.12g} miss with it?", {
-                v: n for v in right_beside(self.question, x)
-                if v not in self.aside and not self.taken.count(v)}, x)  # fmt: skip
+        if how["kind"] == "unclear" and len(self.sides) < FEW:
+            x, off = how["largest"]
+            ahead = next_step(BESIDE, f"do the settings right beside {x:.12g} miss with it?",
+                              self.right_beside(picture, x, off)[1], x)  # fmt: skip
             if ahead is not None:
                 return ahead
         unsure = how["kind"] == "jumpy" or how["kind"] == "classes" and how["p"] > 0.001
         if unsure and self.question.step == 1.0 and not self.rowed:
             x = how["near"][0] if how.get("near") else how["largest"][0]
-            row = [v for v in (x + i for i in range(-6, 7)) if self.menu.low <= v <= self.menu.high
-                   and v not in self.aside and not self.taken.count(v)]  # fmt: skip
+            row = self.to_see(picture, self.row(x), how["largest"][1] or self.tolerance)
             ahead = next_step(ROW, f"what is it that makes {x:.12g} miss and not its neighbours? "
                               "Settings one after another show whether it comes back in steps",
-                              {v: self.unit(picture) for v in row}, x)  # fmt: skip
+                              row, x)  # fmt: skip
             if ahead is not None:
                 return ahead
         if not self.described:
@@ -745,20 +752,21 @@ class Going:
         tested = {x for t in self.lasts for x in t["at"]}
         # a miss well inside the tolerance is no reason to leave a setting out (`close_enough`)
         if odd and odd[0] not in tested and abs(odd[2]) > self.tolerance / 2:
-            x, law, _ = odd
+            x, law, off = odd
             n, times = self.taken.count(x), self.looked.get(x, 0)
             if times < 1 and not picture.exact:
                 yield AGAIN, (f"without the setting {x:.12g} {law} fits; is it a low draw "
                               "there?"), {x: 2 * n}, x  # fmt: skip
-            beside = self.either_side(x)
-            usual = max(int(np.median(list(picture.counts.values()))), self.unit(picture))
-            batch = {v: usual for v in beside}
-            if times < 2 and not picture.exact:
-                batch[x] = 2 * n
-            if times < 2 and (beside or not picture.exact):
+            batch = self.to_see(picture, self.either_side(x), off)
+            if times < 2 and (batch or not picture.exact):
+                more = {} if picture.exact else {x: 2 * n}
                 yield BESIDE, (f"the setting {x:.12g} stays odd; are those on either side of it as "
-                               f"{law} says?"), batch, x  # fmt: skip
-            if times >= 2 or (picture.exact and not beside):
+                               f"{law} says?"), {**batch, **more}, x  # fmt: skip
+            if times >= 2 or (picture.exact and not batch):
+                if not self.rowed and self.question.step == 1.0:
+                    yield ROW, (f"only {x:.12g} is odd so far; does that come back in steps? "
+                                "Settings one after another would show it"), (
+                        self.to_see(picture, self.row(x), off)), x  # fmt: skip
                 yield float(x)
         if picture.exact:
             return
@@ -778,14 +786,41 @@ class Going:
                                "runs?"), half  # fmt: skip
 
     def either_side(self, x: float) -> list[float]:
-        """The settings half-way from an odd one to its nearest measured neighbours, where there is
-        something in between."""
+        """The settings on either side of an odd one: half-way to the nearest that was measured, or
+        that one itself when there is nothing in between."""
         measured = [v for v in self.taken.settings() if v != x]
         out = []
         for side in ([v for v in measured if v < x][-1:], [v for v in measured if v > x][:1]):
-            middle = half_way(self.question, x, side[0]) if side else None
-            if middle is not None and middle not in self.aside and not self.taken.count(middle):
-                out.append(middle)
+            if side:
+                middle = half_way(self.question, x, side[0])
+                usable = middle is not None and middle not in self.aside and self.may(middle)
+                out.append(middle if usable else side[0])
+        return out
+
+    def right_beside(
+        self, picture: Picture, x: float, off: float
+    ) -> tuple[list[float], dict[float, int]]:  # fmt: skip
+        """(the settings right beside one that misses by `off`, once each is measured well enough
+        to show whether it misses as well; what they still lack for that)."""
+        near = [v for v in right_beside(self.question, x) if v not in self.aside]
+        lack = self.to_see(picture, near, off or self.tolerance)
+        return ([] if lack else near), lack
+
+    def row(self, x: float) -> list[float]:
+        """Whole numbers one after another around a setting, with the setting itself left out."""
+        near = (x + i for i in range(-6, 7) if i)
+        return [v for v in near if self.menu.low <= v <= self.menu.high and v not in self.aside]
+
+    def to_see(self, picture: Picture, settings: Sequence[float], off: float) -> dict[float, int]:
+        """The runs that these settings lack for a miss of `off` (a share of y) to stand out there:
+        for a standard error of a third of it."""
+        size, out = abs(math.log1p(max(off, -0.9))) if picture.space == "log" else abs(off), {}
+        unit = self.unit(picture)
+        for x in settings:
+            need = 1 if picture.exact else picture.one_run(x) * (3 / max(size, 1e-9)) ** 2
+            lack = math.ceil((need - self.taken.count(x)) / unit) * unit
+            if lack > 0:
+                out[x] = lack
         return out
 
     def close_enough(self, picture: Picture) -> Decision | None:
@@ -829,7 +864,8 @@ class Going:
 
     def how(self, picture: Picture) -> dict:
         if self._how is None or self._how[0] is not picture:
-            self._how = (picture, how_they_miss(picture, self.taken.visits(), self.near))
+            near = lambda x, off: self.right_beside(picture, x, off)[0]  # noqa: E731
+            self._how = (picture, how_they_miss(picture, self.taken.visits(), near))
         return self._how[1]
 
     # ---- the rounds ------------------------------------------------------------------------------
@@ -1045,9 +1081,8 @@ class Going:
             about = [plan["about"]] if plan["about"] is not None else plan["chosen"]
             for x in about:
                 self.looked[x] = self.looked.get(x, 0) + 1
-            new = [x for x in plan["chosen"] if x != plan["about"]]
-            if kind == BESIDE and set(new) <= set(right_beside(self.question, plan["about"])):
-                self.near = (plan["about"], new)
+            if kind == BESIDE:
+                self.sides.append(plan["about"])
         elif kind == REPEAT:
             self.repeated = True
         elif kind == ROW:

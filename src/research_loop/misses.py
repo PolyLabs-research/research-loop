@@ -23,7 +23,7 @@ there is, when that can be paid for.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -173,6 +173,27 @@ def classes(misses: Sequence[tuple[float, float]]) -> tuple[int, float] | None:
     return None
 
 
+def _odd_and_even(picture: Picture) -> tuple[int, float] | None:
+    """The same for odd against even alone, with each miss weighted by how well it was measured:
+    an effect that fades as x grows shows here sooner than among ranks. The misses of the odd
+    settings have to differ from those of the even ones by more than the runs' scatter allows, and
+    by more than the same misses dealt out to the settings at random mostly do."""
+    told = [] if picture.exact else picture._patterns(picture.eligible[0].fit)
+    if len(told) < 2 or told[1] > 0.002:
+        return None
+    off, weight = picture._off(picture.eligible[0].fit), 1 / picture._errors(
+        picture.eligible[0].fit) ** 2  # fmt: skip
+    odd = np.array([x % 2 == 1 for x in picture.xs])
+    dealt = np.random.default_rng([len(odd), 13]).permuted(np.tile(odd, (SHUFFLES, 1)), axis=1)
+
+    def apart(kinds: np.ndarray) -> np.ndarray:
+        one, two = kinds @ weight, ~kinds @ weight
+        return np.abs(kinds @ (weight * off) / one - ~kinds @ (weight * off) / two)
+
+    p = (1 + int(np.sum(apart(dealt) >= apart(odd[None, :])[0]))) / (SHUFFLES + 1)
+    return (2, p) if p < 0.02 else None
+
+
 def drift(picture: Picture, visits: dict[float, list[list[float]]]) -> float | None:
     """The chance, if every run of a setting is drawn alike, of means that differ as much from one
     visit to the next as these do. `visits`: each setting's runs, a list for each round that
@@ -212,10 +233,11 @@ def beside(picture: Picture, x: float, near: Sequence[float]) -> float | None:
 
 def how_they_miss(
     picture: Picture, visits: dict[float, list[list[float]]] | None = None,
-    near: tuple[float, list[float]] | None = None,
+    near: Callable[[float, float], list[float]] = lambda x, off: [],
 ) -> dict:  # fmt: skip
     """The pattern in which the best law or curve misses (module docstring), and what to say of it.
-    `near`: the setting that missed most and those measured right beside it."""
+    `near(x, off)`: the settings right beside x that were measured well enough to show a miss of
+    `off`, a share of y."""
     best = picture.eligible[0].name
     misses = picture.misses()
     z = np.array([v for _, v in misses])
@@ -238,7 +260,7 @@ def how_they_miss(
             f"made together (p = {moved:.1g}), so the experiment drifts, or each visit has an "
             "error of its own, and a law cannot be judged against the scatter of one visit"
         )}  # fmt: skip
-    split, end = classes(misses), one_end(picture)
+    split, end = classes(misses) or _odd_and_even(picture), one_end(picture)
     if split is not None and (end is None or split[1] < 0.001):
         m, p = split
         which = "whether x is odd or even" if m == 2 else f"what is left when x is divided by {m}"
@@ -267,17 +289,17 @@ def how_they_miss(
             f"{nearest}, and settings next to each other miss the same way: y bends in a way that "
             "no curve here does"
         )}  # fmt: skip
-    shared = beside(picture, *near) if near else None
+    close_by = near(at, size.get(at) or 0.0)
+    shared = beside(picture, at, close_by)
     if shared is not None and shared >= 0.5:
-        return out | {"kind": "fast", "near": [near[0], *near[1]], "note": (
-            f"{nearest}. Right beside {near[0]:.12g} y misses in the same way, while settings "
-            "further off do not: y changes with x faster than settings this far apart can show"
+        return out | {"kind": "fast", "near": [at, *close_by], "note": (
+            f"{nearest}. Right beside {at:.12g} y misses in the same way, while settings further "
+            "off do not: y changes with x faster than settings this far apart can show"
         )}  # fmt: skip
     if shared is not None:
-        return out | {"kind": "jumpy", "near": [near[0], *near[1]], "note": (
-            f"{nearest}, and right beside {near[0]:.12g} (at "
-            f"{' and '.join(f'{v:.12g}' for v in near[1])}) y does not miss with it: something "
-            "besides how large x is makes a difference"
+        return out | {"kind": "jumpy", "near": [at, *close_by], "note": (
+            f"{nearest}, and right beside it (at {' and '.join(f'{v:.12g}' for v in close_by)}) y "
+            "does not miss with it: something besides how large x is makes a difference"
         )}  # fmt: skip
     return out | {"kind": "unclear", "note": (
         f"{nearest}, and settings next to each other do not miss together: either y changes with "

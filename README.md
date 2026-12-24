@@ -52,13 +52,13 @@ the held-out measurements, the tests, and whether the verdict survives leaving s
 
 `lab ask` answers with the settings you chose, and stops when they are used up. `lab go` is given a
 range and what it may spend, and makes the choices: which settings, how many runs at each, what to
-do about what it sees, and when to stop.
+do about what it sees, what to ask next, and when to stop.
 
 ```toml
 id = "exit-time"
 x = "side of the square"
 y = "steps to leave"
-range = [4, 100]                         # whole numbers from 4 to 100; [4, 100, 2] for even ones
+range = [4, 100]                         # whole numbers; [4, 100, 2] would mean even ones only
 
 [experiment]
 kind = "function"
@@ -69,20 +69,13 @@ function = "experiment.py:run"
 lab go exit-time.toml --runs 6000        # or --minutes 30, of the experiment's own time
 ```
 
-Each round it fits the laws and a list of plain curves that stand in for a law nobody listed, says
-how well y is known over the range whichever of those still standing is right, and takes the step
-that is worth most: runs where the laws still differ, more runs where one low draw may have misled
-it, a check across the whole range before anything is claimed of it, and a last test at the furthest
-setting, kept aside until then. The plan, its reason, its price and every prediction are in the
-ledger before the runs. It stops when a law is named, when y is known to within the `tolerance`
-(10% unless you say), when nothing fits, or when no answer can be had for what is left, and then
-says what one would cost.
-
-This is what it did with the file above, unasked:
+This is what it did with that, unasked (shortened):
 
 ```
-round 1: first look ...: 26 x 20, 46 x 20, 87 x 20
-round 2: look again (no law or curve fits everything measured; is it a low draw ...): 5 x 20
+round 1: first look: 26 x 5, 46 x 5, 87 x 5
+round 2: tell the laws apart (line_in_square leads; ruling out power ... about 2,070 runs)
+round 3: look again (without the setting 5 line_in_square fits; is it a low draw there?): 5 x 10
+round 5: a row of settings (only 5 is odd so far; does that come back in steps?): 6, 7, 8, 9, 11
 ...
 none fits: ... its misses go with whether x is odd or even: each of those classes of settings needs
            a law of its own
@@ -90,18 +83,32 @@ asking next, because the misses go with x modulo 2: exit-time.go.even
 asking next, because the misses go with x modulo 2: exit-time.go.odd
 ```
 
-It was right: that walk leaves a square of side 5 where it leaves one of side 6. When an outcome
-repeats exactly and no law fits, what it asks next is `lab relate` (below).
+It was right: that walk leaves a square of side 5 where it leaves one of side 6.
 
-Whatever it ends with is there for the next test. The report says **what to test next** and about how
-many runs that takes; `lab/tables/` has every run as a row, with what had been predicted for it;
-and `lab go` on the same question goes on from the runs already made (those of `lab ask` too), after
-making one of them again to see that it is still the same experiment. A table of measurements you
-already have can be the start: it reads them all and says what to measure next. A person can be the
-one who measures: it says what it needs, and waits.
+**How it decides.** Beside your laws it keeps a list of plain curves that stand in for a law nobody
+listed. There are two ways to settle a question: name a law, or know y to within the `tolerance`
+(10% unless you say) whichever law is right. Each has a price in three parts: the runs that rule
+out the rivals or narrow what is said of y; a check across the whole range; and a last test, at the
+furthest setting, which is kept aside until then. It takes the first way it can pay for in full,
+and when it can pay for neither it aims for as well as it can, checks and tests that, and says
+what the rest would cost. The plan, its reason, its price and every prediction are in the ledger
+before the runs.
 
-[docs/going-on.md](docs/going-on.md) has how it decides, how often it was right, and what it cannot
-see.
+**What you get.** One of four answers: `found`, `known`, `inconclusive` or `none fits`; what goes
+with it (what was left out, how far apart the settings are, how close the runs alone hold y whatever
+the law); and what is there for the next test:
+
+- the report's **What to test next**, with settings, runs and price;
+- `lab/tables/`, every run as a row, with what had been predicted for it;
+- the questions it has already asked next: each class of settings on its own, the part of the range
+  that a law fits, or, for an outcome that repeats exactly, which setting tells about which other
+  (`lab relate`, below) and then y at every setting there is.
+
+Asked again it goes on from the runs already made, those of `lab ask` too, as long as the
+experiment's files are the same or give the same numbers again. A table of measurements you already
+have can be the start, and a person can be the one who measures: it says what it needs, and waits.
+
+[docs/going-on.md](docs/going-on.md) has how often it was right, and what it cannot see.
 
 ## Four kinds of experiment
 
@@ -275,7 +282,7 @@ built for, a limit approached as x**(-2/3) (tests/test_own_laws.py), the limit's
 | Verdict | Meaning |
 | --- | --- |
 | found | One law passed its held-out test, no rival as simple is within 10 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
-| known | (`lab go`) No single law, but y is known to within the tolerance everywhere in the range, whichever of the laws and curves still standing is right |
+| known | (`lab go`) No single law, but y is known to within the tolerance everywhere in the range, whichever of the laws and curves still standing is right; or one law, though it does not fit exactly, is shown to be that close at every setting measured |
 | fragile | A law passed, but the verdict changes when some fitted setting is left out |
 | inconclusive | Laws that passed are too close to call, or nothing could be tested |
 | approximate | No law passed its held-out test exactly, but one law's recorded predictions provably came within the question's `tolerance` of every held-out setting (only with a tolerance set) |
