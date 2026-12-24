@@ -102,7 +102,7 @@ def chart_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
                 for b in final.get("over_the_range") or []]  # fmt: skip
         own = final.get("law") in question["spec"]["laws"]
         said = f"{final['law']}, with its band" if own else (
-            f"{final['leader']}, and what the laws that stand allow")  # fmt: skip
+            f"{final['leader']}, with the band of all that stand")  # fmt: skip
         if final.get("exact"):
             band = [{"x": b["x"], "y": b["y"]} for b in band]
             said = f"{final['leader']}"

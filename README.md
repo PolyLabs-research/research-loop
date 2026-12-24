@@ -74,8 +74,8 @@ This is what it did with that, unasked (shortened):
 ```
 round 1: first look: 26 x 5, 46 x 5, 87 x 5
 round 2: tell the laws apart (line_in_square leads; ruling out power ... about 2,070 runs)
-round 3: look again (without the setting 5 line_in_square fits; is it a low draw there?): 5 x 10
-round 5: a row of settings (only 5 is odd so far; does that come back in steps?): 6, 7, 8, 9, 11
+round 4: look again (without the setting 5 power fits; is it a low draw there?): 5 x 40
+round 7: a row of settings (only 5 is odd so far; does that come back in steps?): 7, 8, 9 ... 17
 ...
 none fits: ... its misses go with whether x is odd or even: each of those classes of settings needs
            a law of its own
@@ -83,7 +83,9 @@ asking next, because the misses go with x modulo 2: exit-time.go.even
 asking next, because the misses go with x modulo 2: exit-time.go.odd
 ```
 
-It was right: that walk leaves a square of side 5 where it leaves one of side 6.
+It was right: that walk leaves a square of side 5 where it leaves one of side 6. One run says little
+here (they differ by a factor of two), and what was left of the 6,000 gave the steps for even and
+for odd sides to 14% and 13%, with the price of 10% in the report.
 
 **How it decides.** Beside your laws it keeps a list of plain curves that stand in for a law nobody
 listed. There are two ways to settle a question: name a law, or know y to within the `tolerance`
