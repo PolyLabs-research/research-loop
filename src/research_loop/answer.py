@@ -17,6 +17,7 @@ from kepler import predict
 from research_loop.curves import in_words
 
 MANY = 4  # names in a sentence, before "and 3 more"
+UNITS = (0.02, 20_000.0)  # the size of y for which the errors of laws and curves were found right
 
 
 def near_zero(going) -> str:
@@ -485,6 +486,20 @@ def means(going, picture) -> dict | None:
     return {"typical": typical, "most": most, "at": at}
 
 
+def another_unit(picture) -> str | None:
+    """A word when y is far from the size that the errors of laws and curves were checked with."""
+    middle = float(np.median([abs(o.y) for o in picture.rows]))
+    if picture.exact or not middle > 0 or UNITS[0] <= middle <= UNITS[1]:
+        return None
+    factor = round(math.log10(middle))
+    way = f"divided by 1e{factor}" if factor > 0 else f"multiplied by 1e{-factor}"
+    return (
+        f"y lies around {middle:.1g} here. The errors of some laws and curves come out too small when "
+        f"y is that far from 1 (they were found right between about {UNITS[0]:g} and "
+        f"{UNITS[1]:,.0f}), and then too much is claimed. Give y {way}, in another unit."
+    )
+
+
 def caveats(going, picture, apart, end) -> list[str]:
     """What a reader has to know beside the answer, the most pressing first."""
     out, taken = [], going.taken
@@ -498,6 +513,9 @@ def caveats(going, picture, apart, end) -> list[str]:
             f"{abs(s['off']):.0%} {way} what the rest says. What y does between "
             f"{number(s['below'])} and {number(s['above'])} is not known."
         )
+    unit = another_unit(picture)
+    if unit:
+        out.append(unit)
     wild = wild_runs(going)
     if wild:
         x, y, middle, n = max(wild, key=lambda w: abs(w[1] - w[2]))

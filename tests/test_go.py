@@ -434,6 +434,14 @@ def test_where_y_passes_through_zero_the_percentages_say_of_what():
     assert "a tenth of the largest y, where y is less" in out.note
 
 
+def test_a_unit_that_makes_y_huge_or_tiny_is_pointed_out():
+    for unit, way in ((1e9, "divided by 1e1"), (1e-6, "multiplied by 1e5")):
+        out = go(Drawn(lambda x, unit=unit: unit * power(x), 0.05), runs=60, repeats=3)
+        assert any("in another unit" in c and way in c for c in out.body["caveats"])
+    plain = go(Drawn(power, 0.05), runs=60, repeats=3)
+    assert not any("in another unit" in c for c in plain.body["caveats"])
+
+
 def test_which_average_is_meant_is_said():
     out = go(Drawn(power, 0.9), runs=3000)
     told = next(c for c in out.body["caveats"] if "geometric mean" in c)

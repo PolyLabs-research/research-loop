@@ -1,6 +1,9 @@
 # Letting the loop go on by itself
 
-@@HEADLINE@@
+**Put to 192 questions about truths it had never met, `lab go` settled 125 of them rightly. The same
+number of runs, shared evenly over settings fixed beforehand, settled 93, and `lab ask` as it stands
+28. It was wrong twice, by 10.04% and by 13.5% where it had promised 10%. All five marks, written
+before the run, were passed (25 December 2026).**
 
 `lab ask` answers a question with the settings somebody chose, and stops when they are used up. In
 its last registered run ([missing-law.md](missing-law.md)) 424 of 660 questions ended inconclusive,
@@ -146,7 +149,80 @@ what is left on the table, not that it reads its runs worse. The marks in `thres
 
 ## The registered run
 
-@@REGISTERED@@
+192 questions on 24 and 25 December 2026: 16 truths, three regimes, salts 111 and 112, two questions
+each, from commit 0c694e9, which holds the marks. The truths were written by another agent, with
+orders not to say what they are, and whoever changed the loop first opened the file after the run
+had been judged. It is `scripts/going_on_hidden.py` (sha256 55d33805d9c4..., as the marks say), and
+worth reading: each truth is something people measure. **All five marks were passed.**
+
+| Mark | Measured | Required |
+| --- | --- | --- |
+| settled and right to 10% everywhere, over the same for the fixed plan | 1.34 (125 against 93) | at least 1.15 |
+| the same, over `lab ask` | 4.46 (125 against 28) | at least 2 |
+| off by more than 10% somewhere, of the settled | 1.6% (2 of 127) | at most 10% |
+| off by more than 20% somewhere, of the settled | 0 | at most 3% |
+| a law on the question's list named that is not the truth, of all names | 4.2% (3 of 71) | at most 10% |
+
+| Noise | Way of asking | Questions | Runs a question | Settled, and right to 10% everywhere | Settled, and off by more | Right name | A wrong law named | None fits |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| normal | go | 64 | 1,428 | 44 | 1 | 15 | 1 | 19 |
+| normal | planned | 64 | 1,428 | 28 | 1 | 15 | 0 | 18 |
+| normal | ask | 64 | 230 | 9 | 2 | 9 | 2 | 24 |
+| precise | go | 64 | 80 | 43 | 0 | 20 | 1 | 21 |
+| precise | planned | 64 | 79 | 37 | 0 | 17 | 1 | 23 |
+| precise | ask | 64 | 33 | 17 | 0 | 13 | 4 | 31 |
+| thin | go | 64 | 3,896 | 38 | 1 | 13 | 1 | 20 |
+| thin | planned | 64 | 3,897 | 28 | 1 | 15 | 1 | 19 |
+| thin | ask | 64 | 51 | 2 | 3 | 5 | 0 | 1 |
+| **all** | go | 192 | 1,801 | **125** | 2 | 48 | 3 | 60 |
+| **all** | planned | 192 | 1,801 | 93 | 2 | 47 | 2 | 60 |
+| **all** | ask | 192 | 105 | 28 | 5 | 27 | 6 | 56 |
+
+By what the truth was (settled rightly / settled wrongly / none fits, of the questions):
+
+| The truth | Questions | go | planned | ask |
+| --- | --- | --- | --- | --- |
+| on the question's list: a power, two exponentials, a line, a logarithm | 60 | 58 / 0 / 0 | 48 / 0 / 0 | 24 / 3 / 0 |
+| exactly a stand-in curve: an S-curve, a line in 1/x, a power law with a cut-off | 36 | 35 / 0 / 0 | 23 / 0 / 0 | 3 / 0 / 12 |
+| smooth, on no list: two decays at once, a reaction rate against temperature, friction against speed, a dose-response curve | 48 | 32 / 2 / 12 | 22 / 1 / 14 | 1 / 0 / 25 |
+| something local, on no list: a spectral line, a jump, a plateau, a cost that depends on multiples of 8 | 48 | 0 / 0 / 48 | 0 / 1 / 46 | 0 / 2 / 19 |
+
+- **Nothing false was said of the 48 with something local in them**: none fits, each time. The same
+  number of runs spread evenly once missed a spectral line, named a law and was off by 239%; `lab ask`
+  did so once as well, and once called a jump a constant.
+- **The two it got wrong** are a reaction rate known "to 10%" and off by 10.04% at its worst, and a
+  dose-response curve under an S-curve, off by 13.5%. Of all it settled, what it said of y was off by
+  2.6% at its worst setting in the middle case, and by 7.6% or less in 95 of 100.
+- **Of 71 names, 48 are the true law.** Three are a logarithm for a power law with a cut-off (within
+  3% of it all the same). Twenty are curves standing in for a law that is on no list; the answer calls
+  such a curve a description, and so it is: at twice the furthest setting 19 of the 71 names were
+  misleading (the truth outside the band they give there), 15 of them of this kind.
+- **The band it states depends on the law being on some list.** It is a 95% band if one of the laws
+  still standing is right. It held the truth at every setting in 57 of 58 settled questions where the
+  law was on the question's list, in 35 of 35 where it was exactly a stand-in, and in only 15 of 34
+  where it was neither, although what was said was right to 10% in 32 of these. The other figure that
+  every answer gives, how close the runs alone hold y whatever the law, was kept in 127 of 127. It is
+  larger, 23% in the middle case, and is the one to go by when nothing says that a law should hold.
+- `lab ask` spent 105 runs a question where the others spent 1,801, so its row is no measure of how
+  well it reads them.
+
+### Since then
+
+Nothing that decides has been changed. What is published is the version that was tested, with a
+shorter line under its charts and one more remark.
+
+The remark is for a fault found the night after. The error of a law's constant comes out too small
+beside a constant of a very different size, and so it depends on the unit of y. The same data were
+read in fifteen units, 318 fits of 26 laws and curves in each, and compared with y at its own size,
+1 to 32. A hundred times smaller or larger, 1% of the fits came out otherwise (an error at least 5%
+too small, a score off by half a point, a law refused); a thousand times, 5% to 6%; a million times,
+19% and 31%; a thousand million times, six in ten. So `lab go` says when y lies outside 0.02 to
+20,000, and by what to divide or multiply it. `lab ask` has the same fault, and no such remark.
+
+A mend was written and taken out again. It also gave one curve its full error where the registered
+version had left a direction out (a power law that changes exponent, with nothing measured beyond the
+change), and with few runs the loop then gave up early. That may be put right as well, but it would
+have been another loop than the one that was tested.
 
 ## What it cannot see
 
@@ -160,6 +236,8 @@ what is left on the table, not that it reads its runs worse. The marks in `thres
   several hundred, looks like one that never is. What the runs did show is told (runs far from all
   the others at their setting are pointed out).
 - **Beyond the range.** What a named law says further out is an extrapolation, and is given as one.
+- **Its own errors, when y is far from 1 in size.** See above: give y in a unit in which it lies
+  between about 0.02 and 20,000.
 - **A slow change behind much scatter.** A drift is only found once it stands out from it: a third
   in a hundred runs is found at 5% scatter and mostly missed at 35%.
 - **The cause.** A curve that stands in for a law is a description.
@@ -169,8 +247,9 @@ what is left on the table, not that it reads its runs worse. The marks in `thres
 ## Doing it again
 
 ```bash
-python scripts/going_on.py --salts @@SALTS@@ --per-salt @@PER@@ --out docs/going-on-registered
-python scripts/going_on.py --judge docs/going-on-registered.json
+python scripts/going_on.py --worlds scripts/going_on_hidden.py --salts 111,112 --per-salt 2 --out again
+python scripts/going_on.py --judge docs/going-on-registered.json     # the run above
 ```
 
-@@FILES@@
+The run itself, question by question, is `going-on-registered.json`. It took 23 minutes of one
+core.

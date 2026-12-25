@@ -92,10 +92,14 @@ come out the same to the last hash as before.
   apart sit where a ripple does not show.
 - **An answer is tried where it is weakest before it is given.** On truths that are on no list, the
   one wrong answer in ten was off at a setting whose own runs already spoke against it.
-- **Laws weighted by the variances they are scored with** (`scatter.py`). Kepler takes a law's
-  constants from a fit weighted by numbers of runs and scores it with the variances, which is fine
-  for equal numbers. The loop does not spread its runs equally, and a true straight line under a
-  constant error was ruled out in 6 of 18 questions. The same module lets a setting's own scatter
+- **Laws weighted by the variances they are scored with** (`scatter.py`). Kepler (88974988) takes a
+  law's constants from a fit weighted by numbers of runs and scores it there with the variances.
+  Where the variances differ a lot between settings those are not the best constants for that score,
+  and a law with one constant more can come out ahead of the true one. An early version of this loop
+  did the same and ruled a true straight line under a constant error out in 6 of 18 questions.
+  `lab ask` still does: with its own six laws no harm was seen, but with c + a x^b on the question's
+  list beside such a line it found the line in 9 of 25 questions (5 runs at each of ten settings;
+  25 of 25 with Kepler's score taken where each law does best). The same module lets a setting's own scatter
   have a say where a power of the mean does not describe it (Smyth's moderated variance), gives every
   visit an error of its own when runs made at different times differ, and looks for a drift. Tried and
   dropped: fitting the power to the logs of the variances, as Smyth does. It is less disturbed by one
