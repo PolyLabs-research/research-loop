@@ -494,8 +494,8 @@ def another_unit(picture) -> str | None:
     factor = round(math.log10(middle))
     way = f"divided by 1e{factor}" if factor > 0 else f"multiplied by 1e{-factor}"
     return (
-        f"y lies around {middle:.1g} here. The errors of some laws and curves come out too small when "
-        f"y is that far from 1 (they were found right between about {UNITS[0]:g} and "
+        f"y lies around {middle:.1g} here. The errors of some laws and curves come out too small "
+        f"when y is that far from 1 (they were found right between about {UNITS[0]:g} and "
         f"{UNITS[1]:,.0f}), and then too much is claimed. Give y {way}, in another unit."
     )
 

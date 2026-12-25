@@ -50,6 +50,7 @@ import random
 import shlex
 import signal
 import subprocess
+import sys
 import threading
 import time
 from collections import Counter, deque
@@ -438,7 +439,10 @@ def mixed(runs: list[tuple[float, int]]) -> list[tuple[float, int]]:
 
 
 def load_function(spec: str) -> Callable:
-    """The function a question names as 'path/to/file.py:name'."""
+    """The function a question names as 'path/to/file.py:name', as the file is now. Python keeps
+    compiled code and knows it by the second a file was written in and its length, so an edit that
+    follows a run at once can go unseen: the file is therefore compiled here, and nothing that it
+    imports is put into that store."""
     file, _, name = spec.rpartition(":")
     path = Path(file)
     if not path.is_file():
@@ -446,7 +450,11 @@ def load_function(spec: str) -> Callable:
     key = "research_loop_experiment_" + hashlib.sha256(str(path).encode()).hexdigest()[:16]
     module_spec = importlib.util.spec_from_file_location(key, path)
     module = importlib.util.module_from_spec(module_spec)
-    module_spec.loader.exec_module(module)
+    before, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+    finally:
+        sys.dont_write_bytecode = before
     function = getattr(module, name, None)
     if not callable(function):
         raise QuestionError(f"{path.name} defines no function {name}")

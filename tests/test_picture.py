@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import subprocess
 import sys
 
@@ -11,7 +12,7 @@ from kepler import predict_covariance
 
 from research_loop import curves
 from research_loop.analysis import _fit_one, prediction_body, runs_of
-from research_loop.experiment import in_children, observe, record_of, same_outcome
+from research_loop.experiment import in_children, load_function, observe, record_of, same_outcome
 from research_loop.ledger import Ledger, LedgerError
 from research_loop.menu import Menu, half_way, menu_for, right_beside
 from research_loop.misses import classes, how_they_miss, odd_one, one_end
@@ -543,3 +544,16 @@ def test_the_files_of_an_experiment_have_one_hash(tmp_path):
 
 def test_what_a_menu_holds_can_be_written_down():
     assert json.loads(json.dumps(list(Menu.of([3, 1, 2]).settings))) == [1.0, 2.0, 3.0]
+
+
+def test_an_edit_in_the_same_second_is_what_runs_next(tmp_path, monkeypatch):
+    """Python would take its compiled copy: it goes by the second and the length of a file."""
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    path = tmp_path / "e.py"
+    path.write_text("SCALE = 2.0\ndef run(x, seed):\n    return SCALE * x\n")
+    os.utime(path, (1.7e9, 1.7e9))
+    assert load_function(f"{path}:run")(3.0, 0) == 6.0
+    path.write_text(path.read_text().replace("2.0", "4.0"))
+    os.utime(path, (1.7e9, 1.7e9))
+    assert load_function(f"{path}:run")(3.0, 0) == 12.0
+    assert not list(tmp_path.rglob("*.pyc"))

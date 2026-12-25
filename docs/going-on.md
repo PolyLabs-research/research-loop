@@ -209,7 +209,9 @@ By what the truth was (settled rightly / settled wrongly / none fits, of the que
 ### Since then
 
 Nothing that decides has been changed. What is published is the version that was tested, with a
-shorter line under its charts and one more remark.
+shorter line under its charts, one more remark, and one hole closed: an experiment is now always run
+from its file as it is. Python's own store of compiled code goes by the second a file was written in
+and its length, so an edit right after a run, to a text of the same length, went unseen.
 
 The remark is for a fault found the night after. The error of a law's constant comes out too small
 beside a constant of a very different size, and so it depends on the unit of y. The same data were
