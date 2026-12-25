@@ -226,6 +226,14 @@ version had left a direction out (a power law that changes exponent, with nothin
 change), and with few runs the loop then gave up early. That may be put right as well, but it would
 have been another loop than the one that was tested.
 
+## On a real experiment
+
+[examples/settling-times-go](../examples/settling-times-go): how long two life-like rules take to
+settle, at every size of torus from 8 to 512, two rules that no law of the library fits. With
+expectations written first, and fresh soups run afterwards to check. It was within 6% and 7% of the
+truth at fifteen sizes, for 14 minutes of one core. For the second rule it first said that the runs
+allowed would not do and what enough of them would cost. Two of the four expectations failed.
+
 ## What it cannot see
 
 - **A feature that fits between two measured settings.** Every answer says how far apart they are.

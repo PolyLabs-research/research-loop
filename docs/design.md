@@ -159,6 +159,8 @@ lattice-lab itself is untouched.
 
 - No real experiment of yours has been through `lab ask`. The examples are a random walk, an
   exponential and a straight line with known answers.
+  (Since then: the settling times of life-like rules, `examples/settling-times` and
+  `examples/settling-times-large`, and through `lab go` `examples/settling-times-go`.)
 - The `manual` kind is tested by a script playing the person, not by a person.
 - The project protocol (`CLAUDE.md.tmpl`) has not been followed by an LLM on a real question.
 

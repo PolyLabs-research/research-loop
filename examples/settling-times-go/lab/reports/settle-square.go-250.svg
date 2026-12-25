@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-label="How long does a soup of square.B3567-S248 take to settle, at every size of torus from 8 to 512?">
+<style>
+.s{fill:#ffffff}.t{fill:#191919}.u{fill:#666666}.g{stroke:#e6e6e6}.b{fill:#257de0;fill-opacity:.14}
+.l{stroke:#257de0}.n{stroke:#8a8a8a}.k{fill:#257de0}.d{fill:#f47230}.e{stroke:#f47230}.r{stroke:#ffffff}
+.o{fill:#ffffff;stroke:#f47230}.x{stroke:#8a8a8a}.a{fill:#ffffff;stroke:#8a8a8a}
+@media (prefers-color-scheme:dark){.s{fill:#191919}.t{fill:#efefef}.u{fill:#9c9c9c}
+.g{stroke:#333333}.b{fill:#338ced;fill-opacity:.22}.l{stroke:#338ced}.k{fill:#338ced}
+.d{fill:#e76624}.e{stroke:#e76624}.r{stroke:#191919}.o{fill:#191919;stroke:#e76624}
+.a{fill:#191919}}
+text{font:13px system-ui,-apple-system,'Segoe UI',sans-serif}
+</style>
+<rect class="s" width="760" height="420"/>
+<line class="g" x1="78" x2="740" y1="298.8" y2="298.8"/>
+<text class="u" x="70" y="302.8" text-anchor="end">100</text>
+<line class="g" x1="78" x2="740" y1="220.1" y2="220.1"/>
+<text class="u" x="70" y="224.1" text-anchor="end">200</text>
+<line class="g" x1="78" x2="740" y1="141.3" y2="141.3"/>
+<text class="u" x="70" y="145.3" text-anchor="end">300</text>
+<line class="g" x1="78" x2="740" y1="62.6" y2="62.6"/>
+<text class="u" x="70" y="66.6" text-anchor="end">400</text>
+<text class="u" x="122.4" y="386" text-anchor="middle">10</text>
+<text class="u" x="229.4" y="386" text-anchor="middle">20</text>
+<text class="u" x="370.9" y="386" text-anchor="middle">50</text>
+<text class="u" x="477.9" y="386" text-anchor="middle">100</text>
+<text class="u" x="584.9" y="386" text-anchor="middle">200</text>
+<text class="u" x="726.3" y="386" text-anchor="middle">500</text>
+<polygon class="b" points="88.0,239.6 106.2,238.0 137.2,234.8 150.6,233.3 174.4,230.2 195.0,227.2 213.2,224.3 237.0,220.0 257.6,215.9 281.4,210.6 302.0,205.6 324.4,199.7 344.0,194.2 367.8,187.1 388.4,180.7 409.0,174.1 422.8,169.6 431.4,166.9 451.0,160.5 473.2,153.4 499.5,145.1 516.0,140.0 537.4,133.6 558.9,127.3 576.2,122.5 601.7,115.6 623.0,110.2 644.4,104.9 653.0,102.8 665.9,99.8 687.2,95.1 708.7,90.6 730.0,86.5 730.0,96.0 708.7,99.2 687.2,102.8 665.9,106.8 653.0,109.5 644.4,111.3 623.0,116.3 601.7,121.8 576.2,128.9 558.9,134.0 537.4,140.7 516.0,147.6 499.5,153.0 473.2,161.7 451.0,169.0 431.4,175.4 422.8,178.2 409.0,182.5 388.4,188.9 367.8,195.1 344.0,202.0 324.4,207.3 302.0,213.2 281.4,218.4 257.6,224.0 237.0,228.6 213.2,233.5 195.0,237.0 174.4,240.7 150.6,244.6 137.2,246.6 106.2,250.9 88.0,253.0"/>
+<polyline class="l" fill="none" stroke-width="2" stroke-linejoin="round" points="88.0,246.3 106.2,244.4 137.2,240.7 150.6,238.9 174.4,235.5 195.0,232.1 213.2,228.9 237.0,224.3 257.6,220.0 281.4,214.5 302.0,209.4 324.4,203.5 344.0,198.1 367.8,191.1 388.4,184.8 409.0,178.3 422.8,173.9 431.4,171.1 451.0,164.8 473.2,157.5 499.5,149.0 516.0,143.8 537.4,137.1 558.9,130.7 576.2,125.7 601.7,118.7 623.0,113.2 644.4,108.1 653.0,106.1 665.9,103.3 687.2,98.9 708.7,94.9 730.0,91.2"/>
+<line class="e" stroke-width="1.5" x1="88.0" x2="88.0" y1="263.5" y2="246.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="88.0" cy="254.8"/>
+<line class="e" stroke-width="1.5" x1="137.2" x2="137.2" y1="240.2" y2="227.3"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="137.2" cy="233.8"/>
+<line class="e" stroke-width="1.5" x1="150.6" x2="150.6" y1="345.0" y2="184.9"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="150.6" cy="265.0"/>
+<line class="e" stroke-width="1.5" x1="174.4" x2="174.4" y1="248.0" y2="220.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="174.4" cy="234.0"/>
+<line class="e" stroke-width="1.5" x1="213.2" x2="213.2" y1="250.2" y2="220.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="213.2" cy="235.5"/>
+<line class="e" stroke-width="1.5" x1="237.0" x2="237.0" y1="266.9" y2="162.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="237.0" cy="214.7"/>
+<line class="e" stroke-width="1.5" x1="257.6" x2="257.6" y1="234.2" y2="213.9"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="257.6" cy="224.0"/>
+<line class="e" stroke-width="1.5" x1="302.0" x2="302.0" y1="233.8" y2="203.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="302.0" cy="218.6"/>
+<line class="e" stroke-width="1.5" x1="324.4" x2="324.4" y1="230.7" y2="167.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="324.4" cy="199.1"/>
+<line class="e" stroke-width="1.5" x1="344.0" x2="344.0" y1="203.9" y2="193.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="344.0" cy="198.6"/>
+<line class="e" stroke-width="1.5" x1="367.8" x2="367.8" y1="193.1" y2="171.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="367.8" cy="182.1"/>
+<line class="e" stroke-width="1.5" x1="388.4" x2="388.4" y1="236.4" y2="154.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="388.4" cy="195.2"/>
+<line class="e" stroke-width="1.5" x1="409.0" x2="409.0" y1="230.1" y2="152.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="409.0" cy="191.3"/>
+<line class="e" stroke-width="1.5" x1="422.8" x2="422.8" y1="201.9" y2="161.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="422.8" cy="181.8"/>
+<line class="e" stroke-width="1.5" x1="431.4" x2="431.4" y1="174.8" y2="150.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="431.4" cy="162.4"/>
+<line class="e" stroke-width="1.5" x1="473.2" x2="473.2" y1="175.2" y2="141.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="473.2" cy="158.4"/>
+<line class="e" stroke-width="1.5" x1="516.0" x2="516.0" y1="147.5" y2="139.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="516.0" cy="143.3"/>
+<line class="e" stroke-width="1.5" x1="537.4" x2="537.4" y1="161.5" y2="130.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="537.4" cy="145.8"/>
+<line class="e" stroke-width="1.5" x1="576.2" x2="576.2" y1="160.8" y2="113.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="576.2" cy="137.3"/>
+<line class="e" stroke-width="1.5" x1="601.7" x2="601.7" y1="127.9" y2="113.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="601.7" cy="120.4"/>
+<line class="e" stroke-width="1.5" x1="623.0" x2="623.0" y1="118.0" y2="107.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="623.0" cy="112.9"/>
+<line class="e" stroke-width="1.5" x1="644.4" x2="644.4" y1="122.6" y2="85.5"/>
+<circle class="o" stroke-width="2" r="4" cx="644.4" cy="104.0"/>
+<line class="e" stroke-width="1.5" x1="665.9" x2="665.9" y1="115.8" y2="92.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="665.9" cy="104.1"/>
+<line class="e" stroke-width="1.5" x1="687.2" x2="687.2" y1="110.2" y2="84.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="687.2" cy="97.1"/>
+<line class="e" stroke-width="1.5" x1="708.7" x2="708.7" y1="103.9" y2="92.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="708.7" cy="98.3"/>
+<line class="e" stroke-width="1.5" x1="730.0" x2="730.0" y1="93.5" y2="83.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="730.0" cy="88.2"/>
+<text class="t" x="78" y="20" font-weight="600">How long does a soup of square.B3567-S248 take to settle, at every size of torus from 8 to 512?</text>
+<rect class="b" x="78" y="32" width="20" height="14"/>
+<path class="l" stroke-width="2" d="M78 39h20"/>
+<text class="u" x="104" y="43">saturating, with the band of all that stand</text>
+<circle class="d" r="4.5" cx="419" cy="39"/>
+<text class="u" x="430" y="43">measured, ± 2 standard errors</text>
+<circle class="o" stroke-width="2" r="4" cx="651" cy="39"/>
+<text class="u" x="662" y="43">a last test</text>
+<text class="u" x="409" y="408" text-anchor="middle">L (log scale)</text>
+<text class="u" transform="translate(16 214) rotate(-90)" text-anchor="middle">settling time</text>
+</svg>

@@ -120,7 +120,8 @@ out too small (it says so).
 In a registered test on 192 questions whose truths it had not met it settled 125 rightly and 2 wrongly
 (off by 10.04% and 13.5%, where it had said 10%); as many runs shared evenly over settings fixed
 beforehand settled 93 rightly and 2 wrongly. [docs/going-on.md](docs/going-on.md) has the rest, and
-what it cannot see.
+what it cannot see; [examples/settling-times-go](examples/settling-times-go) is the first real
+question put to it, with its reports.
 
 ## Four kinds of experiment
 
