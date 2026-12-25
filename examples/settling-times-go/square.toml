@@ -1,0 +1,11 @@
+id = "settle-square"
+title = "How long does a soup of square.B3567-S248 take to settle, at every size of torus from 8 to 512?"
+x = "L"
+y = "settling time"
+space = "linear"   # the plain mean: the scatter is no share of the value here (../settling-times)
+range = [8, 512]
+max_runs = 1500
+
+[experiment]
+kind = "function"
+function = "experiment.py:square"
