@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-label="How much does Claude Haiku 5.5 write to multiply two numbers?">
+<style>
+.s{fill:#ffffff}.t{fill:#191919}.u{fill:#666666}.g{stroke:#e6e6e6}.b{fill:#257de0;fill-opacity:.14}
+.l{stroke:#257de0}.n{stroke:#8a8a8a}.k{fill:#257de0}.d{fill:#f47230}.e{stroke:#f47230}.r{stroke:#ffffff}
+.o{fill:#ffffff;stroke:#f47230}.x{stroke:#8a8a8a}.a{fill:#ffffff;stroke:#8a8a8a}
+@media (prefers-color-scheme:dark){.s{fill:#191919}.t{fill:#efefef}.u{fill:#9c9c9c}
+.g{stroke:#333333}.b{fill:#338ced;fill-opacity:.22}.l{stroke:#338ced}.k{fill:#338ced}
+.d{fill:#e76624}.e{stroke:#e76624}.r{stroke:#191919}.o{fill:#191919;stroke:#e76624}
+.a{fill:#191919}}
+text{font:13px system-ui,-apple-system,'Segoe UI',sans-serif}
+</style>
+<rect class="s" width="760" height="420"/>
+<line class="g" x1="78" x2="740" y1="355.5" y2="355.5"/>
+<text class="u" x="70" y="359.5" text-anchor="end">50</text>
+<line class="g" x1="78" x2="740" y1="315.7" y2="315.7"/>
+<text class="u" x="70" y="319.7" text-anchor="end">100</text>
+<line class="g" x1="78" x2="740" y1="275.9" y2="275.9"/>
+<text class="u" x="70" y="279.9" text-anchor="end">200</text>
+<line class="g" x1="78" x2="740" y1="223.2" y2="223.2"/>
+<text class="u" x="70" y="227.2" text-anchor="end">500</text>
+<line class="g" x1="78" x2="740" y1="183.4" y2="183.4"/>
+<text class="u" x="70" y="187.4" text-anchor="end">1,000</text>
+<line class="g" x1="78" x2="740" y1="143.5" y2="143.5"/>
+<text class="u" x="70" y="147.5" text-anchor="end">2,000</text>
+<line class="g" x1="78" x2="740" y1="90.9" y2="90.9"/>
+<text class="u" x="70" y="94.9" text-anchor="end">5,000</text>
+<text class="u" x="88.0" y="386" text-anchor="middle">2</text>
+<text class="u" x="324.7" y="386" text-anchor="middle">5</text>
+<text class="u" x="503.8" y="386" text-anchor="middle">10</text>
+<text class="u" x="682.9" y="386" text-anchor="middle">20</text>
+<polyline class="n" fill="none" stroke-width="1.5" points="88.0,343.9 192.8,301.3 267.1,271.1 324.7,247.7 371.8,228.5 411.7,212.3 446.2,198.3 476.6,185.9 503.8,174.9 528.4,164.9 550.9,155.7 571.6,147.3 590.7,139.6 608.6,132.3 625.2,125.5 640.9,119.2 655.7,113.2 669.6,107.5 682.9,102.1 695.5,97.0 707.5,92.1 719.0,87.4 730.0,83.0"/>
+<line class="e" stroke-width="1.5" x1="88.0" x2="88.0" y1="345.0" y2="338.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="88.0" cy="341.9"/>
+<line class="e" stroke-width="1.5" x1="192.8" x2="192.8" y1="307.5" y2="303.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="192.8" cy="305.3"/>
+<line class="e" stroke-width="1.5" x1="267.1" x2="267.1" y1="269.2" y2="263.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="267.1" cy="266.5"/>
+<line class="e" stroke-width="1.5" x1="324.7" x2="324.7" y1="249.8" y2="240.9"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="324.7" cy="245.3"/>
+<line class="e" stroke-width="1.5" x1="371.8" x2="371.8" y1="232.6" y2="225.9"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="371.8" cy="229.2"/>
+<line class="e" stroke-width="1.5" x1="411.7" x2="411.7" y1="222.0" y2="186.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="411.7" cy="204.4"/>
+<line class="e" stroke-width="1.5" x1="446.2" x2="446.2" y1="202.4" y2="191.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="446.2" cy="196.9"/>
+<line class="e" stroke-width="1.5" x1="476.6" x2="476.6" y1="193.5" y2="187.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="476.6" cy="190.2"/>
+<line class="e" stroke-width="1.5" x1="528.4" x2="528.4" y1="172.4" y2="153.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="528.4" cy="162.9"/>
+<line class="e" stroke-width="1.5" x1="550.9" x2="550.9" y1="155.6" y2="145.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="550.9" cy="150.5"/>
+<line class="e" stroke-width="1.5" x1="590.7" x2="590.7" y1="143.5" y2="116.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="590.7" cy="129.8"/>
+<line class="e" stroke-width="1.5" x1="625.2" x2="625.2" y1="127.3" y2="104.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="625.2" cy="115.8"/>
+<line class="e" stroke-width="1.5" x1="640.9" x2="640.9" y1="117.6" y2="107.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="640.9" cy="112.7"/>
+<line class="e" stroke-width="1.5" x1="669.6" x2="669.6" y1="111.1" y2="83.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="669.6" cy="97.4"/>
+<line class="e" stroke-width="1.5" x1="719.0" x2="719.0" y1="93.1" y2="87.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="719.0" cy="90.4"/>
+<text class="t" x="78" y="20" font-weight="600">How much does Claude Haiku 5.5 write to multiply two numbers?</text>
+<path class="n" stroke-width="1.5" d="M78 39h20"/>
+<text class="u" x="104" y="43">power, the nearest</text>
+<circle class="d" r="4.5" cx="240" cy="39"/>
+<text class="u" x="251" y="43">measured, ± 2 standard errors</text>
+<text class="u" x="409" y="408" text-anchor="middle">digits in each number (log scale)</text>
+<text class="u" transform="translate(16 214) rotate(-90)" text-anchor="middle">tokens written, typical value (log scale)</text>
+</svg>

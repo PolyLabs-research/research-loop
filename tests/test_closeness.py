@@ -7,7 +7,13 @@ import pytest
 from scipy import stats
 
 from research_loop import cli
-from research_loop.analysis import closeness_of, own_interval
+from research_loop.analysis import (
+    closeness_note,
+    closeness_of,
+    nearness,
+    own_interval,
+    within_tolerance,
+)
 from research_loop.experiment import observe
 from research_loop.ledger import Ledger, check_order
 from research_loop.question import Question, QuestionError
@@ -97,6 +103,66 @@ def test_a_law_whose_prediction_was_not_finite_gets_no_bound():
     }
     close = closeness(question, predictions, held, "linear")
     assert [e["law"] for e in close["laws"]] == ["good"] and close["closest"] == "good"
+
+
+def test_where_a_law_said_nothing_it_has_no_miss():
+    """Inside a jump what a law at its limit gives is one of many curves (analysis.unsaid)."""
+    rows = [("a", {"label": 1}, 10.0, 0.5, 4.0), ("b", {"label": 2}, 20.0, 1.0, 9.0)]
+    centres = {"step": {"a": 3.0, "b": 19.9}, "line": {"a": 12.0, "b": 26.0}, "mute": {"a": 9.0}}
+    close = closeness_of(rows, centres, "linear", {"step": {"a"}, "mute": {"a", "b"}})
+    assert [e["law"] for e in close["laws"]] == ["line", "step"] and close["closest"] == "line"
+    step = close["laws"][1]
+    assert step["silent"] == [{"label": 1}] and step["worst_miss"] == pytest.approx(-0.005)
+    assert step["bound"] < close["bound"]  # but of one setting only: it is never named for that
+    alone = closeness_of(rows, {"step": centres["step"]}, "linear", {"step": {"a"}})
+    question = Question.from_dict(
+        {"id": "q", "fit_at": [1, 2, 3, 4], "heldout_pool": [5, 6], "tolerance": 0.9,
+         "experiment": {"kind": "function", "function": "e.py:f"}}
+    )  # fmt: skip
+    assert closeness_note(alone) == "" and within_tolerance(question, alone) is None
+
+
+def test_a_setting_where_y_may_be_nothing_has_no_bound_and_a_report_all_the_same(tmp_path, capsys):
+    """The ledger holds a bound without end as null, and the report used to end in an error."""
+    (tmp_path / "experiment.py").write_text(
+        "import random\n\ndef f(x, seed):\n"
+        '    return x - 6.0 + 0.5 * random.Random(f"{x}:{seed}").gauss(0, 1)\n'
+    )
+    path = tmp_path / "zero.toml"
+    path.write_text(
+        'id = "zero"\nfit_at = [1, 2, 3, 4, 5, 7, 8]\nheldout_pool = [6, 9]\nrepeats = 6\n'
+        'laws = ["constant", "linear"]\n[experiment]\nkind = "function"\n'
+        'function = "experiment.py:f"\n'
+    )
+    out = _ask(path, capsys)
+    assert (out["verdict"], out["law"]) == ("found", "linear")
+    text = (tmp_path / "lab" / "reports" / "zero-0.md").read_text()
+    assert "| no finite bound (a setting's value too uncertain) |" in text
+
+
+def test_a_last_test_asks_how_near_a_law_is_only_where_it_was_made():
+    """In a last test two settings are come back to with a few runs. By those alone y could be 20%
+    off there however right a law is, and no law could ever pass. They count by what they show."""
+    question = Question.from_dict({
+        "id": "q", "range": [8, 256], "experiment": {"kind": "function", "function": "e.py:f"},
+    })  # fmt: skip
+    around = lambda y, n, spread: [  # noqa: E731
+        {"y": y * math.exp(spread * (2 * i / (n - 1) - 1))} for i in range(n)
+    ]
+    few, many = observe(8.0, around(9.0, 10, 0.4)), observe(100.0, around(51.0, 200, 0.4))
+    said = [{"law": "near", "labels": [8.0, 100.0], "centre": [math.log(9.3), math.log(50.0)]},
+            {"law": "gone", "labels": [8.0, 100.0], "centre": [None, math.log(50.0)]}]  # fmt: skip
+    near = nearness(question, said, [few, many], "log", [100.0], 0.0)
+    assert list(near) == ["near"] and 0.02 < near["near"] < 0.06
+    assert nearness(question, said, [few, many], "log", None, 0.0)["near"] > 0.15  # of all alike
+    off = observe(8.0, around(14.0, 10, 0.05))  # but what they do show counts: 50% above it
+    assert 0.4 < nearness(question, said, [off, many], "log", [100.0], 0.0)["near"] < 0.5
+    assert nearness(question, said, [few], "log", [100.0], 0.0) == {}  # it was not made at all
+    # where y is about zero a share of it means nothing, and one of `least` does
+    zero = observe(100.0, [{"y": v} for v in (-0.1, 0.1, -0.05, 0.05, 0.0)])
+    said = [{"law": "line", "labels": [100.0], "centre": [0.2]}]
+    told = nearness(question, said, [zero], "linear", [100.0], 5.0)["line"]
+    assert told == pytest.approx((0.2 + stats.t.isf(0.025, 4) * 0.0790569 / math.sqrt(5)) / 5)
 
 
 def test_none_fits_says_which_law_came_closest_and_a_tolerance_names_it(tmp_path, capsys):

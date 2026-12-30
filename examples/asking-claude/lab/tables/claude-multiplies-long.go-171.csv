@@ -1,0 +1,835 @@
+x,seed,y,question,round,step,leading_law,predicted,low,high
+5,7,305.0,claude-multiplies.go,0,taken over,,,,
+5,8,461.0,claude-multiplies.go,0,taken over,,,,
+5,21,261.0,claude-multiplies.go,0,taken over,,,,
+5,22,318.0,claude-multiplies.go,0,taken over,,,,
+5,23,310.0,claude-multiplies.go,0,taken over,,,,
+5,24,324.0,claude-multiplies.go,0,taken over,,,,
+14,31,2125.0,claude-multiplies.go,1,taken over,,,,
+8,25,769.0,claude-multiplies.go,1,taken over,,,,
+23,37,5024.0,claude-multiplies.go,1,taken over,,,,
+8,26,1051.0,claude-multiplies.go,1,taken over,,,,
+23,38,3080.0,claude-multiplies.go,1,taken over,,,,
+14,32,4199.0,claude-multiplies.go,1,taken over,,,,
+8,27,816.0,claude-multiplies.go,1,taken over,,,,
+23,39,9419.0,claude-multiplies.go,1,taken over,,,,
+14,33,2155.0,claude-multiplies.go,1,taken over,,,,
+23,40,4713.0,claude-multiplies.go,1,taken over,,,,
+8,28,1017.0,claude-multiplies.go,1,taken over,,,,
+14,34,2100.0,claude-multiplies.go,1,taken over,,,,
+23,41,7303.0,claude-multiplies.go,1,taken over,,,,
+8,29,918.0,claude-multiplies.go,1,taken over,,,,
+14,35,3171.0,claude-multiplies.go,1,taken over,,,,
+23,42,2855.0,claude-multiplies.go,1,taken over,,,,
+14,36,2099.0,claude-multiplies.go,1,taken over,,,,
+8,30,803.0,claude-multiplies.go,1,taken over,,,,
+17,85,2869.0,claude-multiplies.go,2,taken over,,,,
+23,97,4240.0,claude-multiplies.go,2,taken over,,,,
+6,61,543.0,claude-multiplies.go,2,taken over,,,,
+23,98,3951.0,claude-multiplies.go,2,taken over,,,,
+6,62,319.0,claude-multiplies.go,2,taken over,,,,
+7,73,625.0,claude-multiplies.go,2,taken over,,,,
+16,79,2474.0,claude-multiplies.go,2,taken over,,,,
+17,86,2089.0,claude-multiplies.go,2,taken over,,,,
+23,99,11720.0,claude-multiplies.go,2,taken over,,,,
+7,74,408.0,claude-multiplies.go,2,taken over,,,,
+23,100,4041.0,claude-multiplies.go,2,taken over,,,,
+17,87,3978.0,claude-multiplies.go,2,taken over,,,,
+16,80,3229.0,claude-multiplies.go,2,taken over,,,,
+6,63,525.0,claude-multiplies.go,2,taken over,,,,
+23,101,8030.0,claude-multiplies.go,2,taken over,,,,
+6,64,474.0,claude-multiplies.go,2,taken over,,,,
+23,102,4661.0,claude-multiplies.go,2,taken over,,,,
+17,88,3465.0,claude-multiplies.go,2,taken over,,,,
+17,89,3004.0,claude-multiplies.go,2,taken over,,,,
+16,81,3693.0,claude-multiplies.go,2,taken over,,,,
+6,65,810.0,claude-multiplies.go,2,taken over,,,,
+23,103,4632.0,claude-multiplies.go,2,taken over,,,,
+23,104,4230.0,claude-multiplies.go,2,taken over,,,,
+17,90,3629.0,claude-multiplies.go,2,taken over,,,,
+7,75,700.0,claude-multiplies.go,2,taken over,,,,
+6,66,401.0,claude-multiplies.go,2,taken over,,,,
+23,105,4762.0,claude-multiplies.go,2,taken over,,,,
+23,106,8393.0,claude-multiplies.go,2,taken over,,,,
+7,76,622.0,claude-multiplies.go,2,taken over,,,,
+6,67,408.0,claude-multiplies.go,2,taken over,,,,
+17,91,4602.0,claude-multiplies.go,2,taken over,,,,
+17,92,5933.0,claude-multiplies.go,2,taken over,,,,
+23,107,9616.0,claude-multiplies.go,2,taken over,,,,
+6,68,528.0,claude-multiplies.go,2,taken over,,,,
+23,108,6875.0,claude-multiplies.go,2,taken over,,,,
+16,82,2866.0,claude-multiplies.go,2,taken over,,,,
+6,69,594.0,claude-multiplies.go,2,taken over,,,,
+17,93,4544.0,claude-multiplies.go,2,taken over,,,,
+23,109,3646.0,claude-multiplies.go,2,taken over,,,,
+7,77,1304.0,claude-multiplies.go,2,taken over,,,,
+16,83,3050.0,claude-multiplies.go,2,taken over,,,,
+17,94,5072.0,claude-multiplies.go,2,taken over,,,,
+23,110,3679.0,claude-multiplies.go,2,taken over,,,,
+6,70,348.0,claude-multiplies.go,2,taken over,,,,
+23,111,4163.0,claude-multiplies.go,2,taken over,,,,
+16,84,4463.0,claude-multiplies.go,2,taken over,,,,
+23,112,7379.0,claude-multiplies.go,2,taken over,,,,
+17,95,4043.0,claude-multiplies.go,2,taken over,,,,
+6,71,366.0,claude-multiplies.go,2,taken over,,,,
+23,113,4297.0,claude-multiplies.go,2,taken over,,,,
+6,72,425.0,claude-multiplies.go,2,taken over,,,,
+23,114,3528.0,claude-multiplies.go,2,taken over,,,,
+7,78,769.0,claude-multiplies.go,2,taken over,,,,
+17,96,2665.0,claude-multiplies.go,2,taken over,,,,
+23,277,3564.0,claude-multiplies.go,3,taken over,,,,
+19,265,11387.0,claude-multiplies.go,3,taken over,,,,
+6,205,488.0,claude-multiplies.go,3,taken over,,,,
+11,253,1009.0,claude-multiplies.go,3,taken over,,,,
+23,278,4265.0,claude-multiplies.go,3,taken over,,,,
+6,206,465.0,claude-multiplies.go,3,taken over,,,,
+23,279,6393.0,claude-multiplies.go,3,taken over,,,,
+9,241,822.0,claude-multiplies.go,3,taken over,,,,
+6,207,437.0,claude-multiplies.go,3,taken over,,,,
+23,280,4230.0,claude-multiplies.go,3,taken over,,,,
+6,208,498.0,claude-multiplies.go,3,taken over,,,,
+23,281,7176.0,claude-multiplies.go,3,taken over,,,,
+23,282,4686.0,claude-multiplies.go,3,taken over,,,,
+23,283,4290.0,claude-multiplies.go,3,taken over,,,,
+6,209,302.0,claude-multiplies.go,3,taken over,,,,
+11,254,1725.0,claude-multiplies.go,3,taken over,,,,
+6,210,301.0,claude-multiplies.go,3,taken over,,,,
+23,284,4598.0,claude-multiplies.go,3,taken over,,,,
+9,242,686.0,claude-multiplies.go,3,taken over,,,,
+19,266,3672.0,claude-multiplies.go,3,taken over,,,,
+23,285,4367.0,claude-multiplies.go,3,taken over,,,,
+6,211,439.0,claude-multiplies.go,3,taken over,,,,
+11,255,1132.0,claude-multiplies.go,3,taken over,,,,
+23,286,4951.0,claude-multiplies.go,3,taken over,,,,
+9,243,853.0,claude-multiplies.go,3,taken over,,,,
+6,212,488.0,claude-multiplies.go,3,taken over,,,,
+23,287,4177.0,claude-multiplies.go,3,taken over,,,,
+6,213,843.0,claude-multiplies.go,3,taken over,,,,
+23,288,4040.0,claude-multiplies.go,3,taken over,,,,
+19,267,4674.0,claude-multiplies.go,3,taken over,,,,
+23,289,4590.0,claude-multiplies.go,3,taken over,,,,
+19,268,9901.0,claude-multiplies.go,3,taken over,,,,
+6,214,411.0,claude-multiplies.go,3,taken over,,,,
+23,290,6880.0,claude-multiplies.go,3,taken over,,,,
+23,291,4954.0,claude-multiplies.go,3,taken over,,,,
+6,215,504.0,claude-multiplies.go,3,taken over,,,,
+9,244,994.0,claude-multiplies.go,3,taken over,,,,
+11,256,945.0,claude-multiplies.go,3,taken over,,,,
+23,292,4373.0,claude-multiplies.go,3,taken over,,,,
+6,216,533.0,claude-multiplies.go,3,taken over,,,,
+6,217,396.0,claude-multiplies.go,3,taken over,,,,
+23,293,13373.0,claude-multiplies.go,3,taken over,,,,
+23,294,5818.0,claude-multiplies.go,3,taken over,,,,
+9,245,767.0,claude-multiplies.go,3,taken over,,,,
+19,269,6610.0,claude-multiplies.go,3,taken over,,,,
+6,218,463.0,claude-multiplies.go,3,taken over,,,,
+11,257,1221.0,claude-multiplies.go,3,taken over,,,,
+23,295,5180.0,claude-multiplies.go,3,taken over,,,,
+6,219,991.0,claude-multiplies.go,3,taken over,,,,
+23,296,6921.0,claude-multiplies.go,3,taken over,,,,
+6,220,437.0,claude-multiplies.go,3,taken over,,,,
+23,297,8638.0,claude-multiplies.go,3,taken over,,,,
+19,270,3419.0,claude-multiplies.go,3,taken over,,,,
+9,246,847.0,claude-multiplies.go,3,taken over,,,,
+11,258,1821.0,claude-multiplies.go,3,taken over,,,,
+23,298,5100.0,claude-multiplies.go,3,taken over,,,,
+6,221,427.0,claude-multiplies.go,3,taken over,,,,
+23,299,4335.0,claude-multiplies.go,3,taken over,,,,
+6,222,509.0,claude-multiplies.go,3,taken over,,,,
+23,300,5120.0,claude-multiplies.go,3,taken over,,,,
+23,301,4811.0,claude-multiplies.go,3,taken over,,,,
+6,223,493.0,claude-multiplies.go,3,taken over,,,,
+23,302,4854.0,claude-multiplies.go,3,taken over,,,,
+19,271,3770.0,claude-multiplies.go,3,taken over,,,,
+6,224,564.0,claude-multiplies.go,3,taken over,,,,
+23,303,8049.0,claude-multiplies.go,3,taken over,,,,
+11,259,2010.0,claude-multiplies.go,3,taken over,,,,
+9,247,897.0,claude-multiplies.go,3,taken over,,,,
+6,225,293.0,claude-multiplies.go,3,taken over,,,,
+23,304,3114.0,claude-multiplies.go,3,taken over,,,,
+6,226,407.0,claude-multiplies.go,3,taken over,,,,
+11,260,1776.0,claude-multiplies.go,3,taken over,,,,
+23,305,4247.0,claude-multiplies.go,3,taken over,,,,
+9,248,885.0,claude-multiplies.go,3,taken over,,,,
+23,306,5364.0,claude-multiplies.go,3,taken over,,,,
+23,307,5030.0,claude-multiplies.go,3,taken over,,,,
+19,272,3432.0,claude-multiplies.go,3,taken over,,,,
+6,227,433.0,claude-multiplies.go,3,taken over,,,,
+6,228,317.0,claude-multiplies.go,3,taken over,,,,
+23,308,4018.0,claude-multiplies.go,3,taken over,,,,
+6,229,384.0,claude-multiplies.go,3,taken over,,,,
+23,309,7309.0,claude-multiplies.go,3,taken over,,,,
+19,273,3877.0,claude-multiplies.go,3,taken over,,,,
+23,310,4810.0,claude-multiplies.go,3,taken over,,,,
+23,311,4313.0,claude-multiplies.go,3,taken over,,,,
+6,230,612.0,claude-multiplies.go,3,taken over,,,,
+11,261,1410.0,claude-multiplies.go,3,taken over,,,,
+9,249,796.0,claude-multiplies.go,3,taken over,,,,
+6,231,547.0,claude-multiplies.go,3,taken over,,,,
+23,312,7320.0,claude-multiplies.go,3,taken over,,,,
+6,232,590.0,claude-multiplies.go,3,taken over,,,,
+23,313,8690.0,claude-multiplies.go,3,taken over,,,,
+19,274,2585.0,claude-multiplies.go,3,taken over,,,,
+23,314,4559.0,claude-multiplies.go,3,taken over,,,,
+9,250,1117.0,claude-multiplies.go,3,taken over,,,,
+11,262,2070.0,claude-multiplies.go,3,taken over,,,,
+6,233,601.0,claude-multiplies.go,3,taken over,,,,
+23,315,4797.0,claude-multiplies.go,3,taken over,,,,
+6,234,496.0,claude-multiplies.go,3,taken over,,,,
+23,316,10714.0,claude-multiplies.go,3,taken over,,,,
+23,317,4000.0,claude-multiplies.go,3,taken over,,,,
+19,275,3088.0,claude-multiplies.go,3,taken over,,,,
+6,235,531.0,claude-multiplies.go,3,taken over,,,,
+23,318,3138.0,claude-multiplies.go,3,taken over,,,,
+9,251,1001.0,claude-multiplies.go,3,taken over,,,,
+6,236,393.0,claude-multiplies.go,3,taken over,,,,
+11,263,1347.0,claude-multiplies.go,3,taken over,,,,
+23,319,4615.0,claude-multiplies.go,3,taken over,,,,
+6,237,522.0,claude-multiplies.go,3,taken over,,,,
+23,320,4411.0,claude-multiplies.go,3,taken over,,,,
+23,321,4575.0,claude-multiplies.go,3,taken over,,,,
+6,238,349.0,claude-multiplies.go,3,taken over,,,,
+23,322,4903.0,claude-multiplies.go,3,taken over,,,,
+6,239,373.0,claude-multiplies.go,3,taken over,,,,
+19,276,3521.0,claude-multiplies.go,3,taken over,,,,
+23,323,6944.0,claude-multiplies.go,3,taken over,,,,
+6,240,341.0,claude-multiplies.go,3,taken over,,,,
+9,252,1089.0,claude-multiplies.go,3,taken over,,,,
+11,264,1236.0,claude-multiplies.go,3,taken over,,,,
+23,324,5385.0,claude-multiplies.go,3,taken over,,,,
+6,517,565.0,claude-multiplies.go,4,taken over,,,,
+6,518,442.0,claude-multiplies.go,4,taken over,,,,
+6,519,788.0,claude-multiplies.go,4,taken over,,,,
+6,520,534.0,claude-multiplies.go,4,taken over,,,,
+6,521,461.0,claude-multiplies.go,4,taken over,,,,
+6,522,504.0,claude-multiplies.go,4,taken over,,,,
+6,523,340.0,claude-multiplies.go,4,taken over,,,,
+6,524,444.0,claude-multiplies.go,4,taken over,,,,
+6,525,337.0,claude-multiplies.go,4,taken over,,,,
+6,526,624.0,claude-multiplies.go,4,taken over,,,,
+6,527,427.0,claude-multiplies.go,4,taken over,,,,
+6,528,372.0,claude-multiplies.go,4,taken over,,,,
+6,529,393.0,claude-multiplies.go,4,taken over,,,,
+6,530,373.0,claude-multiplies.go,4,taken over,,,,
+6,531,444.0,claude-multiplies.go,4,taken over,,,,
+6,532,419.0,claude-multiplies.go,4,taken over,,,,
+6,533,270.0,claude-multiplies.go,4,taken over,,,,
+6,534,394.0,claude-multiplies.go,4,taken over,,,,
+6,535,408.0,claude-multiplies.go,4,taken over,,,,
+6,536,601.0,claude-multiplies.go,4,taken over,,,,
+6,537,274.0,claude-multiplies.go,4,taken over,,,,
+6,538,435.0,claude-multiplies.go,4,taken over,,,,
+6,539,478.0,claude-multiplies.go,4,taken over,,,,
+6,540,480.0,claude-multiplies.go,4,taken over,,,,
+6,541,436.0,claude-multiplies.go,4,taken over,,,,
+6,542,351.0,claude-multiplies.go,4,taken over,,,,
+6,543,432.0,claude-multiplies.go,4,taken over,,,,
+6,544,414.0,claude-multiplies.go,4,taken over,,,,
+6,545,447.0,claude-multiplies.go,4,taken over,,,,
+6,546,410.0,claude-multiplies.go,4,taken over,,,,
+5,577,453.0,claude-multiplies.go,5,taken over,,,,
+9,613,692.0,claude-multiplies.go,5,taken over,,,,
+12,625,1522.0,claude-multiplies.go,5,taken over,,,,
+8,595,932.0,claude-multiplies.go,5,taken over,,,,
+8,596,627.0,claude-multiplies.go,5,taken over,,,,
+17,637,3611.0,claude-multiplies.go,5,taken over,,,,
+5,578,429.0,claude-multiplies.go,5,taken over,,,,
+12,626,1704.0,claude-multiplies.go,5,taken over,,,,
+9,614,1157.0,claude-multiplies.go,5,taken over,,,,
+17,638,3468.0,claude-multiplies.go,5,taken over,,,,
+5,579,368.0,claude-multiplies.go,5,taken over,,,,
+8,597,975.0,claude-multiplies.go,5,taken over,,,,
+5,580,421.0,claude-multiplies.go,5,taken over,,,,
+8,598,590.0,claude-multiplies.go,5,taken over,,,,
+12,627,1939.0,claude-multiplies.go,5,taken over,,,,
+17,639,2827.0,claude-multiplies.go,5,taken over,,,,
+8,599,682.0,claude-multiplies.go,5,taken over,,,,
+9,615,940.0,claude-multiplies.go,5,taken over,,,,
+5,581,424.0,claude-multiplies.go,5,taken over,,,,
+5,582,264.0,claude-multiplies.go,5,taken over,,,,
+8,600,559.0,claude-multiplies.go,5,taken over,,,,
+9,616,736.0,claude-multiplies.go,5,taken over,,,,
+12,628,1971.0,claude-multiplies.go,5,taken over,,,,
+17,640,2230.0,claude-multiplies.go,5,taken over,,,,
+12,629,1584.0,claude-multiplies.go,5,taken over,,,,
+17,641,2519.0,claude-multiplies.go,5,taken over,,,,
+5,583,250.0,claude-multiplies.go,5,taken over,,,,
+8,601,674.0,claude-multiplies.go,5,taken over,,,,
+5,584,344.0,claude-multiplies.go,5,taken over,,,,
+9,617,810.0,claude-multiplies.go,5,taken over,,,,
+9,618,777.0,claude-multiplies.go,5,taken over,,,,
+12,630,1782.0,claude-multiplies.go,5,taken over,,,,
+8,602,778.0,claude-multiplies.go,5,taken over,,,,
+5,585,302.0,claude-multiplies.go,5,taken over,,,,
+17,642,3662.0,claude-multiplies.go,5,taken over,,,,
+8,603,640.0,claude-multiplies.go,5,taken over,,,,
+8,604,1037.0,claude-multiplies.go,5,taken over,,,,
+9,619,922.0,claude-multiplies.go,5,taken over,,,,
+5,586,392.0,claude-multiplies.go,5,taken over,,,,
+8,605,755.0,claude-multiplies.go,5,taken over,,,,
+12,631,1931.0,claude-multiplies.go,5,taken over,,,,
+17,643,3123.0,claude-multiplies.go,5,taken over,,,,
+9,620,931.0,claude-multiplies.go,5,taken over,,,,
+5,587,357.0,claude-multiplies.go,5,taken over,,,,
+17,644,12505.0,claude-multiplies.go,5,taken over,,,,
+12,632,1811.0,claude-multiplies.go,5,taken over,,,,
+5,588,378.0,claude-multiplies.go,5,taken over,,,,
+8,606,1035.0,claude-multiplies.go,5,taken over,,,,
+17,645,3388.0,claude-multiplies.go,5,taken over,,,,
+12,633,1559.0,claude-multiplies.go,5,taken over,,,,
+5,589,274.0,claude-multiplies.go,5,taken over,,,,
+8,607,685.0,claude-multiplies.go,5,taken over,,,,
+9,621,969.0,claude-multiplies.go,5,taken over,,,,
+5,590,443.0,claude-multiplies.go,5,taken over,,,,
+8,608,714.0,claude-multiplies.go,5,taken over,,,,
+12,634,3574.0,claude-multiplies.go,5,taken over,,,,
+8,609,750.0,claude-multiplies.go,5,taken over,,,,
+5,591,404.0,claude-multiplies.go,5,taken over,,,,
+17,646,3653.0,claude-multiplies.go,5,taken over,,,,
+9,622,821.0,claude-multiplies.go,5,taken over,,,,
+12,635,1566.0,claude-multiplies.go,5,taken over,,,,
+8,610,733.0,claude-multiplies.go,5,taken over,,,,
+5,592,400.0,claude-multiplies.go,5,taken over,,,,
+9,623,1042.0,claude-multiplies.go,5,taken over,,,,
+5,593,329.0,claude-multiplies.go,5,taken over,,,,
+17,647,6605.0,claude-multiplies.go,5,taken over,,,,
+8,611,997.0,claude-multiplies.go,5,taken over,,,,
+12,636,1790.0,claude-multiplies.go,5,taken over,,,,
+9,624,731.0,claude-multiplies.go,5,taken over,,,,
+5,594,294.0,claude-multiplies.go,5,taken over,,,,
+8,612,744.0,claude-multiplies.go,5,taken over,,,,
+17,648,2468.0,claude-multiplies.go,5,taken over,,,,
+23,1189,8251.0,claude-multiplies.go,6,taken over,,,,
+23,1190,4714.0,claude-multiplies.go,6,taken over,,,,
+23,1191,5132.0,claude-multiplies.go,6,taken over,,,,
+23,1192,4593.0,claude-multiplies.go,6,taken over,,,,
+23,1193,4926.0,claude-multiplies.go,6,taken over,,,,
+23,1194,5559.0,claude-multiplies.go,6,taken over,,,,
+23,1195,4567.0,claude-multiplies.go,6,taken over,,,,
+23,1196,8798.0,claude-multiplies.go,6,taken over,,,,
+23,1197,3837.0,claude-multiplies.go,6,taken over,,,,
+23,1198,4636.0,claude-multiplies.go,6,taken over,,,,
+23,1199,7216.0,claude-multiplies.go,6,taken over,,,,
+23,1200,4074.0,claude-multiplies.go,6,taken over,,,,
+23,1201,4767.0,claude-multiplies.go,6,taken over,,,,
+23,1202,4531.0,claude-multiplies.go,6,taken over,,,,
+23,1203,5309.0,claude-multiplies.go,6,taken over,,,,
+23,1204,5867.0,claude-multiplies.go,6,taken over,,,,
+23,1205,8132.0,claude-multiplies.go,6,taken over,,,,
+23,1206,6619.0,claude-multiplies.go,6,taken over,,,,
+23,1207,4190.0,claude-multiplies.go,6,taken over,,,,
+23,1208,3633.0,claude-multiplies.go,6,taken over,,,,
+23,1209,5219.0,claude-multiplies.go,6,taken over,,,,
+23,1210,8722.0,claude-multiplies.go,6,taken over,,,,
+23,1211,4747.0,claude-multiplies.go,6,taken over,,,,
+23,1212,4492.0,claude-multiplies.go,6,taken over,,,,
+23,1213,4081.0,claude-multiplies.go,6,taken over,,,,
+23,1214,4686.0,claude-multiplies.go,6,taken over,,,,
+23,1215,4288.0,claude-multiplies.go,6,taken over,,,,
+23,1216,3519.0,claude-multiplies.go,6,taken over,,,,
+23,1217,10574.0,claude-multiplies.go,6,taken over,,,,
+23,1218,5009.0,claude-multiplies.go,6,taken over,,,,
+23,1219,4470.0,claude-multiplies.go,6,taken over,,,,
+23,1220,4575.0,claude-multiplies.go,6,taken over,,,,
+23,1221,4622.0,claude-multiplies.go,6,taken over,,,,
+23,1222,5641.0,claude-multiplies.go,6,taken over,,,,
+23,1223,4459.0,claude-multiplies.go,6,taken over,,,,
+23,1224,4351.0,claude-multiplies.go,6,taken over,,,,
+23,1225,5270.0,claude-multiplies.go,6,taken over,,,,
+23,1226,5049.0,claude-multiplies.go,6,taken over,,,,
+23,1227,4424.0,claude-multiplies.go,6,taken over,,,,
+23,1228,8023.0,claude-multiplies.go,6,taken over,,,,
+23,1229,3625.0,claude-multiplies.go,6,taken over,,,,
+23,1230,4745.0,claude-multiplies.go,6,taken over,,,,
+23,1231,4867.0,claude-multiplies.go,6,taken over,,,,
+23,1232,7253.0,claude-multiplies.go,6,taken over,,,,
+23,1233,2887.0,claude-multiplies.go,6,taken over,,,,
+23,1234,4286.0,claude-multiplies.go,6,taken over,,,,
+23,1235,4427.0,claude-multiplies.go,6,taken over,,,,
+23,1236,4128.0,claude-multiplies.go,6,taken over,,,,
+23,1237,2670.0,claude-multiplies.go,6,taken over,,,,
+23,1238,8236.0,claude-multiplies.go,6,taken over,,,,
+23,1239,4344.0,claude-multiplies.go,6,taken over,,,,
+23,1240,3823.0,claude-multiplies.go,6,taken over,,,,
+23,1241,5096.0,claude-multiplies.go,6,taken over,,,,
+23,1242,3811.0,claude-multiplies.go,6,taken over,,,,
+23,1243,4077.0,claude-multiplies.go,6,taken over,,,,
+23,1244,4494.0,claude-multiplies.go,6,taken over,,,,
+23,1245,4518.0,claude-multiplies.go,6,taken over,,,,
+23,1246,4379.0,claude-multiplies.go,6,taken over,,,,
+23,1247,4445.0,claude-multiplies.go,6,taken over,,,,
+23,1248,4612.0,claude-multiplies.go,6,taken over,,,,
+23,1249,4014.0,claude-multiplies.go,6,taken over,,,,
+23,1250,4074.0,claude-multiplies.go,6,taken over,,,,
+23,1251,3568.0,claude-multiplies.go,6,taken over,,,,
+23,1252,3535.0,claude-multiplies.go,6,taken over,,,,
+23,1253,6509.0,claude-multiplies.go,6,taken over,,,,
+23,1254,3534.0,claude-multiplies.go,6,taken over,,,,
+23,1255,4176.0,claude-multiplies.go,6,taken over,,,,
+23,1256,10579.0,claude-multiplies.go,6,taken over,,,,
+23,1257,4552.0,claude-multiplies.go,6,taken over,,,,
+23,1258,4470.0,claude-multiplies.go,6,taken over,,,,
+23,1259,3885.0,claude-multiplies.go,6,taken over,,,,
+23,1260,4658.0,claude-multiplies.go,6,taken over,,,,
+23,1261,7201.0,claude-multiplies.go,6,taken over,,,,
+23,1262,4299.0,claude-multiplies.go,6,taken over,,,,
+23,1263,4791.0,claude-multiplies.go,6,taken over,,,,
+23,1264,11744.0,claude-multiplies.go,6,taken over,,,,
+23,1265,4294.0,claude-multiplies.go,6,taken over,,,,
+23,1266,4872.0,claude-multiplies.go,6,taken over,,,,
+23,1267,6790.0,claude-multiplies.go,6,taken over,,,,
+23,1268,3658.0,claude-multiplies.go,6,taken over,,,,
+23,1269,4419.0,claude-multiplies.go,6,taken over,,,,
+23,1270,4417.0,claude-multiplies.go,6,taken over,,,,
+23,1271,5706.0,claude-multiplies.go,6,taken over,,,,
+23,1272,4051.0,claude-multiplies.go,6,taken over,,,,
+23,1273,3764.0,claude-multiplies.go,6,taken over,,,,
+23,1274,4755.0,claude-multiplies.go,6,taken over,,,,
+23,1275,9336.0,claude-multiplies.go,6,taken over,,,,
+23,1276,4733.0,claude-multiplies.go,6,taken over,,,,
+23,1277,5268.0,claude-multiplies.go,6,taken over,,,,
+23,1278,4550.0,claude-multiplies.go,6,taken over,,,,
+12,1291,1932.0,claude-multiplies.go,7,taken over,,,,
+17,1315,3026.0,claude-multiplies.go,7,taken over,,,,
+17,1316,2929.0,claude-multiplies.go,7,taken over,,,,
+17,1317,2855.0,claude-multiplies.go,7,taken over,,,,
+12,1292,3644.0,claude-multiplies.go,7,taken over,,,,
+5,1279,357.0,claude-multiplies.go,7,taken over,,,,
+12,1293,1906.0,claude-multiplies.go,7,taken over,,,,
+17,1318,2836.0,claude-multiplies.go,7,taken over,,,,
+17,1319,3444.0,claude-multiplies.go,7,taken over,,,,
+5,1280,413.0,claude-multiplies.go,7,taken over,,,,
+17,1320,2780.0,claude-multiplies.go,7,taken over,,,,
+12,1294,1706.0,claude-multiplies.go,7,taken over,,,,
+17,1321,3155.0,claude-multiplies.go,7,taken over,,,,
+12,1295,1415.0,claude-multiplies.go,7,taken over,,,,
+17,1322,2760.0,claude-multiplies.go,7,taken over,,,,
+12,1296,1595.0,claude-multiplies.go,7,taken over,,,,
+5,1281,281.0,claude-multiplies.go,7,taken over,,,,
+17,1323,3572.0,claude-multiplies.go,7,taken over,,,,
+12,1297,1899.0,claude-multiplies.go,7,taken over,,,,
+17,1324,3662.0,claude-multiplies.go,7,taken over,,,,
+17,1325,2979.0,claude-multiplies.go,7,taken over,,,,
+5,1282,327.0,claude-multiplies.go,7,taken over,,,,
+12,1298,1368.0,claude-multiplies.go,7,taken over,,,,
+17,1326,3555.0,claude-multiplies.go,7,taken over,,,,
+17,1327,2951.0,claude-multiplies.go,7,taken over,,,,
+12,1299,1028.0,claude-multiplies.go,7,taken over,,,,
+17,1328,2830.0,claude-multiplies.go,7,taken over,,,,
+5,1283,347.0,claude-multiplies.go,7,taken over,,,,
+12,1300,2386.0,claude-multiplies.go,7,taken over,,,,
+17,1329,7572.0,claude-multiplies.go,7,taken over,,,,
+17,1330,2930.0,claude-multiplies.go,7,taken over,,,,
+12,1301,2045.0,claude-multiplies.go,7,taken over,,,,
+5,1284,251.0,claude-multiplies.go,7,taken over,,,,
+17,1331,2905.0,claude-multiplies.go,7,taken over,,,,
+12,1302,1455.0,claude-multiplies.go,7,taken over,,,,
+17,1332,3220.0,claude-multiplies.go,7,taken over,,,,
+12,1303,1914.0,claude-multiplies.go,7,taken over,,,,
+5,1285,297.0,claude-multiplies.go,7,taken over,,,,
+17,1333,3514.0,claude-multiplies.go,7,taken over,,,,
+12,1304,3168.0,claude-multiplies.go,7,taken over,,,,
+17,1334,7858.0,claude-multiplies.go,7,taken over,,,,
+17,1335,3265.0,claude-multiplies.go,7,taken over,,,,
+17,1336,2745.0,claude-multiplies.go,7,taken over,,,,
+12,1305,1693.0,claude-multiplies.go,7,taken over,,,,
+5,1286,426.0,claude-multiplies.go,7,taken over,,,,
+17,1337,3164.0,claude-multiplies.go,7,taken over,,,,
+17,1338,6389.0,claude-multiplies.go,7,taken over,,,,
+12,1306,1633.0,claude-multiplies.go,7,taken over,,,,
+17,1339,4842.0,claude-multiplies.go,7,taken over,,,,
+12,1307,1835.0,claude-multiplies.go,7,taken over,,,,
+5,1287,306.0,claude-multiplies.go,7,taken over,,,,
+17,1340,3257.0,claude-multiplies.go,7,taken over,,,,
+12,1308,1285.0,claude-multiplies.go,7,taken over,,,,
+17,1341,2982.0,claude-multiplies.go,7,taken over,,,,
+17,1342,2723.0,claude-multiplies.go,7,taken over,,,,
+12,1309,1818.0,claude-multiplies.go,7,taken over,,,,
+5,1288,321.0,claude-multiplies.go,7,taken over,,,,
+12,1310,1669.0,claude-multiplies.go,7,taken over,,,,
+17,1343,2475.0,claude-multiplies.go,7,taken over,,,,
+17,1344,2105.0,claude-multiplies.go,7,taken over,,,,
+17,1345,2060.0,claude-multiplies.go,7,taken over,,,,
+12,1311,1243.0,claude-multiplies.go,7,taken over,,,,
+5,1289,250.0,claude-multiplies.go,7,taken over,,,,
+17,1346,3387.0,claude-multiplies.go,7,taken over,,,,
+12,1312,1391.0,claude-multiplies.go,7,taken over,,,,
+17,1347,3431.0,claude-multiplies.go,7,taken over,,,,
+17,1348,2367.0,claude-multiplies.go,7,taken over,,,,
+12,1313,1625.0,claude-multiplies.go,7,taken over,,,,
+5,1290,366.0,claude-multiplies.go,7,taken over,,,,
+17,1349,3083.0,claude-multiplies.go,7,taken over,,,,
+17,1350,3639.0,claude-multiplies.go,7,taken over,,,,
+12,1314,1690.0,claude-multiplies.go,7,taken over,,,,
+9,1471,845.0,claude-multiplies.go,8,taken over,,,,
+9,1472,1178.0,claude-multiplies.go,8,taken over,,,,
+9,1473,802.0,claude-multiplies.go,8,taken over,,,,
+9,1474,792.0,claude-multiplies.go,8,taken over,,,,
+9,1475,726.0,claude-multiplies.go,8,taken over,,,,
+9,1476,1172.0,claude-multiplies.go,8,taken over,,,,
+9,1477,1095.0,claude-multiplies.go,8,taken over,,,,
+9,1478,917.0,claude-multiplies.go,8,taken over,,,,
+9,1479,704.0,claude-multiplies.go,8,taken over,,,,
+9,1480,887.0,claude-multiplies.go,8,taken over,,,,
+9,1481,1018.0,claude-multiplies.go,8,taken over,,,,
+9,1482,1080.0,claude-multiplies.go,8,taken over,,,,
+9,1483,749.0,claude-multiplies.go,8,taken over,,,,
+9,1484,956.0,claude-multiplies.go,8,taken over,,,,
+9,1485,978.0,claude-multiplies.go,8,taken over,,,,
+9,1486,1079.0,claude-multiplies.go,8,taken over,,,,
+9,1487,831.0,claude-multiplies.go,8,taken over,,,,
+9,1488,1087.0,claude-multiplies.go,8,taken over,,,,
+9,1489,539.0,claude-multiplies.go,8,taken over,,,,
+9,1490,870.0,claude-multiplies.go,8,taken over,,,,
+9,1491,996.0,claude-multiplies.go,8,taken over,,,,
+9,1492,743.0,claude-multiplies.go,8,taken over,,,,
+9,1493,1028.0,claude-multiplies.go,8,taken over,,,,
+9,1494,837.0,claude-multiplies.go,8,taken over,,,,
+10,1497,1407.0,claude-multiplies.go.part,1,taken over,,,,
+10,1498,1257.0,claude-multiplies.go.part,1,taken over,,,,
+5,1495,407.0,claude-multiplies.go.part,1,taken over,,,,
+5,1496,399.0,claude-multiplies.go.part,1,taken over,,,,
+10,1499,1064.0,claude-multiplies.go.part,1,taken over,,,,
+10,1500,1305.0,claude-multiplies.go.part,1,taken over,,,,
+19,1555,3469.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1519,1960.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+14,1537,3094.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+7,1501,837.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1556,4090.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+19,1557,3185.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1538,2272.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+11,1520,1586.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+7,1502,601.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1558,6359.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+19,1559,2773.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1503,714.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1560,3561.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1521,1573.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+14,1539,2335.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1561,3999.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1504,465.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+14,1540,1864.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1562,2802.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1522,1780.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1563,7584.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1541,1945.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+11,1523,1118.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+7,1505,781.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1564,3129.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1542,2178.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1565,2999.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+19,1566,3788.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1524,1424.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+7,1506,732.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1567,3226.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1543,1802.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+11,1525,1408.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1568,7208.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1507,585.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1569,4560.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1526,1739.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+7,1508,595.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1570,2815.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1544,4617.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1571,3014.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1527,1061.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1572,3555.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1509,529.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+14,1545,1990.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1573,4962.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1546,2370.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+7,1510,598.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1574,2947.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1528,2821.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1575,3673.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1547,2236.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1576,3637.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1511,492.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+11,1529,1179.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+11,1530,1749.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1577,3299.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1512,532.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+14,1548,2877.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1578,3942.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+19,1579,8806.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1549,1985.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+11,1531,2123.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+7,1513,443.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1580,2935.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1514,551.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1581,2936.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1550,1852.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1582,3636.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1532,2122.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1583,4138.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+7,1515,589.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+11,1533,1268.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+19,1584,8655.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1551,2741.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+7,1516,405.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1585,3593.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1534,1134.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+14,1552,2128.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1586,4191.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+19,1587,2411.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1535,1519.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+14,1553,3832.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+7,1517,624.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+19,1588,3298.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+19,1589,5203.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+14,1554,1996.0,claude-multiplies-long.go,1,check the range,s_curve,2439.0123275968963,2324.5013498991075,2559.164413661379
+19,1590,6418.0,claude-multiplies-long.go,1,check the range,s_curve,4194.863071412879,4042.0596499149665,4353.442975111385
+11,1536,1352.0,claude-multiplies-long.go,1,check the range,s_curve,1424.7133107523432,1364.6793986908117,1487.3881878646189
+7,1518,682.0,claude-multiplies-long.go,1,check the range,s_curve,576.6147373612054,559.9878690710664,593.7352819690047
+14,1591,3709.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1592,2077.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1593,1768.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1594,1971.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1595,1930.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1596,2572.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1597,5504.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1598,2301.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1599,2067.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1600,2555.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1601,2136.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+14,1602,2159.0,claude-multiplies-long.go,2,check the range,s_curve,2446.029517384423,2344.0376411935677,2552.459181871049
+21,1609,3641.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1610,4076.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+5,1603,427.0,claude-multiplies-long.go,3,last test,s_curve,351.0119094160758,337.120393806627,365.4758442842606
+21,1611,3387.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1612,3987.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1613,6330.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1614,3710.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1615,3887.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1616,3595.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1617,4069.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1618,3301.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1619,3676.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1620,4173.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+5,1604,424.0,claude-multiplies-long.go,3,last test,s_curve,351.0119094160758,337.120393806627,365.4758442842606
+21,1621,3280.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1622,7015.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1623,6532.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1624,6588.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1625,4360.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1626,3824.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1627,3921.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1628,3508.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1629,4125.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1630,2588.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+5,1605,412.0,claude-multiplies-long.go,3,last test,s_curve,351.0119094160758,337.120393806627,365.4758442842606
+21,1631,3657.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1632,4064.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1633,3419.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1634,3502.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1635,3793.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+5,1606,438.0,claude-multiplies-long.go,3,last test,s_curve,351.0119094160758,337.120393806627,365.4758442842606
+21,1636,6395.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1637,6048.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1638,4383.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1639,3462.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1640,9807.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1641,6831.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1642,3797.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1643,5237.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1644,4212.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1645,3813.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1646,3125.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1647,3483.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1648,8042.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+5,1607,290.0,claude-multiplies-long.go,3,last test,s_curve,351.0119094160758,337.120393806627,365.4758442842606
+21,1649,3920.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1650,3508.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1651,2688.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1652,3353.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1653,3721.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+5,1608,559.0,claude-multiplies-long.go,3,last test,s_curve,351.0119094160758,337.120393806627,365.4758442842606
+21,1654,3837.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1655,4494.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1656,3724.0,claude-multiplies-long.go,3,last test,s_curve,4641.429220237879,4466.117417700033,4823.622666323038
+21,1657,3600.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1658,4431.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1659,4185.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1660,3173.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1661,3462.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1662,3909.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1663,3606.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1664,3961.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1665,4617.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1666,3047.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1667,3895.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1668,3056.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1669,3243.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1670,5568.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1671,7458.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1672,3331.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1673,6356.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1674,3499.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1675,6938.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1676,3754.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1677,3534.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1678,4650.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1679,4528.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1680,3868.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1681,3863.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1682,3688.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1683,3810.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1684,3577.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1685,4062.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1686,3077.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1687,3446.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1688,4269.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1689,4211.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1690,4251.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1691,3960.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1692,4190.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1693,5725.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1694,3091.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1695,5564.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1696,3398.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1697,4071.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1698,4029.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1699,2743.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1700,4076.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1701,4099.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1702,4894.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1703,3128.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+21,1704,3538.0,claude-multiplies-long.go,4,try to break it,s_curve,4568.036600857081,4411.6830992892465,4729.931392880813
+5,1705,364.0,claude-multiplies-long.go,5,last test,s_curve,354.32318395383663,340.1999560901437,369.03273042727346
+13,1711,3778.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1712,2039.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1713,2270.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1714,2030.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1715,2199.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1716,2098.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1717,1637.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1718,1941.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1719,1492.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1720,1314.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+5,1706,365.0,claude-multiplies-long.go,5,last test,s_curve,354.32318395383663,340.1999560901437,369.03273042727346
+13,1721,2169.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1722,1957.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+5,1707,308.0,claude-multiplies-long.go,5,last test,s_curve,354.32318395383663,340.1999560901437,369.03273042727346
+13,1723,1353.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1724,1799.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1725,1627.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1726,2292.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1727,1894.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1728,1625.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1729,1768.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+5,1708,485.0,claude-multiplies-long.go,5,last test,s_curve,354.32318395383663,340.1999560901437,369.03273042727346
+13,1730,2233.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1731,2514.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1732,1703.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1733,1843.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1734,5094.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1735,1806.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+5,1709,387.0,claude-multiplies-long.go,5,last test,s_curve,354.32318395383663,340.1999560901437,369.03273042727346
+13,1736,2433.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1737,1916.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1738,2778.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1739,2810.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1740,5726.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1741,3841.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1742,1561.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1743,2070.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1744,1560.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+5,1710,356.0,claude-multiplies-long.go,5,last test,s_curve,354.32318395383663,340.1999560901437,369.03273042727346
+13,1745,2290.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+13,1746,1729.0,claude-multiplies-long.go,5,last test,s_curve,2055.6204453729374,1974.7222862438666,2139.832747556989
+21,1747,3569.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1748,3902.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1749,8839.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1750,3392.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1751,4291.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1752,3243.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1753,3920.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1754,4057.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1755,4133.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1756,3327.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1757,3255.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1758,3349.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1759,4336.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1760,3871.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1761,2263.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1762,3776.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1763,3801.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1764,3719.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1765,3856.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1766,7181.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1767,3218.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1768,3253.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1769,3481.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1770,3421.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1771,3522.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1772,7159.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1773,3253.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1774,3871.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1775,3325.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1776,3850.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1777,2417.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1778,4037.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1779,4363.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1780,4141.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1781,3873.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1782,6424.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1783,4402.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1784,4115.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1785,3344.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1786,4255.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1787,6373.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1788,3579.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1789,3774.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1790,3915.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1791,3530.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1792,7755.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1793,2531.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1794,4022.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1795,5543.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1796,3149.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1797,3379.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1798,3714.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1799,4100.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1800,7341.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1801,4292.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1802,3274.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1803,4096.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1804,2199.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1805,3353.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1806,6222.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1807,3508.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1808,3890.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1809,3858.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1810,3798.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1811,4326.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1812,4201.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1813,3727.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1814,6600.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1815,4106.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1816,3622.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1817,6803.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1818,8906.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1819,6909.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1820,3428.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1821,3287.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1822,4737.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1823,3030.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1824,3270.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1825,3058.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1826,4792.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1827,9748.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1828,3200.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1829,6200.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1830,3773.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1831,4159.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1832,4664.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1833,4043.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1834,3525.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1835,3820.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1836,3079.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1837,6918.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1838,3758.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1839,3810.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1840,3726.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1841,3594.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021
+21,1842,5992.0,claude-multiplies-long.go,6,try to break it,s_curve,4462.470046985619,4327.6189423471815,4601.523189896021

@@ -11,8 +11,9 @@ where var_obs is the expected variance of a new setting's mean: one run's varian
 scale (Kepler's pooled scatter, or the scatter about the leading law when there is only one
 run per setting) over the runs a setting gets. With a single contender there is nothing to
 separate, and the settings furthest from anything fitted, the longest reach and so the hardest
-test, come first. Settings are taken by score while the question's `max_runs` allows; each
-costs `repeats` runs (nothing, for a table).
+test, come first. A setting that no contender says anything of (between the two on either side of
+a jump, where the data left it open) tests nothing and is left out. Settings are taken by score
+while the question's `max_runs` allows; each costs `repeats` runs (nothing, for a table).
 
 Before the run, the plan also says whether it can decide (`design`): for the two leading
 contenders, Kepler's `separation` gives the BIC difference expected between them over every
@@ -32,7 +33,7 @@ from kepler import LAWS, Ranking, predict_covariance, separation
 
 from research_loop.analysis import given_errors, usable
 from research_loop.experiment import Observation
-from research_loop.question import Question
+from research_loop.question import Question, xkey
 
 
 def contenders(question: Question, ranking: Ranking) -> list:
@@ -124,6 +125,35 @@ def _reach(x: float, fitted: Sequence[float]) -> float:
     return min(abs(x - v) for v in fitted) / span
 
 
+def why_none(question: Question, plan: dict, pool: Sequence[float], before=None) -> str:
+    """Why a plan (`plan_heldout`, `joint.plan_joint`) chose no held-out setting; and what the
+    round `before` it (an Outcome) had come to, since that is what has been left unsettled."""
+    if not pool:
+        why = "no held-out setting is left in the pool"
+    elif plan["candidates"]:
+        why = "none of the held-out settings left in the pool fits within max_runs"
+    else:
+        why = f"{say_nothing(question.y, plan['contenders'], pool)}, so nothing was tested"
+    if before is None:
+        return why
+    return f"{why}. Round {before.rounds} had come to this: {before.note}"
+
+
+def say_nothing(y: str, names: Sequence[str], left: Sequence[float]) -> str:
+    """That laws say nothing of y at some of the held-out settings."""
+    where = ", ".join(f"{float(x):g}" for x in left) if len(left) <= 6 else f"{len(left)} settings"
+    return (
+        f"{' and '.join(names)} say{'s' if len(names) == 1 else ''} nothing of {y} at the held-out "
+        f"settings left in the pool ({where})"
+    )
+
+
+def left_out(pool: Sequence[float], candidates: Sequence[dict]) -> list[float]:
+    """The held-out settings of which no contender says anything."""
+    said = {xkey(c["label"]) for c in candidates}
+    return [x for x in pool if xkey(x) not in said]
+
+
 def plan_heldout(
     question: Question,
     ranking: Ranking,
@@ -174,7 +204,8 @@ def plan_heldout(
         )
 
     chosen, spent = [], 0.0
-    for c in sorted(candidates, key=lambda c: (-c["score"], -c["x"])):
+    # (nine figures: which of two equal scores is larger by its last digit is a matter of the unit)
+    for c in sorted(candidates, key=lambda c: (-float(f"{c['score']:.9g}"), -c["x"])):
         if len(chosen) == question.heldout_per_round:
             break
         if spent + c["cost"] <= runs_left:
@@ -187,5 +218,6 @@ def plan_heldout(
         "contenders": [e.name for e in entries],
         "design": design_check(question, entries, fit_obs, chosen, space),
         "candidates": candidates,
+        "left_out": left_out(pool, candidates),
         "measurement_error": source,
     }

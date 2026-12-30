@@ -28,7 +28,7 @@ lattice-lab holds two, and both are here.
 | What cannot be measured | seeds that never settle within the cap: the size is left out | a run that returns nothing: the setting is left out. The caps and reruns went with the lattices |
 | Cost | cells × generations | runs of the experiment (`max_runs`); a table costs nothing |
 | Fit, rank, predict | Kepler | Kepler, unchanged, at the commit lattice-lab pins |
-| Planner | sizes where contenders disagree most; with one contender, the largest sizes | the same; with one contender, the settings furthest from anything fitted (`planner.py`) |
+| Planner | sizes where contenders disagree most; with one contender, the largest sizes | the same; with one contender, the settings furthest from anything fitted (`planner.py`). Choosing a round's settings together was tried and did no better ([missing-law.md](missing-law.md)) |
 | Judge, decide, fragility | joint chi-square, Occam window, equivalence, leave-out variants | the same decision code; the errors and the held-out test now from Kepler's runs, below (`analysis.py`) |
 | Report | Markdown from the ledger | the same (`report.py`) |
 | Self-check | six laws, normal and thin data, marks fixed first | the same laws, settings and marks, plus a third part for the addition below (`selfcheck.py`) |
@@ -57,7 +57,14 @@ its degrees of freedom) is written to the ledger before the run, so the test is 
 pre-registration. A setting's value is now the mean on the fit scale (the geometric mean in log
 space), not the median, and the question's `statistic` and `error_floor` are gone. With one run
 per setting the scatter about each law stands in, on K - k degrees of freedom; an experiment
-may also report its own standard error (`y_err`), which is then used as exact.
+may also report its own standard error (`y_err`), which is then used as exact. Judged by its own
+scatter a poor law can pass for expecting so little (one date for what comes back every three and
+a half days). So since 2026-12-28 no law is found while another, though it was rejected or could
+not be tested, fits all the data ten BIC points better and more (`analysis.outdone`); one with more
+constants has to be so far ahead that chance does it in fewer than one table of twenty. Nor is it
+said that none fits while one that could not be tested, for the first settings did not tell its
+constants, fits everything measured, or may, for with one run a setting nothing says whether it does
+(`analysis.refused`): "inconclusive", and the next round has more settings to tell them by.
 
 ### Added on 2026-12-23: a last test, and ties between settings
 
@@ -97,9 +104,9 @@ come out the same to the last hash as before.
   Where the variances differ a lot between settings those are not the best constants for that score,
   and a law with one constant more can come out ahead of the true one. An early version of this loop
   did the same and ruled a true straight line under a constant error out in 6 of 18 questions.
-  `lab ask` still does: with its own six laws no harm was seen, but with c + a x^b on the question's
-  list beside such a line it found the line in 9 of 25 questions (5 runs at each of ten settings;
-  25 of 25 with Kepler's score taken where each law does best). The same module lets a setting's own scatter
+  `lab ask` did it until Kepler took its score where each law does best (25 December 2026): with
+  c + a x^b on the question's list beside such a line it had found the line in 9 of 25 questions (5
+  runs at each of ten settings), and then in 25 of 25. The same module lets a setting's own scatter
   have a say where a power of the mean does not describe it (Smyth's moderated variance), gives every
   visit an error of its own when runs made at different times differ, and looks for a drift. Tried and
   dropped: fitting the power to the logs of the variances, as Smyth does. It is less disturbed by one
@@ -337,8 +344,8 @@ the groups together; group by group, `max_runs` is for each. Groups fitted on di
 
 ## A law of the question's own (2026-11-30)
 
-`[own_laws.NAME]` in a question: a formula in x and named constants, and where the fit
-starts (`research_loop.own_laws`). Asked for by grid-paths, the first real project through
+`[own_laws.NAME]` in a question: a formula in x and named constants, and about where to look
+for them (`research_loop.own_laws`). Asked for by grid-paths, the first real project through
 the loop, which twice needed a law the library could not express: a level approached as a
 power *held at a known value* (the library's `shifted_power` fits the power), and a law in a
 variable that is the same for x and 1/x. Both were done outside the loop there.

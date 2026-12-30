@@ -35,6 +35,11 @@ measured, the experiment drifts, and no law of x describes it (`drift`).
 
 The tests are made by simulation, as Kepler's are: means drawn about the law, the settings' scatter
 drawn about their variances, the variances worked out again, and the statistic with them.
+
+**A law may be at its limit.** The settings on either side of a step do not say how y goes between
+them, and Kepler names such gaps (`Fit.gaps`). The law stands, and y is as good as unknown there
+(`predicted`): that sends the next runs into the gap. No test counts what a run in it gave
+(`judge`).
 """
 
 from __future__ import annotations
@@ -44,32 +49,39 @@ import math
 from collections.abc import Sequence
 
 import numpy as np
-from kepler import Fit, Runs, fit, information
-from kepler.fitting import _on_link
-from kepler.runs import _covariate, _function_dof, _variance_fit
+from kepler import Fit, Runs, covariance_parts, fit, information, predict_covariance
+from kepler.fitting import _influence, _on_link, as_good_at, at_its_limit, directions, in_columns
+from kepler.runs import _covariate, _function_dof, _variance_fit, not_said, without_the_open
 from scipy import optimize, special, stats
+
+from research_loop.menu import number
 
 DRAWS = 4000  # simulated sets of runs
 STRETCH = 5  # the most neighbouring settings whose misses are added up
 UNLIKE = 0.01  # how sure to be that a power of the mean does not describe the settings' scatter
 VISITS = 0.001  # and that visits differ
+SINGLE = 0.05  # and the same where single settings speak for themselves (`Scatter.looser`)
+DIFFERENT, MANY = 3, 5  # values, or settings with one of two, that say y repeats exactly
 
 
 # each setting's runs by the measurement that made them; each run as (its place in the order that
 # all runs were made in, y)
 Visits = dict[float, dict[object, list[tuple[int, float]]]]
 MOST_ABOVE = 2.0  # times the largest scatter that any setting's runs show: no power goes beyond
+WITHIN = 1.96  # standard errors that a bound is: 95% of what may be lies nearer
 FEW_SCATTER = 2.0  # what a power is worth when few settings scatter and it does not describe them
 
 
 class Scatter:
     """One run's variance at each setting of some runs, on the fit scale (`variance`), and the
-    variance of each setting's mean (`per`)."""
+    variance of each setting's mean (`per`). `one`: what the settings are counted in, when they are
+    whole numbers of a step."""
 
     def __init__(
-        self, runs: Runs, follows: bool = True, visits: Visits | None = None
+        self, runs: Runs, follows: bool = True, visits: Visits | None = None,
+        one: float | None = None,
     ) -> None:  # fmt: skip
-        self.runs = runs
+        self.runs, self.one = runs, one
         self.counts = runs.counts.astype(float)
         self.nu = self.counts - 1.0
         self.own = np.where(self.nu > 0, runs.within / np.maximum(self.nu, 1.0), 0.0)
@@ -81,18 +93,35 @@ class Scatter:
         self.rng = np.random.default_rng([runs.settings, int(np.sum(self.counts)), 17])
         self.prior = self._smyth() if follows and self._unlike() else math.inf
         self.variance = self._moderated(self.function(self.z), self.own)
-        self.visit, self.visit_p = self._visits(visits or {})
-        # what share of each setting's mean each visit made: `common` is the visits' error that two
-        # settings have in common, `shares` what is left of it in a mean over visits of unlike sizes
-        made = _made_by(visits if self.visit else {}, runs.x)
-        self.shares = np.sum(made**2, axis=1)
-        self.common = self.visit * (made @ made.T) * (1 - np.eye(runs.settings))
-        self._drawn: tuple[np.ndarray, np.ndarray] | None = None
+        self.told = (0.0, 0.0, 0.0)  # what the visits show of an error of their own (`_visits`)
+        visit, self.visit_p, self.visit_guess = self._visits(visits or {})
+        self._made = visits or {}
+        self._take(visit)
 
     @classmethod
-    def of(cls, runs: Runs, follows: bool = True, visits=None) -> Scatter | None:
+    def of(cls, runs: Runs, follows: bool = True, visits=None, one=None) -> Scatter | None:
         """None where nothing scatters: one run a setting, or runs that repeat exactly."""
-        return cls(runs, follows, visits) if (runs.variance or 0.0) > 0 else None
+        return cls(runs, follows, visits, one) if (runs.variance or 0.0) > 0 else None
+
+    def _take(self, visit: float) -> None:
+        """Give every visit an error of its own, of variance `visit`."""
+        # what share of each setting's mean each visit made: `common` is the visits' error that two
+        # settings have in common, `shares` what is left of it in a mean over visits of unlike sizes
+        made = _made_by(self._made if visit else {}, self.runs.x)
+        self.visit, self.shares = visit, np.sum(made**2, axis=1)
+        self.common = visit * (made @ made.T) * (1 - np.eye(self.runs.settings))
+        self._drawn: tuple[np.ndarray, np.ndarray] | None = None
+
+    def looser(self, sure: float = SINGLE) -> Scatter:
+        """The same, where visits are taken to have an error of their own as soon as that shows at
+        `sure`. A law's constants are made of many visits; what rests on single settings, visited a
+        time or two each, has such an error in full."""
+        if self.visit or self.visit_p >= sure:
+            return self
+        out = object.__new__(Scatter)
+        out.__dict__.update(self.__dict__)
+        out._take(self.visit_guess)
+        return out
 
     # ---- the variances ---------------------------------------------------------------------------
 
@@ -152,9 +181,10 @@ class Scatter:
         d = optimize.brentq(lambda d: special.polygamma(1, d / 2) - more, 1e-3, 1e7)
         return float(np.clip(d, 0.5, 1e6))
 
-    def _visits(self, visits: Visits) -> tuple[float, float]:
+    def _visits(self, visits: Visits) -> tuple[float, float, float]:
         """(the variance of a visit's own error, 0 when none shows; how likely visits as unlike as
-        these are if they have none), from the settings that were visited twice or more."""
+        these are if they have none; what the variance would be, whether it shows or not), from the
+        settings that were visited twice or more."""
         place = {float(x): i for i, x in enumerate(self.runs.x)}
         q = first = total = squares = second = 0.0
         for x, many in visits.items():
@@ -171,15 +201,26 @@ class Scatter:
             total += float(np.sum(weight) - np.sum(weight**2) / np.sum(weight))
             squares += 1
             second += float(np.sum([len(v) - 1 for v in many]))
+        self.told = (q, first, total)
         if first < 2 or squares < 2 or total <= 0:
-            return 0.0, 1.0
-        p = float(stats.f.sf(q / first, first, max(second, 1.0)))
-        return (max(0.0, (q - first) / total), p) if p < VISITS else (0.0, p)
+            return 0.0, 1.0, 0.0
+        p, guess = float(stats.f.sf(q / first, first, max(second, 1.0))), (q - first) / total
+        return (max(0.0, guess) if p < VISITS else 0.0), p, max(0.0, guess)
 
     @property
     def per(self) -> np.ndarray:
         """The variance of each setting's mean."""
         return self.variance / self.counts + self.visit * self.shares
+
+    def at_most(self, sure: float = 0.1) -> np.ndarray:
+        """The variance of each setting's mean, were visits as unlike as the runs leave room for at
+        that level; infinite when no setting was visited twice with more than one run."""
+        q, first, total = self.told
+        if not (first and total > 0):
+            return np.full(self.runs.settings, math.inf)
+        visit = max((q / stats.chi2.ppf(sure, first) - 1) * first / total, self.visit, 0.0)
+        shares = np.sum(_made_by(self._made, self.runs.x) ** 2, axis=1)
+        return self.variance / self.counts + visit * shares
 
     def only(self, keep: np.ndarray) -> Scatter:
         """The same scatter for some of the settings."""
@@ -206,19 +247,27 @@ class Scatter:
                   space=runs.space, absolute_sigma=True, inflate=False)  # fmt: skip
         if not out.success:
             return out
+        whole = np.diag(per) + self.common
         try:
             _, link, g = _on_link(out, [runs.x])
-            weight = 1.0 / per
-            influence = (g @ np.linalg.pinv((g * weight[:, None]).T @ g)) * weight[:, None]
+            told, open_ = directions(out)  # what the settings tell of its constants, and what not
+            influence = _influence(g, 1.0 / per, told)
+            covariance, spread = influence.T @ whole @ influence, out.spread
+            if told is not None:
+                root = influence.T @ np.linalg.cholesky(whole)
+                spread = np.column_stack([in_columns(root, told.shape[1]), open_])
+                covariance = spread @ spread.T
         except np.linalg.LinAlgError as exc:
             why = f"its errors could not be worked out ({exc})"
             return dataclasses.replace(out, success=False, message=why)
-        covariance = influence.T @ (np.diag(per) + self.common) @ influence
         rss = float(np.sum((runs.centre - link) ** 2 / per))
         bic, aicc = information(rss, out.n_obs, out.n_fitted)
-        dof = min(self._dof(influence[:, j] ** 2 * per) for j in range(influence.shape[1]))
+        # of the curve at the settings, and not of the constants: which of those knows the least
+        # hangs on the unit of x (an amplitude is y where x is 1)
+        dof = min(self._dof(row**2 * per) for row in g @ influence.T)
         return dataclasses.replace(
-            out, covariance=covariance, rss=rss, neg2loglik=rss, bic=bic, aicc=aicc,
+            out, covariance=covariance, spread=spread,
+            rss=rss, neg2loglik=rss, bic=bic, aicc=aicc,
             stderr=tuple(math.sqrt(max(c, 0.0)) for c in np.diag(covariance)),
             noise_variance=float(runs.variance), error_dof=float(dof), noise_unit="run",
             dispersion_design=self._design(influence),
@@ -245,7 +294,7 @@ class Scatter:
             "summary": "mean", "z": self.z.tolist(), "s2": self.own.tolist(),
             "nu": self.nu.tolist(), "counts": self.counts.tolist(), "a": self.a, "b": self.b,
             "zbar": self.zbar, "influence": influence.tolist(), "variance": self.variance.tolist(),
-            "per": self.per.tolist(), "visit": self.visit,
+            "per": self.per.tolist(), "visit": self.visit, "visit_guess": self.visit_guess,
             "common": self.common.tolist() if self.visit else None,
             "prior": None if math.isinf(self.prior) else self.prior,
         }  # fmt: skip
@@ -272,11 +321,13 @@ class Scatter:
     def asks(self, law_fit: Fit) -> list[float]:
         """Whether a law fits these settings, asked in up to three ways; each a chance, if the law
         is right, of misses as bad as these: of all of them together; of the largest sum over one
-        to `STRETCH` neighbouring settings; and, where the settings are whole numbers with three
-        odd and three even among them, of odd ones that miss as differently from even ones."""
+        to `STRETCH` neighbouring settings; and, where the settings are whole numbers of a step with
+        three odd and three even ones among them, of odd ones that miss as differently from even
+        ones."""
         runs = self.runs
         design = law_fit.dispersion_design or {}
-        if runs.settings - law_fit.n_constants < 1 or "influence" not in design:
+        spare = runs.settings - (law_fit.n_constants - law_fit.loose)
+        if spare < 1 or "influence" not in design:
             return []
         _, link, g = _on_link(law_fit, [runs.x])
         hat = g @ np.asarray(design["influence"], dtype=float).T
@@ -290,16 +341,85 @@ class Scatter:
             return float((1 + np.sum(drawn >= told * (1 - 1e-12))) / (DRAWS + 1))
 
         out = [chance(np.sum(left**2, axis=1), float(np.sum(seen**2)))]
-        if runs.settings - law_fit.n_constants < 2:
+        if spare < 2:
             return out
         out.append(chance(largest_sum(left), float(largest_sum(seen)[0])))
-        odd = np.array([x % 2 for x in runs.x])
-        if np.all((odd == 0) | (odd == 1)) and min(np.sum(odd == 0), np.sum(odd == 1)) >= 3:
+        odd = self.odd()
+        if odd is not None and min(np.sum(odd == 0), np.sum(odd == 1)) >= 3:
             weight = 1 / np.sqrt(self.per)  # of z: the mean miss of each kind, weighted
             of = [np.where(odd == r, weight, 0) / np.sum(weight[odd == r] ** 2) for r in (0, 1)]
             apart = of[1] - of[0]
             out.append(chance(np.abs(left @ apart), abs(float((seen @ apart)[0]))))
         return out
+
+    def odd(self) -> np.ndarray | None:
+        """1 for each setting that is an odd number of steps, 0 for an even one; None where they
+        are not whole numbers of a step."""
+        if self.one is None:
+            return None
+        told = [number(float(x), self.one) for x in self.runs.x]
+        return None if None in told else np.array([n % 2 for n in told])
+
+
+def predicted(law_fit: Fit, xs: Sequence[float]) -> tuple[np.ndarray, np.ndarray]:
+    """(a law at some settings, the covariance of its errors there), on the fit scale. For a law
+    fitted by `Scatter.fit` from what each prediction owes to each fitted setting, and not by way
+    of the errors of its constants: where two of those are hardly told apart, their covariance holds
+    numbers far larger than the answer, which is then what is left of their last digits.
+
+    Where the settings do not say how a law at its limit goes, its error is as large as whatever may
+    happen there (`_may_be`: that is as far as y goes, so `WITHIN` standard errors) and as the
+    errors on either side, and not without end: the law stands, and what is asked is how many runs
+    there it takes."""
+    centre, cov = _by_parts(law_fit, xs)
+    if at_its_limit(law_fit) and np.any(unsaid := np.diag(cov) == math.inf):
+        at, xs = np.flatnonzero(unsaid), np.asarray(xs, dtype=float)
+        far = _may_be(law_fit, xs, centre)[at] / WITHIN
+        cov[at, at] = far**2 + _beside(law_fit, xs[at])
+    return centre, cov
+
+
+def _by_parts(law_fit: Fit, xs: Sequence[float]) -> tuple[np.ndarray, np.ndarray]:
+    """`predicted`, with an error without end where the settings do not say how the law goes."""
+    centre, cov = (np.asarray(v, dtype=float) for v in predict_covariance(law_fit, list(xs)))
+    design = law_fit.dispersion_design or {}
+    if "per" in design:
+        fitted = np.asarray(design["per"], dtype=float)
+        parts, own, _ = without_the_open(covariance_parts(law_fit, list(xs)), len(fitted))
+        of = np.diag(fitted)
+        if design.get("common") is not None:
+            of = of + np.asarray(design["common"], dtype=float)
+        unsaid = np.diag(cov) == math.inf
+        cov = parts @ of @ parts.T
+        cov[np.diag_indices(len(cov))] += np.where(unsaid, math.inf, own)
+    return centre, cov
+
+
+def _beside(law_fit: Fit, xs: np.ndarray) -> np.ndarray:
+    """The larger variance of a law at the two settings on either side of each of these (of one
+    of them, where a curve that passes the settings as well has no end at the other)."""
+    out = np.zeros(len(xs))
+    for low, high in law_fit.gaps:
+        ends = np.diag(_by_parts(law_fit, [low, high])[1])
+        most = float(np.max(np.where(np.isfinite(ends), ends, 0.0)))
+        out = np.where((xs > low) & (xs < high), np.maximum(out, most), out)
+    return out
+
+
+def _may_be(law_fit: Fit, xs: np.ndarray, centre: np.ndarray) -> np.ndarray:
+    """How far y may be from a law at its limit where the settings do not say how it goes, on the
+    fit scale: as far as any curve that passes the settings as well as the law does is from it
+    there, and between two settings no less than y changes by from one to the other."""
+    out = np.zeros(len(xs))
+    for low, high in law_fit.gaps:
+        ends = predict_covariance(law_fit, [low, high])[0]
+        inside = (xs > low) & (xs < high)
+        out = np.where(inside, np.maximum(out, abs(float(ends[1] - ends[0]))), out)
+    with np.errstate(all="ignore"):
+        for there in as_good_at(law_fit, xs):
+            out = np.fmax(out, np.abs(there - centre))
+    # (a curve without end there: as far as makes no difference)
+    return np.where((out > 0) & (out < math.inf), out, 1e3 * np.maximum(np.abs(centre), 1.0))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -375,19 +495,35 @@ def _made_by(visits: Visits, xs: Sequence[float]) -> np.ndarray:
     return np.where(whole > 0, out / np.maximum(whole, 1.0), 0.0)
 
 
+def same_every_time(values: Sequence[float]) -> bool:
+    """Whether these, each of them what all the runs of one setting gave, show that y repeats
+    exactly: three different values, or two at no fewer than MANY settings. (Where every setting
+    gives the same, what differs may be a rare thing not yet seen. And an outcome that falls on one
+    of two values by chance agrees with itself at so many settings, two runs at each and both
+    values among them, in fewer than 1 in 25 cases.)"""
+    different = len({f"{v:.9g}" for v in values})
+    return different >= DIFFERENT or (different == 2 and len(values) >= MANY)
+
+
 def without_repeats(law_fit: Fit, runs: Runs) -> list[float]:
     """The same question where no setting was measured twice, and the scatter of the settings about
     the law has to stand for that of the runs: only whether neighbours miss together, next to the
     misses' own size. Asked in two ways, each a chance if the law is right: of a sum over two to
     `STRETCH` neighbours as large as the largest, which sees a hump; and of the misses of all pairs
     of neighbours agreeing (or disagreeing) as much, which sees a bend over the whole range."""
-    n, k = runs.settings, law_fit.n_constants
-    if n - k < 5 or not law_fit.success:
+    if not law_fit.success:
         return []
     _, link, g = _on_link(law_fit, [runs.x])
+    if (told := directions(law_fit)[0]) is not None:  # (what the settings tell of its constants)
+        g = g @ told
+    n, k = runs.settings, g.shape[1]
+    if n - k < 5:
+        return []
     off = runs.centre - link
     if not (np.all(np.isfinite(g)) and np.all(np.isfinite(off))) or not np.any(off):
         return []
+    size = np.max(np.abs(g), axis=0)  # (a column's size goes with the unit of its constant)
+    g = g / np.where(size > 0, size, 1.0)
     left = np.eye(n) - g @ np.linalg.pinv(g)
     drawn = np.random.default_rng([n, k, 29]).normal(size=(DRAWS, n)) @ left.T
 
@@ -396,7 +532,7 @@ def without_repeats(law_fit: Fit, runs: Runs) -> list[float]:
     chance = lambda at_least: float((1 + np.sum(at_least)) / (DRAWS + 1))  # noqa: E731
     hump, most = largest_sum(drawn, shortest=2), float(largest_sum(seen, shortest=2)[0])
     pairs = lambda z: np.sum(z[:, 1:] * z[:, :-1], axis=1)  # noqa: E731
-    agree, told = pairs(drawn), float(pairs(seen)[0])
+    agree, told = pairs(drawn), float(pairs(seen)[0])  # (in units of the misses' own size)
     both = 2 * min(chance(agree >= told - 1e-12), chance(agree <= told + 1e-12))
     return [chance(hump >= most * (1 - 1e-12)), min(1.0, both)]
 
@@ -411,17 +547,54 @@ def largest_sum(z: np.ndarray, shortest: int = 1) -> np.ndarray:
     return best
 
 
-def judge(prediction: dict, x: Sequence[float], new: Runs) -> dict:
+def errors_of(prediction: dict, new: Runs, visit: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """Each new setting's standard error on the fit scale, as `judge` takes it, and the degrees of
+    freedom behind it: from the scatter that the prediction was recorded with, at that setting's
+    mean, and from the setting's own runs. `visit`: at least so much for the round's own error."""
+    design, nu = prediction["dispersion_design"], new.counts.astype(float) - 1.0
+    own = np.where(nu > 0, new.within / np.maximum(nu, 1.0), 0.0)
+    z = _covariate(new.space, new.centre) if design["follows_mean"] else None
+    z = np.full(new.settings, design["zbar"]) if z is None else z
+    top = math.log(MOST_ABOVE * max(float(np.max(design["s2"])), 1e-290))
+    f = np.exp(np.clip(design["a"] + design["b"] * (z - design["zbar"]), -690, top))
+    worth = float(np.sum(design["nu"])) if design["prior"] is None else float(design["prior"])
+    variance = (worth * f + nu * own) / (worth + nu) / new.counts + max(design["visit"], visit)
+    return np.sqrt(variance), worth + nu
+
+
+def judge(
+    prediction: dict, x: Sequence[float], new: Runs, visit: float = 0.0,
+    shows: tuple[float, Sequence[float]] | None = None,
+) -> dict:  # fmt: skip
     """A recorded prediction (research_loop.analysis.prediction_body of a law fitted here) against
     new runs at the settings `x` of it: {"d2", "p", "m"}. The new settings' variances come from the
     power as it was recorded and from their own runs, as the fitted ones' do; every visit's own
     error is added, once as if each setting had its own and once as if the round shared one, and the
-    larger p is told; and p comes from simulating the whole, the power fitted again among it."""
-    design = prediction["dispersion_design"]
+    larger p is told; and p comes from simulating the whole, the power fitted again among it.
+
+    Of a law at its limit a prediction has an error of its own besides, and a setting where the
+    fitted ones do not say how the curve goes is left out, with a note.
+
+    `visit`: the least that a round's own error is taken for, whether or not it showed. `shows`:
+    (alpha, what a share of y is at each setting, on the fit scale); then also "one" and "all", the
+    shares by which y would have to be off, at whichever one of the settings or at all of them, for
+    these runs to give p below alpha four times in five."""
+    design = dict(prediction["dispersion_design"])
+    design["visit"] = max(design["visit"], visit)
     at = [prediction["labels"].index(v) for v in x]
-    centre = np.array([prediction["centre"][i] for i in at], dtype=float)
-    parts = np.asarray(prediction["parts"], dtype=float)[:, at].T  # new settings x fitted ones
     fitted = np.asarray(design["per"], dtype=float)
+    parts = np.asarray(prediction["parts"], dtype=float)[:, at]
+    parts, alone_in, said = without_the_open(parts, len(fitted))  # new settings x fitted ones
+    if not np.all(said):
+        note = not_said([f"{v:g}" for v, known in zip(x, said, strict=True) if not known])
+        if not np.any(said):
+            return {"m": 0, "d2": None, "p": None, "note": note}
+        keep = [i for i, known in enumerate(said) if known]
+        some = {k: getattr(new, k)[keep] for k in ("x", "counts", "centre", "within")}
+        new, x = dataclasses.replace(new, **some), [x[i] for i in keep]
+        shows = shows and (shows[0], [shows[1][i] for i in keep])
+        return {**judge(prediction, x, new, visit, shows), "note": note}
+    centre = np.array([prediction["centre"][i] for i in at], dtype=float)
     m, counts = new.settings, new.counts.astype(float)
     nu = counts - 1.0
     own = np.where(nu > 0, new.within / np.maximum(nu, 1.0), 0.0)
@@ -439,14 +612,15 @@ def judge(prediction: dict, x: Sequence[float], new: Runs) -> dict:
     def variance(s2: np.ndarray, f: np.ndarray) -> np.ndarray:
         return (worth * f + nu * s2) / (worth + nu) / counts + design["visit"]
 
-    def distance(
-        errors_fit: np.ndarray, errors_new: np.ndarray, per: np.ndarray, shared: float
-    ) -> np.ndarray:  # fmt: skip
-        d = errors_new - errors_fit @ parts.T
+    def covariance(per: np.ndarray, shared: float) -> np.ndarray:
         whole = parts @ (np.diag(fitted) + common) @ parts.T + shared * (1 - np.eye(m))
         cov = np.broadcast_to(whole, (len(per), m, m)).copy()
-        cov[:, np.arange(m), np.arange(m)] += per
-        return np.einsum("ij,ij->i", d, np.linalg.solve(cov, d[..., None])[..., 0])
+        cov[:, np.arange(m), np.arange(m)] += per + alone_in
+        return cov
+
+    def distance(d: np.ndarray, per: np.ndarray, shared: float) -> np.ndarray:
+        solved = np.linalg.solve(covariance(per, shared), d[..., None])[..., 0]
+        return np.einsum("ij,ij->i", d, solved)
 
     if not (np.all(np.isfinite(centre)) and np.all(np.isfinite(parts))):
         return {"m": m, "d2": None, "p": None, "note": "the prediction was not finite there"}
@@ -458,7 +632,7 @@ def judge(prediction: dict, x: Sequence[float], new: Runs) -> dict:
         for shared in dict.fromkeys((0.0, design["visit"] if m > 1 else 0.0)):
             rng = np.random.default_rng([m, int(np.sum(counts)), 23])
             off, true = (new.centre - centre)[None, :], variance(own, f)
-            d2 = float(distance(np.zeros((1, len(fitted))), off, true[None, :], shared)[0])
+            d2 = float(distance(off, true[None, :], shared)[0])
             again = f
             if design["prior"] is None:
                 nu_fit, z_fit = (np.asarray(design[k], dtype=float) for k in ("nu", "z"))
@@ -469,10 +643,43 @@ def judge(prediction: dict, x: Sequence[float], new: Runs) -> dict:
             root = np.linalg.cholesky(np.diag(fitted) + common + 1e-12 * np.diag(fitted))
             together = rng.normal(size=(DRAWS, 1)) * math.sqrt(shared)
             alone = rng.normal(size=(DRAWS, m)) * np.sqrt(np.maximum(true - shared, 0.0))
-            drawn = distance(rng.normal(size=(DRAWS, len(fitted))) @ root.T, alone + together,
-                             variance(one * chi(nu), again), shared)  # fmt: skip
+            errors, per = rng.normal(size=(DRAWS, len(fitted))) @ root.T, variance(
+                one * chi(nu), again)  # fmt: skip
+            off = (alone + together) - errors @ parts.T
+            if np.any(alone_in):
+                off = off + rng.normal(size=(DRAWS, m)) * np.sqrt(alone_in)
+            drawn = distance(off, per, shared)
             p = float((1 + np.sum(drawn >= d2 * (1 - 1e-12))) / (DRAWS + 1))
             told.append({"m": m, "d2": d2, "p": p})
+            if shows:
+                told[-1] |= _would_show(off, drawn, covariance(per, shared), *shows)
     except np.linalg.LinAlgError:
         return {"m": m, "d2": None, "p": None, "note": "the errors there could not be worked out"}
-    return max(told, key=lambda one: one["p"])
+    out = max(told, key=lambda one: one["p"])
+    if shows:  # (the more careful of the two ways for each)
+        out |= {k: max(t[k] for t in told) for k in ("one", "all")}
+    return out
+
+
+def _would_show(
+    off: np.ndarray, drawn: np.ndarray, cov: np.ndarray, alpha: float, size: Sequence[float]
+) -> dict:  # fmt: skip
+    """How far off y has to be for simulated runs (`off`: their distances from what was said, with
+    `drawn` the statistic of each, and `cov` what each would be judged by) to be told from a right
+    answer at `alpha` in four cases of five: at whichever one of the settings, and at all of them
+    the same way. In what a share of y is at each setting (`size`)."""
+    limit, inverse = float(np.quantile(drawn, 1 - alpha)), np.linalg.inv(cov)
+    pull = np.einsum("ij,ijk->ik", off, inverse)
+
+    def needed(way: np.ndarray) -> float:
+        """How far along `way`; the statistic of each set of runs is a parabola in that."""
+        b, c = 2 * pull @ way, np.einsum("j,ijk,k->i", way, inverse, way)
+        missed = lambda t: 0.8 - float(np.mean(drawn + t * (b + t * c) >= limit))  # noqa: E731
+        top = 4.0 * math.sqrt(limit / float(np.median(c)))
+        while missed(top) > 0 and top < 1e6:
+            top *= 2.0
+        return float(optimize.brentq(missed, 0.0, top, xtol=1e-6 * top)) if missed(top) <= 0 else (
+            math.inf)  # fmt: skip
+
+    size = np.asarray(size, dtype=float)
+    return {"one": max(needed(way) for way in np.diag(size)), "all": needed(size)}

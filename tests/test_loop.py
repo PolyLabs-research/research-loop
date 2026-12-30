@@ -215,6 +215,29 @@ def test_questions_are_checked_before_anything_runs(tmp_path):
         Question(id="q", fit_at=(1, 2, 3, 4), heldout_pool=(5,), experiment={"kind": "command"})
 
 
+def test_what_changes_nothing_in_a_question_is_said(tmp_path, capsys):
+    """A slip of the pen would else leave a question with a default that its author did not mean."""
+    slips = 'tolerence = 0.05\nremark = "for the workshop"\n'
+    path = _question(
+        tmp_path, 'kind = "function"\nfunction = "experiment.py:run"\nmax_runs = 5', slips
+    )
+    capsys.readouterr()
+    assert cli.main(["ask", str(path)]) == 0
+    out, err = capsys.readouterr()
+    assert json.loads(out)["verdict"] == "found"  # what is said goes beside the answer
+    said = [line for line in err.splitlines() if "changes nothing" in line]
+    assert len(said) == 3 and all(line.startswith("lab: growth.toml: ") for line in said)
+    assert "'tolerence'" in said[0] and "is 'tolerance' meant?" in said[0]
+    assert "'remark'" in said[1] and "meant" not in said[1]
+    assert "'max_runs' stands under [experiment]" in said[2]
+    kept = Ledger(tmp_path / "lab" / "ledger.jsonl").of("question")[0]["body"]["spec"]["extra"]
+    assert kept == {"tolerence": 0.05, "remark": "for the workshop"}
+    assert (
+        Question.from_toml(_question(tmp_path, 'kind = "function"\nfunction = "e.py:f"')).astray()
+        == []
+    )
+
+
 def test_observe_keeps_what_a_pooled_fit_needs_and_marks_failures():
     full = observe(4, [{"x": 4, "seed": s, "y": y} for s, y in enumerate([9.0, 10.0, 11.0, 30.0])])
     assert (full.y, full.n, full.failed, full.complete) == (15.0, 4, 0, True)

@@ -14,6 +14,7 @@ from kepler import LAWS
 
 from research_loop import own_laws
 from research_loop.ledger import Ledger
+from research_loop.planner import say_nothing
 
 
 def _fmt(value, digits: int = 3) -> str:
@@ -26,7 +27,7 @@ def _fmt(value, digits: int = 3) -> str:
     if isinstance(value, float):
         if not math.isfinite(value):
             return "-"
-        if abs(value) < 1e-12:
+        if value == 0:
             return "0"
         if abs(value) >= 1e6 or abs(value) < 1e-3:
             return f"{value:.{digits}g}"
@@ -34,6 +35,17 @@ def _fmt(value, digits: int = 3) -> str:
             value, precision=digits, unique=False, fractional=False, trim="-"
         )
     return str(value)
+
+
+def _at(x: float) -> str:
+    """A setting as it was used, and not in three figures: 1024 is not 1020."""
+    return f"{float(x):.12g}"
+
+
+def _r2(entry: dict) -> str:
+    """R squared as the table of the laws has it: 0, and not what the arithmetic leaves of that."""
+    value = entry["r2"]
+    return _fmt(0.0 if isinstance(value, float) and abs(value) < 1e-9 else value, 4)
 
 
 def _short(digest: str | None) -> str:
@@ -54,14 +66,74 @@ def _own_laws_row(spec: dict) -> list[str]:
     return [f"| Own laws | {shown} |"]
 
 
+def _band(low: float | None, high: float | None) -> str:
+    """A 95% band; or that y is not bounded, as between the settings on either side of a jump."""
+    known = all(v is not None and math.isfinite(v) for v in (low, high))
+    return f"{_fmt(low)} to {_fmt(high)}" if known else "no bound"
+
+
+def _notes(tests: list[dict]) -> list[str]:
+    """What the held-out tests left out, and why."""
+    told = [f"{t['law']}: {t['note']}" for t in tests if t.get("note")]
+    return [f"\n{'; '.join(told)}."] if told else []
+
+
+def _inside(test: dict) -> str:
+    """How many of the held-out settings lie inside a law's band; "-" when it was not tested."""
+    return f"{test['inside']} of {test['m']}" if test["m"] and test["status"] != "untested" else "-"
+
+
+def _left_out(plan: dict | None, spec: dict) -> list[str]:
+    """The held-out settings that a plan passed over because no law in play says anything there."""
+    if not plan or not plan["body"].get("left_out"):
+        return []
+    told = say_nothing(spec["y"], plan["body"]["contenders"], plan["body"]["left_out"])
+    return [f"{told}, whichever way {spec['y']} goes there: left out.", ""]
+
+
+def _robustness(robust: list[dict], what: str) -> str:
+    """How many of the reduced fits lead with the law that was named."""
+    asked = [v for v in robust if not v.get("unasked")]
+    told = (f"- Robustness: {sum(v['agrees'] for v in asked)} of {len(asked)} reduced fits "
+            f"({what}) lead with the same law")  # fmt: skip
+    if more := len(robust) - len(asked):
+        told += (f"; in {more} more it says nothing at the held-out settings, and could not be "
+                 "asked")  # fmt: skip
+    return f"{told}."
+
+
+def _variants(robust: list[dict]) -> list[str]:
+    """The rows of the table of reduced fits."""
+    same = lambda v: "not asked" if v.get("unasked") else "yes" if v["agrees"] else "NO"  # noqa: E731
+    return [f"| {v['variant']} | {v['leading'] or '-'} | {v['verdict']} | {same(v)} |"
+            for v in robust]  # fmt: skip
+
+
 def _constants(fit: dict | None) -> str:
     if not fit or not fit.get("params"):
         return "-"
     parts = []
     for name, value in fit["params"].items():
-        error = (fit.get("stderr") or {}).get(name)
-        parts.append(f"{name} = {_fmt(value, 4)} ± {_fmt(error, 2)}")
+        error, bounded = (fit.get("stderr") or {}).get(name), name in (fit.get("bounded") or [])
+        told = " (only bounded)" if bounded else f" ± {_fmt(error, 2)}"
+        parts.append(f"{name} = {_as_known(value, error, bounded)}{told}")
     return ", ".join(parts)
+
+
+def _as_known(value, error, bounded: bool = False) -> str:
+    """A constant to four figures, or to as many more (ten at most) as leave it where its error
+    puts it: a step at 2,460,004.37 give or take 0.03 is not one at 2,460,000. (One that the data
+    only bound has to be nearer: where a steep step has to be between two settings, a small part of
+    what lies between those can take it to the other side of one. And its error may say nothing of
+    it: how steep it is may have one of a thousand times its value, and is not 0; and a threshold at
+    1973.5 is at neither 1973 nor 1974.)"""
+    if not isinstance(value, float) or not isinstance(error, float) or not math.isfinite(error):
+        return _fmt(value, 4)
+    if abs(value) <= 1e-6 * error and not bounded:
+        return "0"
+    most = min(error / 200, 1e-4 * abs(value)) if bounded else error / 2
+    enough = (n for n in range(4, 10) if abs(float(f"{value:.{n}g}") - value) <= most)
+    return _fmt(value, next(enough, 10))
 
 
 def _experiment(spec: dict) -> str:
@@ -112,18 +184,25 @@ def _code(prov: dict) -> str:
     return f"{commit}; Python {prov.get('python', '?')}{'; ' + code if code else ''}"
 
 
+def _without_errors(several) -> str:
+    """Why measurements have no error of their own; `several`: whether settings had more runs than
+    one."""
+    return "every run of a setting gave the same" if any(several) else "one run per setting"
+
+
 def _sharing(body: dict) -> list[str]:
     """The `sharing` entry: every pattern with its test, what the tests support, the constants."""
     scale = "the log scale" if body["space"] == "log" else "the linear scale"
     data = "; ".join(
         f"{g}: {body['settings'][g]} settings, {body['runs'][g]} runs" for g in body["groups"]
     )
+    why = _without_errors(body["runs"][g] > body["settings"][g] for g in body["groups"])
     errors = {
         "varying": "from the runs, a level of variance for each group and a power of each "
         "setting's mean",
         "pooled": "from the runs, one variance pooled over every setting of every group",
-        None: "none of their own (one run per setting): the scatter about the law stands in, "
-        "and the tests below are approximate",
+        None: f"none of their own ({why}): the scatter about the law stands in, and the tests "
+        "below are approximate",
     }[body.get("scatter")]
     anchor = body.get("anchor")
     written = f"`{body['law']}`, `{formula(body['law'])}`"
@@ -179,9 +258,10 @@ def _sharing(body: dict) -> list[str]:
                 (g, table[g][name]) for g in body["groups"]
             ]  # fmt: skip
             for who, c in rows:
+                reach = f"{_fmt(c['low'], 4)} to {_fmt(c['high'], 4)}"
                 lines.append(
                     f"| {labels.get(name, name)} | {who} | {_fmt(c['value'], 4)} | "
-                    f"{_fmt(c['low'], 4)} to {_fmt(c['high'], 4)} |"
+                    f"{'only bounded' if c.get('bounded') else reach} |"
                 )
         lines.append("")
     lines += [
@@ -291,7 +371,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             eligible = "yes" if entry["eligible"] else f"no: {entry['reason']}"
             lines.append(
                 f"| {entry['name']} | {_fmt(entry['delta_bic'], 2)} | {entry['n_constants']} | "
-                f"{_fmt(entry['r2'], 4)} | {eligible} |"
+                f"{_r2(entry)} | {eligible} |"
             )
         lines.append("")
         best = fits.get(ranking.get("best") or "") or {}
@@ -304,7 +384,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
                 *_log_scale_caution(space, beta[-1]),
             ]
     if plan and plan["body"].get("chosen"):
-        chosen = ", ".join(_fmt(float(c)) for c in plan["body"]["chosen"])
+        chosen = _list(plan["body"]["chosen"])
         names = plan["body"]["contenders"]
         why = (
             f"where {', '.join(names)} disagree most over the groups"
@@ -314,6 +394,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         lines += [
             f"Held-out settings chosen, the same in every group: {spec['x']} = {chosen}, {why}.",
             "",
+            *_left_out(plan, spec),
         ]
     design = plan["body"].get("design") if plan else None
     if design:
@@ -340,8 +421,8 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             pb = p["body"]
             for i, (group, x) in enumerate(pb["order"]):
                 lines.append(
-                    f"| {pb['law']} | {group} | {_fmt(float(x))} | {_fmt(pb['y'][i])} | "
-                    f"{_fmt(pb['low'][i])} to {_fmt(pb['high'][i])} | {p['seq']} "
+                    f"| {pb['law']} | {group} | {_at(x)} | {_fmt(pb['y'][i])} | "
+                    f"{_band(pb['low'][i], pb['high'][i])} | {p['seq']} "
                     f"{_short(p['hash'])} |"
                 )
         lines.append("")
@@ -360,7 +441,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             "| --- | --- | --- | --- | --- |",
         ]
         for t in tests:
-            inside = f"{t['inside']} of {t['m']}" if t["m"] else "-"
+            inside = _inside(t)
             alone = ", ".join(
                 f"{g} {_fmt(t['by_group'][g]['p'], 2)}"
                 for g in groups
@@ -380,7 +461,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         skipped = sorted({s for t in tests for s in t.get("skipped", [])})
         if skipped:
             lines.append(f"\nNot tested (a run failed there): {', '.join(skipped)}.")
-        lines.append("")
+        lines += [*_notes(tests), ""]
     lines += _closeness(body.get("closeness"))
     for title, key, more in (
         ("Laws that passed, refitted to every setting of every group", "combined_ranking", ""),
@@ -398,8 +479,7 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         for entry in table.get("entries", []):
             eligible = "yes" if entry["eligible"] else f"no: {entry['reason']}"
             lines.append(
-                f"| {entry['name']} | {_fmt(entry['delta_bic'], 2)} | {_fmt(entry['r2'], 4)} | "
-                f"{eligible} |"
+                f"| {entry['name']} | {_fmt(entry['delta_bic'], 2)} | {_r2(entry)} | {eligible} |"
             )
         lines.append("")
     robust = body.get("robustness") or []
@@ -411,13 +491,9 @@ def _pooled_round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             "",
             "| Variant | Leading law | Verdict | Same law |",
             "| --- | --- | --- | --- |",
+            *_variants(robust),
+            "",
         ]
-        for v in robust:
-            lines.append(
-                f"| {v['variant']} | {v['leading'] or '-'} | {v['verdict']} | "
-                f"{'yes' if v['agrees'] else 'NO'} |"
-            )
-        lines.append("")
     lines += [f"Verdict entry {verdict['seq']} {_short(verdict['hash'])}.", ""]
     return lines
 
@@ -452,11 +528,8 @@ def render_pooled(ledger: Ledger, question_hash: str) -> str:
             )
         robust = body.get("robustness") or []
         if law and robust:
-            agree = sum(v["agrees"] for v in robust)
-            lines.append(
-                f"- Robustness: {agree} of {len(robust)} reduced fits (smallest settings "
-                "dropped, each setting left out, in every group) lead with the same law."
-            )
+            what = "smallest settings dropped, each setting left out, in every group"
+            lines.append(_robustness(robust, what))
         if law:
             lines.append("")
     files = question["body"].get("records_files") or {}
@@ -501,18 +574,18 @@ def render_pooled(ledger: Ledger, question_hash: str) -> str:
 
 
 def _list(xs) -> str:
-    return ", ".join(_fmt(x) for x in xs)
+    return ", ".join(_at(x) for x in xs)
 
 
 def _advice(a: dict, x: str) -> str:
     """One target's advice, in words (research_loop.relations.settle)."""
     if a["status"] == "settled":
-        return f"settled by {_fmt(a['by'])}, already measured"
+        return f"settled by {_at(a['by'])}, already measured"
     if a["status"] == "exception":
         return f"no advice: the relation failed in its class, at {_list(a['failed_at'])}"
     if a["status"] == "measure":
         others = [o for o in a.get("options", []) if o != a["by"]]
-        told = f"measure {_fmt(a['by'])}" + (f" (or {_list(others)})" if others else "")
+        told = f"measure {_at(a['by'])}" + (f" (or {_list(others)})" if others else "")
         return told + ("" if a.get("predicted") is not None else "; it gave no number")
     return "nothing in the pool settles it"
 
@@ -559,7 +632,7 @@ def render_relations(ledger: Ledger, question_hash: str) -> str:
             told = _fmt(a.get("predicted"), 7)
             if a.get("low") is not None:
                 told += f" ({_fmt(a['low'])} to {_fmt(a['high'])})"
-            row = f"| {_fmt(a['target'])} | {_advice(a, spec['x'])} | {told} |"
+            row = f"| {_at(a['target'])} | {_advice(a, spec['x'])} | {told} |"
             if checked:
                 seen = _fmt(a.get("measured"), 7)
                 if "right" in a:
@@ -576,10 +649,12 @@ def render_relations(ledger: Ledger, question_hash: str) -> str:
         ]
     tested = next((v["body"]["tests"] for v in verdicts if v["body"].get("tests")), [])
     if plans:
-        body = plans[0]["body"]
+        body, seen = plans[0]["body"], of("observations")
+        first = f"Measured first: {len(seen[0]['body']['rows'])} settings. " if seen else (
+            "Every setting that it reads had been measured before. ")  # fmt: skip
         lines += [
             "## The multipliers", "",
-            f"Measured first: {len(of('observations')[0]['body']['rows'])} settings. For each "
+            f"{first}For each "
             "multiplier, the map the most measured pairs agree with; those that at least half "
             f"agree with were tested at {_list(body['chosen']) or 'no setting'}, their "
             "predictions written first.", "",
@@ -699,7 +774,7 @@ def _reach(entries: list[dict], law: str, body: dict, x: str) -> str:
         row["x"] for e in entries if e["kind"] == "observations" for row in e["body"]["rows"]
         if row.get("complete")
     ]  # fmt: skip
-    text = f"- Tested between {x} = {_fmt(min(seen))} and {_fmt(max(seen))}. "
+    text = f"- Tested between {x} = {_at(min(seen))} and {_at(max(seen))}. "
     if body.get("confirms"):
         return text + f"The furthest was kept aside until {law} had been named."
     return text + (
@@ -725,11 +800,7 @@ def _answer(body: dict, law: str) -> list[str]:
         )
     robust = body.get("robustness") or []
     if robust:
-        agree = sum(v["agrees"] for v in robust)
-        lines.append(
-            f"- Robustness: {agree} of {len(robust)} reduced fits (smallest settings dropped, "
-            "each setting left out) lead with the same law."
-        )
+        lines.append(_robustness(robust, "smallest settings dropped, each setting left out"))
     return [*lines, ""]
 
 
@@ -745,7 +816,7 @@ def _data_table(body: dict, spec: dict) -> list[str]:
         ]
         for row in body["rows"]:
             lines.append(
-                f"| {_fmt(row['x'])} | {row['n']} | {_fmt(row.get('total'))} | "
+                f"| {_at(row['x'])} | {row['n']} | {_fmt(row.get('total'))} | "
                 f"{_fmt(row.get('size'))} | {_fmt(row['y'])} | {row['failed']} | "
                 f"{row['note'] or ''} |"
             )
@@ -760,7 +831,7 @@ def _data_table(body: dict, spec: dict) -> list[str]:
         if row.get("se") is not None:
             scatter = f"± {_fmt(row['se'])} (given)"
         lines.append(
-            f"| {_fmt(row['x'])} | {n} | {_fmt(row['y'])} | {scatter} | "
+            f"| {_at(row['x'])} | {n} | {_fmt(row['y'])} | {scatter} | "
             f"{row['failed']} | {row['note'] or ''} |"
         )
     return [*lines, ""]
@@ -830,16 +901,22 @@ def _closeness(close: dict | None) -> list[str]:
         "| --- | --- | --- |",
     ]
     for entry in close["laws"]:
+        still = ", ".join(
+            (f"{w['group']}: " if "group" in w else "") + f"{w['label']:g}"
+            for w in entry.get("silent") or []
+        )
+        but = f", but for {still}, of which it said nothing" if still else ""
         lines.append(
             f"| {entry['law']} | {_share(entry['worst_miss'], signed=True)} | "
-            f"{_share(entry['bound'])} |"
+            f"{_share(entry['bound'])}{but} |"
         )
     return [*lines, ""]
 
 
-def _share(value: float, signed: bool = False) -> str:
-    """A share of the value as a percentage, or as so many times the value when it is large."""
-    if not math.isfinite(value):
+def _share(value: float | None, signed: bool = False) -> str:
+    """A share of the value as a percentage, or as so many times the value when it is large. The
+    ledger holds None for a share without end: where y itself may be 0."""
+    if value is None or not math.isfinite(value):
         return "no finite bound (a setting's value too uncertain)"
     if abs(value) >= 10:
         return f"{1 + value:,.0f} times the value" if value > 0 else "below zero"
@@ -871,12 +948,12 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             eligible = "yes" if entry["eligible"] else f"no: {entry['reason']}"
             lines.append(
                 f"| {entry['name']} | {_fmt(entry['delta_bic'], 2)} | {_constants(fit)} | "
-                f"{_fmt(entry['r2'], 4)} | {eligible} |"
+                f"{_r2(entry)} | {eligible} |"
             )
         lines.append("")
         lines += _scatter_note((plan["body"].get("scatter") if plan else None) or {}, space)
     if plan and plan["body"].get("chosen"):
-        chosen = ", ".join(_fmt(float(c)) for c in plan["body"]["chosen"])
+        chosen = _list(plan["body"]["chosen"])
         names = plan["body"]["contenders"]
         why = (
             f"where {', '.join(names)} disagree most"
@@ -886,6 +963,7 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         if plan["body"].get("confirms"):
             why = f"kept aside by the question to confirm {plan['body']['confirms']}"
         lines += [f"Held-out settings chosen: {spec['x']} = {chosen}, {why}.", ""]
+        lines += _left_out(plan, spec)
     design = plan["body"].get("design") if plan else None
     if design:
         a, b = design["pair"]
@@ -923,8 +1001,8 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             pb = p["body"]
             for i, label in enumerate(pb["labels"]):
                 lines.append(
-                    f"| {pb['law']} | {_fmt(float(label))} | {_fmt(pb['y'][i])} | "
-                    f"{_fmt(pb['low'][i])} to {_fmt(pb['high'][i])} | {p['seq']} "
+                    f"| {pb['law']} | {_at(label)} | {_fmt(pb['y'][i])} | "
+                    f"{_band(pb['low'][i], pb['high'][i])} | {p['seq']} "
                     f"{_short(p['hash'])} |"
                 )
         lines.append("")
@@ -941,8 +1019,7 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             "| --- | --- | --- | --- |",
         ]
         for t in tests:
-            inside = f"{t['inside']} of {t['m']}" if t["m"] else "-"
-            lines.append(f"| {t['law']} | {t['status']} | {_fmt(t['p'], 2)} | {inside} |")
+            lines.append(f"| {t['law']} | {t['status']} | {_fmt(t['p'], 2)} | {_inside(t)} |")
         source = {t.get("errors") for t in tests if t.get("errors")}
         reference = sorted({t.get("reference") for t in tests if t.get("reference")})
         if "runs" in source:
@@ -959,9 +1036,10 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
                 "simulating the whole procedure under the law."
             )
         if "scatter" in source:
+            why = _without_errors((row.get("n") or 0) > 1 for row in held["body"]["rows"])
             lines.append(
-                "\nThe measurements carry no errors of their own (one run per setting), so each "
-                "law was tested against the scatter of the fitted points about it."
+                f"\nThe measurements carry no errors of their own ({why}), so each law was tested "
+                "against the scatter of the fitted points about it."
             )
         if "tallies" in source:
             lines.append(
@@ -974,10 +1052,10 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
         after = _scatter_note(body.get("scatter") or {}, body.get("space"))  # with held-out runs
         if after:
             lines += ["", *after[:-1]]
-        skipped = sorted({_fmt(float(s)) for t in tests for s in t.get("skipped", [])})
+        skipped = [_at(s) for s in sorted({float(s) for t in tests for s in t.get("skipped", [])})]
         if skipped:
             lines.append(f"\nNot tested (a run failed there): {spec['x']} = {', '.join(skipped)}.")
-        lines.append("")
+        lines += [*_notes(tests), ""]
     lines += _closeness(body.get("closeness"))
     combined = body.get("combined_ranking")
     if combined:
@@ -1018,12 +1096,8 @@ def _round(ledger: Ledger, verdict: dict, spec: dict) -> list[str]:
             "",
             "| Variant | Leading law | Verdict | Same law |",
             "| --- | --- | --- | --- |",
+            *_variants(robust),
+            "",
         ]
-        for v in robust:
-            lines.append(
-                f"| {v['variant']} | {v['leading'] or '-'} | {v['verdict']} | "
-                f"{'yes' if v['agrees'] else 'NO'} |"
-            )
-        lines.append("")
     lines += [f"Verdict entry {verdict['seq']} {_short(verdict['hash'])}.", ""]
     return lines

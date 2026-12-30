@@ -1,0 +1,37 @@
+# Answers tried on fresh runs
+
+research-loop 0.1.0, salts 123, 124, 125, 126, 127, 128, 129, 130, 704 questions.
+
+| Noise | Truth | Questions | Settled at first | Right name, stopped | Good answer, stopped | Bad answer, stopped | Findings that are bad | Fresh runs, of the answer's |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| normal | on the list | 60 | 57 | 1 of 38 | 1 of 57 | 0 of 0 | 0 of 57 | 19% |
+| normal | on no list | 132 | 67 | 0 of 14 | 0 of 65 | 0 of 0 | 0 of 67 | 18% |
+| normal | on the list, with a feature | 160 | 17 | 0 of 0 | 0 of 0 | 7 of 16 | 10 of 10 | 22% |
+| precise | on the list | 60 | 60 | 1 of 56 | 1 of 60 | 0 of 0 | 0 of 60 | 24% |
+| precise | on no list | 132 | 71 | 2 of 23 | 3 of 71 | 0 of 0 | 0 of 70 | 24% |
+| precise | on the list, with a feature | 160 | 26 | 0 of 0 | 0 of 0 | 18 of 26 | 8 of 8 | 24% |
+
+The same by the predictions' measures, in percent (D1 counts problems):
+
+|  | Came out | Control | Of |
+| --- | --- | --- | --- |
+| D1 | 0.0 | - | 704 |
+| G1 | 3.1 | 80.9 | 131 |
+| G2 | 2.0 | 60.5 | 253 |
+| G3 | 59.5 | 2.4 | 42 |
+| G4 | 97.6 | 73.2 | 254 |
+| G5 | 6.6 | 14.4 | 272 |
+
+Of 131 answers that named the truth, the test of the fresh runs gave p below 0.01 to 4 (3.1%), 0.05 to 13 (9.9%), 0.2 to 31 (23.7%).
+
+RESULT D1 0.000
+RESULT G1 3.053
+CONTROL G1 80.916
+RESULT G2 1.976
+CONTROL G2 60.474
+RESULT G3 59.524
+CONTROL G3 2.381
+RESULT G4 97.638
+CONTROL G4 73.228
+RESULT G5 6.618
+CONTROL G5 14.430

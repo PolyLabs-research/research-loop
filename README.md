@@ -4,19 +4,35 @@ Run your experiment, and the loop analyses it.
 
 You say how to run an experiment and which settings it may try. The loop runs it, fits every
 candidate law, works out which further measurements would best tell the laws apart, writes down
-what each law predicts there, makes those measurements, and judges. The answer is a named law
-with its constants and error bars, a verdict from measurements the fit never saw, and a report.
-Every prediction is recorded before the run that tests it, in an append-only, hash-chained
-ledger.
+what each law predicts there, makes those measurements, and judges. Sometimes the data identify a
+law. When all the candidates fail, the loop can still estimate how the outcome changes between
+measurements and mark the gaps it cannot resolve. It tries an answer on fresh runs where possible
+before writing it up as a numbered finding. Every
+prediction is recorded before the run that tests it, in an append-only, hash-chained ledger.
 
 This is lattice-lab's law-discovery loop with the lattices taken out. There the experiment was
 a cellular automaton and the question was always how settling time grows with grid size. Here
 the experiment is whatever you can run, and the question is "how does y depend on x".
 
+## What did choosing the next measurement buy us?
+
+In a test on 192 simulated problems, the loop made fewer mistakes than a good fixed plan, but
+also used more runs. We could check every answer because we knew the hidden curves.
+
+| Test | What happened | Where it fell short |
+| --- | --- | --- |
+| [Choosing where to measure](docs/going-on.md#beside-plans-that-stop-by-themselves) | The loop settled 132 questions correctly and 4 incorrectly. | Ten evenly spaced settings with an early stop gave 137 correct and 17 incorrect answers in about a quarter fewer runs. Four of six predictions failed. |
+| [Estimating a curve when no law fits](docs/lines-results.md) | On 400 questions the loop claimed 10% accuracy 308 times. In 302 of those cases that held at every setting it covered. | One narrow feature fell between measurements. The estimate was off by a factor of 1.84 there. |
+| [Checking answers on fresh runs](docs/findings.md) | Fresh measurements caught 25 of 42 wrong answers and stopped 5 of 253 good ones. | Of the final findings, 6.6% were wrong somewhere. Our target was at most 3%. |
+
+The fixed plan above had the most correct answers among ten plans we compared. The plan we chose
+before the test had seven settings and gave 125 correct and 17 incorrect answers. The difference
+between 132 and 125 was inconclusive. [Check the counts from the saved runs](#checking-the-results).
+
 ## Asking a question
 
 ```bash
-uv tool install --editable ~/Documents/dev/research-loop     # once: gives the `lab` command
+uv tool install --editable .     # from the repository root, gives the `lab` command
 ```
 
 A question is a small file, beside the experiment it asks about:
@@ -58,7 +74,7 @@ do about what it sees, what to ask next, and when to stop.
 id = "exit-time"
 x = "side of the square"
 y = "steps to leave"
-range = [4, 100]                         # whole numbers; [4, 100, 2] would mean even ones only
+range = [4, 100]              # whole numbers; [4, 100, 2]: even ones; [4, 100, 0]: any number
 
 [experiment]
 kind = "function"
@@ -66,7 +82,7 @@ function = "experiment.py:run"
 ```
 
 ```bash
-lab go exit-time.toml --runs 6000        # or --minutes 30, of the experiment's own time
+lab go exit-time.toml --runs 6000        # or --minutes 30, of the experiment's own time; or --spend 5
 ```
 
 This is what it did with that, unasked (shortened):
@@ -97,7 +113,20 @@ what the rest would cost. Before it gives an answer it tries it where the runs s
 it, and goes back to the first settings to see that the experiment has stayed the same. The plan,
 its reason, its price and every prediction are in the ledger before the runs.
 
-**What you get.** One of four answers: `found`, `known`, `inconclusive` or `none fits`; what goes
+**When no law and no curve fits**, it measures y all the same: each setting until its own runs give y
+there, and straight lines from one to the next, with a closer look wherever y may jump or bend between
+two of them. That is a description: it says what y is, and names no law. It was tried on 400 questions
+about twenty kinds of made-up curve that no law here describes, with at most 1,500 runs each. In 308 it
+said that it knew y to 10%, and in 302 of these that was so at every setting that it spoke of (in 110 of
+the 308 it leaves short stretches open, together 9% of the settings at most). Once it was badly wrong: a
+narrow layer lay between two settings, and y was off by a factor of 1.84 there. An exploratory comparison
+found a similar result with forty evenly spaced settings, measured until their error bars were small.
+That plan gave 293 right answers and 13 wrong ones, using 10% fewer runs. Where each setting had an offset of its own,
+as another day or batch can give it, it did worse: in 35 of 240 questions it said nothing of y, and in 47 of
+the others y was further off somewhere than it said ([docs/lines-results.md](docs/lines-results.md)).
+
+**What you get.** One of four answers: `found` (a law is named), `known` (what y is, to the
+tolerance), `inconclusive` or `none fits` (as a rule with y as well as it could be measured); what goes
 with it (what was left out, how far apart the settings are, how close the runs alone hold y whatever
 the law); and what is there for the next test:
 
@@ -113,15 +142,66 @@ have can be the start: with a `range` it says which rows to add, and without one
 there and needs no `--runs`. A person can be the one who measures: it says what it needs, and waits.
 
 When every y is above zero it works on the log scale. Then y is the geometric mean of the runs,
-their typical value, and errors are shares of it. For the plain average set `space = "linear"`. Give
-y in a unit in which it lies between about 0.02 and 20,000: far from that the errors of some laws come
-out too small (it says so).
+their typical value, and errors are shares of it. For the plain average set `space = "linear"`. x and
+y may be given in any unit: the same experiment told in others is asked, measured and answered in the
+same way.
+
+An experiment whose runs cost money can say how much: with `cost = "$"` in `[experiment]` every run
+returns `{"y": ..., "cost": ...}`, and `lab go --spend 5` plans by the price of a run at each setting
+and begins none once the 5 are spent.
 
 In a registered test on 192 questions whose truths it had not met it settled 125 rightly and 2 wrongly
 (off by 10.04% and 13.5%, where it had said 10%); as many runs shared evenly over settings fixed
-beforehand settled 93 rightly and 2 wrongly. [docs/going-on.md](docs/going-on.md) has the rest, and
-what it cannot see; [examples/settling-times-go](examples/settling-times-go) is the first real
-question put to it, with its reports.
+beforehand, and read once, settled 93 rightly and 2 wrongly. Fixed settings that are measured until the
+same analysis is settled are a stronger comparison. In the [second test](#what-did-choosing-the-next-measurement-buy-us),
+`lab go` had no clear advantage in the number of correct answers.
+[docs/going-on.md](docs/going-on.md) gives the full comparison.
+[examples/settling-times-go](examples/settling-times-go) is the first real question put to it, with
+its reports.
+
+### The last step: it is tried once more, and written up
+
+An answer was chosen, out of many, because it fits the runs so well. So when `lab go` has one it makes
+more runs, at settings that nothing was measured at, a quarter as many as the answer rests on. What the
+answer says of them is in the ledger first. They chose nothing, so they are the one test of the answer
+that the search for it cannot have flattered. What was claimed is what is judged: a law that was named
+has to fit them, and y that is "known to 5%" may not turn out further off than that.
+
+- If they speak against it, it is no finding. The question goes on with those runs, once, and the
+  report of the first answer says at its top that it did not hold.
+- If they agree, it becomes a finding: `lab/findings/F1-exit-time.md`, with its chart, and a line in
+  `lab/findings/README.md`, the list of them all. It says what was found in plain words and where it
+  does not hold, what was expected and how that came out, what the fresh runs showed and how large a
+  miss they would have shown; it keeps apart what was measured, what follows if the law is right and
+  what nobody has looked at; and it says what would overturn it, what more would cost, and how to do it
+  all again.
+- It is held against the findings before it about the same experiment. The same again is not a new one.
+  One that covers the old one's range and is sharper, reaches further or says something else takes its
+  place, and the old one then says so. Later runs that speak against a finding put it in doubt.
+
+Everything in it comes from the ledger, which keeps the sha256 of the text: `lab verify` says when the
+file is not what was written.
+
+In a registered test on 704 made-up experiments this step stopped 25 of 42 wrong answers and 5 of 253
+good ones. Findings that were wrong somewhere came to 6.6%, where the answers without it came to 14.4%
+and at most 3% had been hoped for: a narrow stretch where y does something else can still slip through.
+[docs/findings.md](docs/findings.md) has the details, and
+[examples/asking-claude](examples/asking-claude) the first questions it was used on that cost money.
+
+**What you expect** can be written in the question before anything is measured, and is scored with the
+answer, whichever way it comes out:
+
+```toml
+[[expect]]
+says = "the exponent is 2"
+constant = "b"            # or: law = "power" (this law is named), at = 50 (what y is there)
+at_least = 1.9
+at_most = 2.1
+sure = 75                 # in percent, if you like: do three in four of these hold in the long run?
+```
+
+`lab writeup` does this step for answers that were given without it (`lab go --no-writeup`), and
+`lab writeup F1 --runs 100` tries a finding on fresh runs that had none.
 
 ## Four kinds of experiment
 
@@ -144,6 +224,10 @@ the ledger shows the order the loop kept and cannot show that nobody had looked.
 An experiment returns a number, `None` for a run that failed, a pair (y, its standard error),
 or a dict with `"y"`. A setting where a run failed is reported and left out of every fit and
 test: it never counts for or against a law.
+
+A function can import what lies beside its file, as a script can. Name such files under
+`[experiment]`, as in `files = ["helper.py"]`: a change in them is then noticed like a change in the
+experiment itself.
 
 ### Counts and successes
 
@@ -197,6 +281,11 @@ its error and a test that it is 0, first over the fit settings and again with th
 `scatter = "pooled"` in the question brings the one variance back, and the report then says in
 bold when the runs do not scatter alike. Robust summaries (`robust = true`) are pooled. Runs
 that are not repeated have no scatter to follow, and are judged as before.
+
+One case is not covered: y that comes out the very same in one part of the range and scatters in the
+other, as when nothing at all happens below a threshold. The scatter of the noisy part is then taken
+for less than it is, and `lab ask` refused a true step in 9 of 80 such questions (in 18 with one
+variance for all), where one in a hundred is meant. `lab go` refused it in none of 18.
 
 ### Several groups
 
@@ -268,7 +357,7 @@ laws = ["shifted_power", "edge"]          # library names and names defined belo
 
 [own_laws.edge]
 formula = "c + a*x**(-2/3) + d/x"         # in x and the constants named in `start`
-start = { c = 2.0, a = -4.0, d = 1.0 }    # the constants, and where the fit starts
+start = { c = 2.0, a = -4.0, d = 1.0 }    # the constants, and about where to look for them
 ```
 
 Two uses. **A constant held at a known value**: a number written into the formula stays as it
@@ -278,10 +367,18 @@ that is the same for x and 1/x.
 
 An own law is fitted, ranked, tested on held-out settings and reported like any other, and is
 recorded with the question, so a report rebuilt from the ledger still says what the name
-stands for. Two cautions. A library law works out where to start from the data; an own law
-starts where `start` says, so give values of the right size and sign. And the self-check
-below measured how often the loop names the right law among the library's laws; it says
-nothing about a law you add.
+stands for. Two cautions. A library law works out where to start from the data; an own law is
+looked for from where `start` says, and from a few places beside that when no more than two of
+its constants sit inside a power, an exponential or the like (one that is a place in x, as where
+a step or a peak lies, or a scale of it, as how long a decay takes, across the settings
+themselves). So give values of about the right size, and of the right sign. (A law whose
+constants cannot be told from the runs is not judged. `lab go` says so of one on your list that
+would have fitted, and of the others when no law fits. And where two like parts of a law can
+change places, as two steps
+can, a fit may call either the first: what you expect of a constant by its name is then only
+judged if it comes out the same both ways.) And the self-check
+below measured how often the loop names the right law among the library's laws; it says nothing
+about a law you add.
 
 Holding a constant sharpens the others only as far as the fit's weights allow. When a
 setting's scatter changes a great deal while its value hardly moves, have the experiment
@@ -294,12 +391,12 @@ built for, a limit approached as x**(-2/3) (tests/test_own_laws.py), the limit's
 
 | Verdict | Meaning |
 | --- | --- |
-| found | One law passed its held-out test, no rival as simple is within 10 BIC points on all the data, and the verdict survives dropping the smallest settings and each setting in turn |
-| known | (`lab go`) No single law, but y is known to within the tolerance everywhere in the range, whichever of the laws and curves still standing is right; or one law, though it does not fit exactly, is shown to be that close at every setting measured |
+| found | One law passed its held-out test. No rival as simple comes within 10 BIC points of it on all the data (BIC scores a fit and counts its constants), and no law that failed the test, or could not be tested, fits all the data better by that much. And the verdict survives leaving out the smallest settings, and each setting in turn |
+| known | (`lab go`) No single law, but y is known to within the tolerance over the range. Either that is so whichever of the laws and curves still standing is right. Or one law, though it does not fit exactly, is shown to be that close at every setting measured. Or no law fits, and straight lines between the settings give y, if nothing sudden happens between two of them. Where y may jump between two settings the answer names them, and says that what it does in between is not known |
 | fragile | A law passed, but the verdict changes when some fitted setting is left out |
-| inconclusive | Laws that passed are too close to call, or nothing could be tested |
-| approximate | No law passed its held-out test exactly, but one law's recorded predictions provably came within the question's `tolerance` of every held-out setting (only with a tolerance set) |
-| none fits | Every candidate's held-out predictions were rejected, or none fits the data at all |
+| inconclusive | No answer yet. Several laws passed and are too close to call; or nothing could be tested; or the one that passed fits all the data far worse than one that was rejected or could not be tested; or none passed, and one that could not be tested fits everything measured. `lab go` also says so when the experiment does not stay the same, and then says nothing of y |
+| approximate | No law passed its held-out test exactly, but one law's recorded predictions came, with 95% confidence, within the question's `tolerance` of every held-out setting (only with a tolerance set) |
+| none fits | Every candidate's held-out predictions were rejected, or none fits the data at all. `lab go` also says how they miss and, as a rule, y as well as it could be measured |
 | awaiting | Not a verdict: the loop is waiting for measurements. Ask again when they are in |
 
 Inconclusive is the common answer on hard cases, and is meant to be. `lab laws` lists the laws
@@ -387,7 +484,8 @@ ledger when asked again. A question that has been answered is not run again; `--
 anew, and the ledger counts every question asked, since asking many turns up chance fits.
 
 ```bash
-lab go q.toml --runs 2000   # go on by itself, from whatever has been measured
+lab go q.toml --runs 2000   # go on by itself, from whatever has been measured, and write it up
+lab writeup         # write up answers that have not been; lab writeup F1 --runs 100 tries one again
 lab relate q.toml   # which settings tell about which others (when no law fits)
 lab verify lab      # no entry edited; predictions before runs; sample records made again
 lab report          # rebuild the last report from the ledger alone
@@ -451,7 +549,8 @@ Michaelis and Menten's, is not in the library, inconclusive. It named no wrong l
 - Groups are pooled to find the law only for values with repeated runs; counts, successes,
   robust summaries and single runs are asked group by group, and their constants are not
   compared. Pooling takes the groups to follow one form of law.
-- Only the report of `lab go` has a plot.
+- Only the reports and findings of `lab go` have a plot. What `lab ask` and `lab relate` find is not
+  numbered or written up.
 - `lab go` reads plain values, one group at a time (it asks each group in turn and does not
   compare their constants): no counts, successes or medians, and errors that an experiment gives
   with its values are kept and not used. It chooses settings of one x: it does not vary a second
@@ -473,12 +572,32 @@ lab new first-study && python studies/first-study/study.py register   # then com
 
 [docs/design.md](docs/design.md) describes both halves and what came from where.
 
+## Checking the results
+
+From the repository root with Python 3.12 and [uv](https://docs.astral.sh/uv/), use the
+following commands to score the stored results. These checks make no paid model calls.
+
+```bash
+uv sync --python 3.12
+uv run python scripts/plans_study.py tell docs/plans-registered.jsonl
+uv run python scripts/lines_study.py tell docs/lines-registered.jsonl docs/lines-registered-again.jsonl
+uv run python scripts/findings_check.py --judge docs/findings-check.jsonl
+uv run python scripts/choosing_together.py tell docs/choosing-together.jsonl
+uv run lab verify examples/asking-claude/lab --rerun 0
+```
+
+The [880-question comparison](docs/missing-law.md#which-settings-a-round-is-given) explains why
+we kept the existing planner. The [Claude example](examples/asking-claude) includes its publication
+notes and the limits of checking a record of calls whose answers can change.
+
 ## Developing
 
 ```bash
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e . pytest ruff
-.venv/bin/python -m pytest -q
+uv sync --python 3.12
+uv run python -m pytest -q
 ```
 
-Python 3.12. Depends on [Kepler](https://github.com/PolyLabs-research/kepler) (pinned to a git
-commit), numpy and scipy. A ledger written by lattice-lab verifies here.
+The dependency on [Kepler](https://github.com/PolyLabs-research/kepler/commit/b8ae11f7745e34d97354bf8bdf8e88f209913349)
+is pinned to commit `b8ae11f` in [pyproject.toml](pyproject.toml). This revision includes the
+changes for measurement units and for fits at the limit of a law. A ledger written by
+lattice-lab verifies here.

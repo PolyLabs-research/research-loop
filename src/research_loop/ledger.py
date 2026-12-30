@@ -18,6 +18,7 @@ A study's ledger holds these kinds, in the order a study writes them:
     run_resumed    an interrupted run continues: where the records file ends now
     observations   what the run measured: rows, and the offset and hash of every record used
     verdict        the judgement, citing the predictions, the run and the observations
+    finding        an answer written up: what it rests on, and the sha256 of its text
 
 (`plan` is what `lab go` writes before each round, and what lattice-lab's own ledgers hold.) A
 project's data ledger (`research_loop.data`) is the same file format with kinds of its own.
@@ -51,6 +52,8 @@ GENESIS = "0" * 64
 KINDS = (
     "question", "run_started", "run_resumed", "observations", "plan", "prediction", "verdict",
     "sharing",  # which constants a question's groups share (research_loop.groups)
+    "repeated",  # some runs that an answer rests on, made once more (research_loop.findings)
+    "finding",  # an answer of `lab go`, written up (research_loop.findings)
 )  # fmt: skip
 
 
@@ -231,8 +234,10 @@ class Ledger:
             "body": clean(body() if callable(body) else body),
         }
         entry["hash"] = entry_hash(entry)
+        told = canonical(entry)
+        entry = json.loads(told)  # as whoever opens the file will have it, its keys in order
         if f is not None:
-            line = (canonical(entry) + "\n").encode()
+            line = (told + "\n").encode()
             f.write(line)
             f.flush()
             os.fsync(f.fileno())
@@ -311,14 +316,19 @@ def _group_order(ledger: Ledger, verdict: dict) -> list[str]:
     return problems
 
 
-def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
+def check_order(
+    ledger: Ledger, directory: str | Path, about: set[str] | None = None
+) -> list[str]:  # fmt: skip
     """The order check: every verdict cites predictions written before the run that tested
     them, that run started before its observations and the verdict, and every record those
     observations used lies past the end the records file had when the run started, with the
-    content its hash says. Empty when every verdict passes."""
+    content its hash says. Empty when every verdict passes. `about`: the hashes of the questions to
+    look at (all of them, if left out)."""
     directory = Path(directory)
-    problems = _records_as_used(ledger, directory)
+    problems = _records_as_used(ledger, directory, about)
     for verdict in ledger.of("verdict"):
+        if about is not None and verdict["body"].get("question") not in about:
+            continue
         cites = verdict["body"].get("cites") or {}
         if cites.get("group_verdicts"):
             problems += _group_order(ledger, verdict)
@@ -328,39 +338,59 @@ def check_order(ledger: Ledger, directory: str | Path) -> list[str]:
             continue
         if not cites.get("run_started"):
             continue  # nothing was tested: no run to order
-        where = f"verdict {verdict['seq']}"
-        try:
-            run = ledger.get(cites["run_started"])
-            observed = ledger.get(cites["heldout_observations"])
-            predictions = [ledger.get(h) for h in cites.get("predictions", [])]
-        except (KeyError, LedgerError) as exc:
-            problems.append(f"{where}: cites a missing entry ({exc})")
-            continue
-        if run["kind"] != "run_started" or observed["kind"] != "observations":
-            problems.append(f"{where}: cites entries of the wrong kind")
-            continue
-        if not predictions:
-            problems.append(f"{where}: a run was judged without any prediction")
-        for prediction in predictions:
-            if prediction["kind"] != "prediction":
-                problems.append(f"{where}: cites entry {prediction['seq']} as a prediction")
-            elif prediction["seq"] >= run["seq"]:
-                problems.append(
-                    f"{where}: prediction {prediction['seq']} was written after the run it "
-                    f"was tested by started (entry {run['seq']})"
-                )
-        if not run["seq"] < observed["seq"] < verdict["seq"]:
-            problems.append(f"{where}: run, observations and verdict are out of order")
-        problems += _records_order(where, directory, run, observed)
-        problems += _used_once(ledger, where, cites, observed)
+        for tested in (cites, *(cites.get("beside") or [])):  # (runs made in two goes)
+            problems += _one_order(ledger, verdict, cites, tested, directory)
     return problems
 
 
-def _records_as_used(ledger: Ledger, directory: Path) -> list[str]:
+def _one_order(
+    ledger: Ledger, verdict: dict, cites: dict, tested: dict, directory: Path
+) -> list[str]:  # fmt: skip
+    """The order of a verdict's predictions, a run that tested them, and its observations."""
+    where, problems = f"verdict {verdict['seq']}", []
+    try:
+        run = ledger.get(tested["run_started"])
+        observed = ledger.get(tested["heldout_observations"])
+        predictions = [ledger.get(h) for h in cites.get("predictions", [])]
+    except (KeyError, LedgerError) as exc:
+        return [f"{where}: cites a missing entry ({exc})"]
+    if run["kind"] != "run_started" or observed["kind"] != "observations":
+        return [f"{where}: cites entries of the wrong kind"]
+    if not predictions:
+        problems.append(f"{where}: a run was judged without any prediction")
+    for prediction in predictions:
+        if prediction["kind"] != "prediction":
+            problems.append(f"{where}: cites entry {prediction['seq']} as a prediction")
+        elif prediction["seq"] >= run["seq"]:
+            problems.append(
+                f"{where}: prediction {prediction['seq']} was written after the run it "
+                f"was tested by started (entry {run['seq']})"
+            )
+    if not run["seq"] < observed["seq"] < verdict["seq"]:
+        problems.append(f"{where}: run, observations and verdict are out of order")
+    problems += _records_order(where, directory, run, observed)
+    return problems + _used_once(ledger, where, cites, observed, _gone(ledger, verdict))
+
+
+def _gone(ledger: Ledger, verdict: dict) -> set[tuple[float, int]]:
+    """The rows that a question found taken out of its file. Those after them move up a number, so
+    a row made since can have the number of one that was fitted and is there no more."""
+    try:
+        going = ledger.get(verdict["body"]["question"])["body"].get("going") or {}
+    except (KeyError, LedgerError):
+        return set()
+    return {(float(x), int(seed)) for x, seed in going.get("gone") or []}
+
+
+def _records_as_used(
+    ledger: Ledger, directory: Path, about: set[str] | None = None
+) -> list[str]:  # fmt: skip
     """Whether every observations entry's records are there and say what the entry says: their
     hashes, and the (x, seed, y) that the fits used (`taken`)."""
     problems, files = [], {}
     for entry in ledger.of("observations"):
+        if about is not None and entry["body"].get("question") not in about:
+            continue
         body, refs = entry["body"], entry["body"].get("records") or []
         try:
             name = ledger.get(body["run"])["body"].get("records_file")
@@ -396,7 +426,7 @@ def _rows_agree(rows: list[dict], taken: list) -> bool:
         y = [v for x, _, v in taken if float(x) == float(row["x"]) and v is not None]
         if row["n"] != len(y):
             return False
-        if y and not math.isclose(row["y"], math.fsum(y) / len(y), rel_tol=1e-9, abs_tol=1e-300):
+        if y and abs(row["y"] - math.fsum(y) / len(y)) > 1e-9 * max(map(abs, y)):
             return False
     return True
 
@@ -410,7 +440,9 @@ def _runs_used(entry: dict) -> set[tuple[float, int]]:
     return {(float(r["x"]), int(r["seed"])) for r in refs if {"x", "seed"} <= set(r)}
 
 
-def _used_once(ledger: Ledger, where: str, cites: dict, observed: dict) -> list[str]:
+def _used_once(
+    ledger: Ledger, where: str, cites: dict, observed: dict, gone: set = frozenset()
+) -> list[str]:  # fmt: skip
     """No run that tested the predictions had already been fitted: a setting may be measured
     again, with runs that nobody had made."""
     tested, fitted = _runs_used(observed), set()
@@ -419,7 +451,7 @@ def _used_once(ledger: Ledger, where: str, cites: dict, observed: dict) -> list[
             fitted |= _runs_used(ledger.get(digest))
         except LedgerError as exc:
             return [f"{where}: cites a missing entry ({exc})"]
-    both = sorted(tested & fitted)
+    both = sorted((tested & fitted) - gone)
     if not both:
         return []
     x, seed = both[0]

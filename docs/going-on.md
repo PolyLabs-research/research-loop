@@ -5,6 +5,11 @@ number of runs, shared evenly over settings fixed beforehand, settled 93, and `l
 28. It was wrong twice, by 10.04% and by 13.5% where it had promised 10%. All five marks, written
 before the run, were passed (25 December 2026).**
 
+**That plan was read once. Fixed settings that are measured until the same analysis is settled do
+better: put to the same truths with new numbers on 28 December, the best such plans settled as many
+questions rightly as `lab go` does. They were wrong more often, 9 to 29 times in 192 against 4
+([below](#beside-plans-that-stop-by-themselves)).**
+
 `lab ask` answers a question with the settings somebody chose, and stops when they are used up. In
 its last registered run ([missing-law.md](missing-law.md)) 424 of 660 questions ended inconclusive,
 often with the next measurement plain to see. And what comes after an answer has been a person's
@@ -35,7 +40,8 @@ half the tolerance, because runs that tell two laws apart best sit at the ends o
 ripple in the middle does not show. The *last test*: the furthest setting, kept aside from the start.
 
 **It takes the first way it can pay for in full.** A name; else y to the tolerance; else y as well as
-the money allows, checked and tested to that, and said to be no better.
+the money allows, checked and tested to that, and said to be no better. When it can pay for none of
+them it does not stop before it has measured where it knows least, and at the setting kept aside.
 
 **Nothing is claimed without a passed last test**, and a pass counts only until one of the law's later
 predictions fails. When the test fails, what the setting showed is believed: the laws are fitted
@@ -53,17 +59,71 @@ the next question, asked on what is left.
 
 **A law need not be exact to be an answer.** With runs enough every law of a real system fails. When
 none fits, but one is shown to be within the tolerance at every setting measured, by that setting's
-own runs, and in a last test, y is known all the same, and the law is said not to fit.
+own runs, and in a last test, y is known all the same, and the law is said not to fit. If such a law can
+go another way between two settings and still come as near to them all, as a step can, the answer names
+the two.
+
+**And no law is needed to know y.** When none comes near, settings that reach across the range are
+measured until their own runs give y there to the tolerance, whatever any law has to say, and straight
+lines are drawn from one to the next (on log-log paper, where everything is above zero). Nothing is
+fitted, and the other settings that were measured only have to agree. How far y may leave a line
+between two settings is judged by how it bends around them, and twice that is allowed for; where it
+comes to more than the tolerance, the setting half-way is measured as well. So it is where a line is
+steeper, or less steep, than both beside it: that is how a jump would show. The loop then goes half-way
+again and again, until the jump lies between two settings close together, and says that what y does
+between those two is not known. The last test is at three settings that nobody has measured, half-way
+in the widest gaps that are left (at up to ten for an outcome that repeats exactly, where one run tells
+all). If what may be spent pays for all of that, y is "known" and no law is named. If it pays only for
+a rougher level, the verdict stays "none fits", with y to that level and the price of the tolerance. A law
+or curve that would fit, but whose constants cannot be told from the runs, is named as not judged; and so
+is one on the question's list where another law was found.
+
+**A law that fits can leave a stretch open as well.** Where y jumps between two settings, a step passes
+both whether it climbs slowly in between or all at once: its constants are at a limit, and the runs only
+bound them. Kepler says between which settings that is so. Nothing the law gives there is taken for
+known, and no last test and no fresh run is made there, for it would test nothing. The next runs go
+half-way across, again and again, as long as what y may do there comes to more than the tolerance: down to
+two settings an eighth of a step of the check apart (about 5%), and from there on down to neighbours where
+the settings come in steps and no more than eight of those are left. The answer is then given for the rest
+of the range and names what is left: y goes from this to that between these two settings, and how is not
+known. Where no setting lies in between it says that y goes from one to the other at once. A run made in
+such a stretch does speak against a law that can go through all the others in no way that passes it as well.
+
+An outcome that is the same every time is taken as known to a millionth of its size and no better. Two steps
+that differ in the last digits alone are one answer then, and the stretch that both leave open is told like any
+other. Without that the one that the fit happened to end at, of all the steps that pass, looked like the
+only one.
+
+**Where no setting tells how y is at another, a line says nothing.** So it is when the misses go by
+classes of settings, when y is back where it was right beside the setting that misses most, or when y
+at two settings or more is far from what those right beside them give: y goes by something else than
+how large x is. No lines are drawn then. But a range of forty settings or fewer needs none: each of
+them is measured, when what may be spent pays for that, and y is known at every one.
+
+**Each setting may have something of its own.** How much a language model writes can hang on the very
+number it was asked about, and how long a program takes on how its data happen to lie. From one setting
+to the next y then goes up and down by more than its runs explain, it does so for good, and no setting
+tells it of another. A y that goes fast, or in many steps, looks the same from afar, but two settings
+right beside one another are then all but the same. So when the settings look like that, eight are
+chosen for where they lie, and not for what y does there, and one more is measured right beside each.
+(Right beside those that stand out most there is a step more often than not.) When the two of a pair
+differ as well, the settings that stand out most are visited again, for what all runs of one visit share
+does not come back. What is still there then is counted into how far y may lie from the lines, and told
+with its size: as a fact when the pairs differ by more than their runs and their visits can explain,
+and else as something that is allowed for. No number of runs elsewhere makes such an answer finer, and
+the loop does not buy them. It measures every setting there is, when what may be spent pays for that.
+Where the runs are used up before y is known to any level, what the pairs showed is told all the same.
 
 **The experiment has to stay the same.** The runs of a step are made in mixed order over its settings,
 and the check goes back to two of the first settings. When what a setting gives goes with when it was
 measured, the same is measured once more; if that goes on, nothing is claimed. After what looks like
 a warm-up the question is asked anew of runs made from then on.
 
-**Runs that repeat exactly** are made once a setting, but not on faith: across the whole range no
-setting is further than a step of the check from one that was measured twice and gave the same. A law
-is then named only if it gives every value measured. At a setting that was not measured such an
-outcome can do anything, and the answer says so.
+**Runs that repeat exactly** are made once a setting, but not on faith: three settings have to agree
+with themselves first and give three different values (or five settings, when there are only two
+values), and across the whole range no setting is further than a step of the check from one that was
+measured twice and gave the same. A law is then named only if it gives every value measured. At a
+setting that was not measured such an outcome can do anything, and the answer says so.
 
 **Every step is a prediction first**, as in the rest of this package: the plan with its reason and its
 price, and every law's prediction, are in the ledger before the runs that test them, and every run
@@ -208,23 +268,95 @@ By what the truth was (settled rightly / settled wrongly / none fits, of the que
 
 ### Since then
 
-Nothing that decides has been changed. What is published is the version that was tested, with a
-shorter line under its charts, one more remark, and one hole closed: an experiment is now always run
-from its file as it is. Python's own store of compiled code goes by the second a file was written in
-and its length, so an edit right after a run, to a text of the same length, went unseen.
+**The day after the run** nothing that decides was changed. What was published then is the version that
+was tested, with a shorter line under its charts, one more remark, and one hole closed: an experiment
+is now always run from its file as it is. Python's own store of compiled code goes by the second a file
+was written in and its length, so an edit right after a run, to a text of the same length, went unseen.
 
-The remark is for a fault found the night after. The error of a law's constant comes out too small
+The remark was for a fault found that night. The error of a law's constant comes out too small
 beside a constant of a very different size, and so it depends on the unit of y. The same data were
 read in fifteen units, 318 fits of 26 laws and curves in each, and compared with y at its own size,
 1 to 32. A hundred times smaller or larger, 1% of the fits came out otherwise (an error at least 5%
 too small, a score off by half a point, a law refused); a thousand times, 5% to 6%; a million times,
-19% and 31%; a thousand million times, six in ten. So `lab go` says when y lies outside 0.02 to
-20,000, and by what to divide or multiply it. `lab ask` has the same fault, and no such remark.
+19% and 31%; a thousand million times, six in ten. So `lab go` said when y lay outside 0.02 to
+20,000, and by what to divide or multiply it.
 
-A mend was written and taken out again. It also gave one curve its full error where the registered
-version had left a direction out (a power law that changes exponent, with nothing measured beyond the
-change), and with few runs the loop then gave up early. That may be put right as well, but it would
-have been another loop than the one that was tested.
+**Then the units were put right**, and the remark is gone. The fault was in Kepler, and in many more
+places than the one that showed: where a fit starts, when it stops, how its slopes are taken, which
+constants are said to be told apart (its benchmark/HISTORY.md, 25 December 2026). The loop had some of
+its own: settings are now counted in steps of the range and not in ones, chance picks settings by
+their place in it, and a table, a chart or a sentence reads the same in any unit. One experiment told
+in seven pairs of units (lengths in thousandths, in a thousand millions and in miles; outcomes in
+millionths, thousand millions and feet) is asked for the same runs, in the same order, and answered in
+the same words: eleven kinds of truth, run by run. One rule goes by the numbers as they are written,
+and is meant to: a range whose two ends are whole numbers means whole settings.
+
+**And an answer is tried on fresh runs before it is written up** ([findings.md](findings.md)). The marks
+above are of the loop without that step. It decides nothing about how an answer is reached, but
+an answer that fails there is taken back, and the question goes on.
+
+**When no law fits, y is told all the same**, as a rule, since 26 December 2026. In the run above the 60
+questions of `lab go` that ended with "none fits" said how the laws miss, and nothing of y. What it does
+now is under *How it decides* ("no law is needed to know y"). The marks above are of the loop without it.
+It had sealed tests of its own on 28 December: 400 questions about twenty kinds of curve that people meet
+and no law of the library describes, with at most 1,500 runs each. In 308 it said that y was known to 10%.
+302 of these were good and 6 bad: within a factor of 1.1 at every whole number, but for those that the
+answer itself leaves open. (The run above took a share of y, and left nothing out.) In 83 more it gave y to
+a rougher level, which held at every setting in 81, and in 9 it said nothing of y. That is as good as the
+best plain design, and no better. As many runs on 40 even settings, with a gap left open where y steps out of
+line, are within 10% wherever they speak in 340 of the 400, and `lab go` in 346. And 40 even settings that are
+measured until their own error bars are small say "known" in 306, which is so in 293, for 10% fewer runs. Of
+fourteen other such designs each was clearly wrong more often or right less often, so what `lab go` saves is
+picking one ([lines-results.md](lines-results.md)).
+
+**A law at its limit is told as one**, since 27 December 2026 and with the Kepler of that day. Before, a
+step whose rise fell between two settings was refused as a law, or was given errors far too small
+for what lies between the two, or errors so large that the answer said nothing of y anywhere, whichever
+way the scatter of the settings beside it happened to fall.
+
+### Beside plans that stop by themselves
+
+The plan of the registered run had fourteen settings and was read once, at the end. That is a weak
+rival. On 28 December ten others were put to the same sixteen truths, with new numbers (192 questions,
+salts 2831 and 2832): 7, 10, 14, 20 or 28 evenly spaced settings, all measured round after round and
+read after each by the loop's own analysis, until that is settled ("once") or says the same twice
+running ("twice"), within the runs that `lab go` may spend. An answer had to speak of nine tenths of
+the range to count. Six guesses were written down and sealed first. **Four of them failed**, the main
+one among them: that `lab go` would settle at least 20 more questions rightly than seven settings that
+stop at the second verdict, the best plan of an earlier look. It settled 7 more, which is no more
+than chance (p = 0.3).
+
+| Way | Settled, right to 10% everywhere | Settled, not so | Of these, off by more than 20% | Right name | Wrong name | Runs a question |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`lab go`** | **132** | **4** | 0 | 52 | 0 | 2,064 |
+| 7 settings, once | 125 | 29 | 18 | 42 | 5 | 1,417 |
+| 10, once | 137 | 17 | 6 | 48 | 2 | 1,562 |
+| 14, once | 116 | 23 | 8 | 48 | 3 | 1,668 |
+| 20, once | 110 | 25 | 10 | 51 | 4 | 1,811 |
+| 28, once | 110 | 28 | 10 | 52 | 5 | 1,585 |
+| 7, twice (named beforehand) | 125 | 17 | 13 | 44 | 2 | 1,838 |
+| 10, twice | 126 | 10 | 2 | 50 | 0 | 1,888 |
+| 14, twice | 109 | 9 | 1 | 51 | 1 | 1,981 |
+| 20, twice | 93 | 14 | 5 | 49 | 1 | 2,066 |
+| 28, twice | 74 | 15 | 4 | 45 | 1 | 1,965 |
+
+- **Choosing the settings does not settle more questions.** Ten evenly spaced settings that may stop
+  do as well, for a quarter fewer runs. The lead of 125 to 93 above came from the rival's being read once.
+- **It makes the answers safer.** Of what `lab go` settled 2.9% was wrong, as had been guessed (at most 5%);
+  of what the plan named beforehand settled, 12%. Its four wrong answers are off by 12.5% at most;
+  the plans' worst are off by 35% to a factor of 4.4. Eight of the ten plans were wrong more often than
+  chance explains. Two were not: ten and fourteen settings that stop at the second verdict (10 and 9 wrong,
+  p = 0.07 and 0.27), which settle 126 and 109 rightly. This comparison was looked at afterwards and was no
+  guess. The checks across the range, the last test and the try at breaking an answer are what the plans do
+  not have. Which of these does it was not looked into.
+- Seven settings had looked best before and did not come out so: which number is good is not known
+  beforehand.
+- The other guesses: at least 10 more right than the best of the ten (5 fewer: failed); where the law is
+  known, at most 6 more right than seven settings (7: failed) and at most 5 more right names (8: failed), for at
+  least a fifth more runs (22%: held).
+
+So nothing more is spent here on how the loop chooses its settings. `scripts/plans_study.py` is the
+program, and `docs/plans-registered.jsonl` has the answers.
 
 ## On a real experiment
 
@@ -234,10 +366,60 @@ expectations written first, and fresh soups run afterwards to check. It was with
 truth at fifteen sizes, for 14 minutes of one core. For the second rule it first said that the runs
 allowed would not do and what enough of them would cost. Two of the four expectations failed.
 
+[examples/asking-claude](../examples/asking-claude): how much a language model writes to multiply two
+numbers, and how many words it says there are in a list. Every run is a call that costs money, and the
+loop planned by that: $1.50 of the $9 allowed. No law fits either of them over the whole range, and
+that is all it had to say of the second, though the runs show how y goes quite clearly. It is why the
+loop now says what y is when no law fits; the two questions have not been put to it again.
+
 ## What it cannot see
 
-- **A feature that fits between two measured settings.** Every answer says how far apart they are.
-  Narrower things need a finer range, or luck.
+- **A feature that fits between two measured settings.** Every answer says how far apart they are. The
+  fresh runs that an answer is tried on lie in the widest gaps, and find some of these
+  ([findings.md](findings.md)). Narrower things need a finer range, or luck. It matters most where
+  no law fits and y is read from lines between the settings, since nothing else speaks for what lies
+  there. The write-up of such an answer says how large a jump between two settings would have to be for
+  the loop to look into it nine times in ten. A bump that is over before the next setting is not seen at
+  all, nor is a corner that is sharper than the settings around it show. In the sealed tests one of 60
+  narrow hills and dips was missed whole: the answer said "known to within 10%", and y was off by a
+  factor of 1.84 there.
+- **Small offsets that single settings have.** They show only where they are larger than what the runs
+  leave open. The rule was put to invented settings such as the loop measures, 466 sets of each kind, each
+  setting's mean known to about 3%. Where every setting had 8% of its own (one standard deviation),
+  that was allowed for in 82% of the sets, and told as a fact in 76%; where it was 5%, in 46% and 36%;
+  where it was 3%, in 14% and 7%; and where there was none, in none of the 466. With means known ten times
+  better, 3% was found in 86%. Where visits to one setting differ by 5% among themselves it is harder: 8%
+  was allowed for in 34%, and what was not there was told as a fact in 2 of the 466. A written finding says
+  how large it would have had to be to show; when it was that large, it was allowed for in 94%. Offsets in
+  only a part of the range can go unseen, since the rest of it shows none.
+- **Many small steps** can look like such offsets. Of 50 questions about a y that goes up in seven
+  steps, and has nothing else, none was answered so. But a y that takes a step at every third or fourth
+  setting all along can be, once every setting of a long range was measured: of 40 tables from 8 to 119
+  with means known to 3% that was told as a fact in 22 with a step at every third setting, in 7 and in 16
+  of two kinds with one at every fourth, in 1 with one at every fifth, and in 2 of 200 where y was smooth,
+  jumped once or went in steps of eight. y itself is known at each setting then, by its own runs.
+- **How steep a jump is, when one setting has just caught its edge.** The answer then gives the steepness
+  as measured and not as a bound, but its error can be too small by a factor of three, and y close to that
+  edge can be off by more than its band says. So it is where the scatter is a tenth of
+  the jump and more, and now and then where it is less: of 1,997 true steps with a scatter of a twentieth to
+  a sixtieth of the jump, their place and steepness drawn by chance, 32 were rejected at 1% by what came at
+  four other settings (20 would be chance), seven of them with p = 0.0001 and less.
+- **y itself, in one question of seven where each setting has an offset and no law fits.** Of the 240
+  questions of the sealed tests in which each setting had 8% of its own, 35 ended with "none fits" and
+  nothing said of y. In 26 of these it saw, rightly, that some settings differ from those right beside them
+  by more than x explains, and then drew no lines at all, where it should have given a wider level. 15 of
+  the 35 stopped with more than half of their runs unspent. In the other 205 the level was rough (46% in
+  the middle case), and in 158 of them y was nowhere further off. The offsets were allowed for in 81% of the
+  240, and told as a fact in 67%.
+- **What only looks like something about the experiment.** In 6 of the 640 questions of those tests the
+  answer said something about the experiment that was not so, and nothing of y: five times that the misses go
+  with whether x is odd or even (p = 0.001 to 0.01), once that the experiment does not stay the same
+  (p = 0.0008). Such a p is that of one look, and a question has many. The size that is given for a drift
+  is that of the trend that was fitted, drawn back to the very first run: it said 77% where settings that
+  were measured again had changed by 2% on average.
+- **An outcome that a program rounds.** It repeats exactly, and is off the very law it follows by the
+  rounding, so no law is named: y is "known", and the answer says so when the nearest law is nowhere off by
+  as much as one in the last digit that y has.
 - **Small departures.** The check measures each setting to half the tolerance. A broad hump of one
   and a half times the tolerance often passes it. So the answer says beside the headline how close
   the runs alone hold y, whatever the law (when settings were measured more than once): that is the
@@ -246,8 +428,6 @@ allowed would not do and what enough of them would cost. Two of the four expecta
   several hundred, looks like one that never is. What the runs did show is told (runs far from all
   the others at their setting are pointed out).
 - **Beyond the range.** What a named law says further out is an extrapolation, and is given as one.
-- **Its own errors, when y is far from 1 in size.** See above: give y in a unit in which it lies
-  between about 0.02 and 20,000.
 - **A slow change behind much scatter.** A drift is only found once it stands out from it: a third
   in a hundred runs is found at 5% scatter and mostly missed at 35%.
 - **The cause.** A curve that stands in for a law is a description.

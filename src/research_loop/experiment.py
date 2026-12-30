@@ -125,13 +125,13 @@ EQUAL = 1e-12  # runs that differ by no more than this share of their value repe
 
 
 def _mean_and_squares(values: np.ndarray, reach: float) -> tuple[float, float]:
-    """The mean of some runs and their sum of squares about it. Runs that are all equal, to
-    within `reach`, have exactly their own value and 0: the arithmetic alone leaves a sum of some
-    1e-32, which a fit then takes for a tiny error bar, and a law that is exactly right fails."""
+    """The mean of some runs and their sum of squares about it. That is 0 for runs that are all
+    equal, to within `reach`: the arithmetic alone leaves a sum of some 1e-32, which a fit then
+    takes for a tiny error bar, and a law that is exactly right fails."""
     first = float(values[0])
+    mean = first if np.all(values == first) else float(np.mean(values))
     if np.all(np.abs(values - first) <= reach):
-        return first, 0.0
-    mean = float(np.mean(values))
+        return mean, 0.0
     return mean, float(np.sum((values - mean) ** 2))
 
 
@@ -145,7 +145,8 @@ def observe(label: float, records: list[dict], data: str = "values") -> Observat
         return Observation(label, float(label), None, 0, failed, False, note=note)
     if data in ("successes", "counts"):
         key = "trials" if data == "successes" else "exposure"
-        sizes = [r.get(key) or 1.0 for r in records if r.get("y") is not None]
+        sizes = [r[key] if r.get(key) is not None else 1.0
+                 for r in records if r.get("y") is not None]  # fmt: skip
         try:
             one = tally([label] * len(values), values, data, **{key: sizes})
         except ValueError as exc:
@@ -181,13 +182,33 @@ def observe(label: float, records: list[dict], data: str = "values") -> Observat
     )
 
 
+def _sized(records: list[dict], data: str) -> None:
+    """Refuse counts of which some say what they were counted in and others do not: what is not
+    said is taken as 1, and that is 1 of whatever unit the others are in."""
+    key = {"successes": "trials", "counts": "exposure"}.get(data)
+    good = [r for r in records if r.get("y") is not None] if key else []
+    for r in good:
+        size, others = r.get(key), any(v.get(key) is not None for v in good)
+        if size is not None and not size > 0:
+            wrong = f"{r['y']:g} counted in {key} {size:g}"
+        elif size is None and others:
+            wrong = f"a count with no {key}, where others have one"
+        else:
+            continue
+        raise QuestionError(
+            f"x = {r['x']:g}, run {r['seed']}: {wrong}. A run with nothing to count in has failed: "
+            'let the experiment return None (or {"y": None, "note": "why"}) for it'
+        )
+
+
 @dataclass
 class Measurement:
     observations: list[Observation]
     records: list[dict] = field(default_factory=list)  # {"offset", "sha256", "x", "seed"}
     runs: int = 0  # runs of the experiment this measurement took
     notes: list[str] = field(default_factory=list)
-    seconds: dict[float, list[float]] = field(default_factory=dict)  # {x: each run's seconds}
+    # what each run at a setting took: seconds, or its cost where runs are paid for
+    seconds: dict[float, list[float]] = field(default_factory=dict)
     # every run of this measurement as (x, seed, y), with None for a run that failed, in the order
     # that they were made in
     taken: list[tuple[float, int, float | None]] = field(default_factory=list)
@@ -248,11 +269,23 @@ def record_of(x: float, seed: int, fields: dict) -> dict:
 COUNTS = ("y", "y_err", "x_err", "trials", "exposure")  # what an analysis reads of a record
 
 
+LAST_DIGITS = 1e-9  # numbers no further apart than this share of them are the same
+
+
+def alike_numbers(one: float | None, other: float | None) -> bool:
+    """Whether two outcomes are the same but for the last digits, which can hang on the order in
+    which several threads add up."""
+    if one is None or other is None:
+        return one is other
+    return one == other or abs(one - other) <= LAST_DIGITS * max(abs(one), abs(other))
+
+
 def same_outcome(record: dict, again: dict) -> bool:
     """Whether a run made again gave what its record says, in everything that an analysis reads.
     What else the experiment reports may vary (how long it took), and so may the words of an
     error, which can name a file or a time."""
-    return all(clean(record).get(k) == clean(again).get(k) for k in COUNTS)
+    was, now = clean(record), clean(again)
+    return all(alike_numbers(was.get(k), now.get(k)) for k in COUNTS)
 
 
 class RecordsExperimenter:
@@ -345,16 +378,16 @@ class RecordsExperimenter:
         most: float = math.inf,
     ) -> Measurement:  # fmt: skip
         """Make the runs that are not there yet, and read them all. `stop_after`: seconds of the
-        experiment's own time after which no further run is begun; `most`: how many this
-        measurement may come to. `check` is called as each run ends, before it is written down,
-        and may raise to refuse it and all that would follow."""
+        experiment's own time, or what its runs may cost together, after which no further run is
+        begun; `most`: how many this measurement may come to. `check` is called as each run ends,
+        before it is written down, and may raise to refuse it and all that would follow."""
         labels = [float(v) for v in labels]
         self.asked = None if runs is None else {xkey(x): tuple(v) for x, v in runs.items()}
         wanted = {xkey(v) for v in labels}
         self._mend(since)
         before = self._since(since)
         done = {(xkey(r["x"]), r["seed"]) for _, _, r in before}
-        spent = math.fsum(r.get("seconds") or 0.0 for _, _, r in before)
+        spent = math.fsum(self.weight(r) for _, _, r in before)
         todo = self.tasks(labels, done)
         todo = todo[: max(0, int(min(most - len(before), len(todo))))]
         if todo and spent < stop_after:
@@ -366,9 +399,10 @@ class RecordsExperimenter:
                 try:
                     for record in made:
                         check()
+                        _sized([record], self.question.data)  # before it is on record for good
                         out.write(canonical(record) + "\n")
                         out.flush()
-                        spent += record.get("seconds") or 0.0
+                        spent += self.weight(record)
                         if spent >= stop_after:
                             break
                 finally:
@@ -380,7 +414,7 @@ class RecordsExperimenter:
             place = {(xkey(x), s): i for i, (x, s) in enumerate(self.order(labels))}
             found.sort(key=lambda f: place.get((xkey(f[2]["x"]), f[2]["seed"]), len(place)))
         by_x: dict[str, list[dict]] = {}
-        seconds: dict[float, list[float]] = {}
+        took: dict[float, list[float]] = {}
         refs, taken = [], []
         for offset, digest, record in found:
             by_x.setdefault(xkey(record["x"]), []).append(record)
@@ -388,34 +422,51 @@ class RecordsExperimenter:
             refs.append(
                 {"offset": offset, "sha256": digest, "x": record["x"], "seed": record["seed"]}
             )
-            if record.get("seconds") is not None:
-                seconds.setdefault(float(record["x"]), []).append(record["seconds"])
+            if record.get(self.question.meter) is not None:
+                took.setdefault(float(record["x"]), []).append(self.weight(record))
+        _sized([r for _, _, r in found], self.question.data)
         observations = [
             observe(x, by_x.get(xkey(x), []), self.question.data) for x in sorted(labels)
         ]
         notes = [f"x = {o.label:g}: {o.note}" for o in observations if o.note]
-        said = dict.fromkeys(
-            r["note"] for _, _, r in found if r["y"] is None and r.get("note")
+        said = dict.fromkeys(  # (in one line each, whatever the experiment wrote)
+            " ".join(str(r["note"]).split())
+            for _, _, r in found if r["y"] is None and r.get("note")
         )  # fmt: skip
         # every record of this measurement is a run it took, also those made before a stop
         n = len(refs) if self.costs_runs else 0
         own = any(r.get("y_err") is not None or r.get("x_err") is not None for _, _, r in found)
-        return Measurement(observations, refs, n, notes, seconds, taken, list(said)[:5], own)
+        return Measurement(observations, refs, n, notes, took, taken, list(said)[:5], own)
+
+    def weight(self, record: dict) -> float:
+        """What a run took: seconds, or what it says it cost where runs are paid for."""
+        amount = record.get(self.question.meter)
+        if self.question.money is None:
+            return amount or 0.0
+        if amount is None and record.get("y") is None:
+            return 0.0  # it failed before it could say
+        if isinstance(amount, bool) or not isinstance(amount, int | float) or not amount >= 0:
+            raise QuestionError(
+                f"runs are paid in {self.question.money}, and the one at x = {record['x']:g} with "
+                f"seed {record['seed']} does not say what it cost: return "
+                '{"y": ..., "cost": ...}'
+            )
+        return float(amount)
 
     def again(
         self, runs: list[tuple[float, int]], stop_after: float = math.inf
     ) -> list[tuple[float, int, float | None, float]]:  # fmt: skip
-        """These runs made once more, not recorded: (x, seed, y, seconds), in the order given, as
-        many of them as `stop_after` seconds allow."""
+        """These runs made once more, not recorded: (x, seed, y, seconds or cost), in the order
+        given, as many of them as `stop_after` of that allows."""
         made, spent, coming = {}, 0.0, self.produce(list(runs))
         for r in coming:
             made[xkey(r["x"]), r["seed"]] = r
-            spent += r.get("seconds") or 0.0
+            spent += self.weight(r)
             if spent >= stop_after:
                 break
         coming.close()
         found = [made[xkey(x), seed] for x, seed in runs if (xkey(x), seed) in made]
-        return [(float(r["x"]), r["seed"], clean(r["y"]), r.get("seconds") or 0.0) for r in found]
+        return [(float(r["x"]), r["seed"], clean(r["y"]), self.weight(r)) for r in found]
 
     def rerun(self, record: dict) -> dict | None:
         """One stored record made again, or None when this kind of experiment cannot."""
@@ -429,13 +480,53 @@ def mixed(runs: list[tuple[float, int]]) -> list[tuple[float, int]]:
     leaves each with its share."""
     if not runs:
         return []
-    draw, many = random.Random(repr((len(runs), min(runs), max(runs)))), Counter(x for x, _ in runs)
+    many = Counter(x for x, _ in runs)
+    draw = random.Random(repr((len(runs), len(many), min(runs)[1], max(runs)[1])))
     nth: Counter = Counter()
     placed = []
     for x, seed in runs:
         placed.append(((nth[x] + draw.random()) / many[x], x, seed))
         nth[x] += 1
     return [(x, seed) for _, x, seed in sorted(placed)]
+
+
+_LOOP = frozenset(n.partition(".")[0] for n in sys.modules)  # what is here before an experiment
+_THEIRS: dict[str, dict] = {}  # {an experiment's folder: the modules that it imported from there}
+_THERE = [""]  # the folder whose modules Python knows at present
+
+
+def _imported_from(folder: str) -> dict:
+    """The modules that lie in this very folder, among those that Python knows by now."""
+
+    def lies_there(module) -> bool:
+        file = str(getattr(module, "__file__", None) or "")
+        at = os.path.dirname(file)
+        return folder == (os.path.dirname(at) if os.path.basename(file) == "__init__.py" else at)
+
+    known = list(sys.modules.items())
+    tops = {n for n, m in known if "." not in n and n not in _LOOP and lies_there(m)}
+    return {n: m for n, m in known if n.partition(".")[0] in tops}
+
+
+@contextmanager
+def _beside(folder: str):
+    """While an experiment is read and run, its own folder is where Python looks first, as it is for
+    a script: it can import what lies beside it, wherever `lab` was started. What it imports is
+    kept from one run to the next. Two experiments may each have a `helper.py` of their own: Python
+    knows only the modules of the folder at hand."""
+    if folder != _THERE[0]:
+        if _THERE[0]:
+            _THEIRS[_THERE[0]] = left = _imported_from(_THERE[0])
+            for name in left:
+                del sys.modules[name]
+        sys.modules.update(_THEIRS.get(folder, {}))
+        _THERE[0] = folder
+    sys.path.insert(0, folder)
+    try:
+        yield
+    finally:
+        if folder in sys.path:
+            sys.path.remove(folder)
 
 
 def load_function(spec: str) -> Callable:
@@ -488,8 +579,9 @@ def _within(seconds: float | None):
 def _call(spec: str, x: float, seed: int, group: str | None = None) -> dict:
     """One run, in whichever process: the function is loaded there by its file. A question asked
     of several groups hands the function its group as a third argument."""
-    function = load_function(spec)
-    return result(function(_plain(x), seed) if group is None else function(_plain(x), seed, group))
+    more = () if group is None else (group,)
+    with _beside(os.path.dirname(os.path.abspath(spec.rpartition(":")[0]))):
+        return result(load_function(spec)(_plain(x), seed, *more))
 
 
 def _timed_call(
@@ -514,7 +606,9 @@ def _timed_call(
 
 
 def _plain(x: float) -> int | float:
-    """40.0 as 40: a setting is handed to the experiment the way a person would write it."""
+    """40.0 as 40: a setting is handed to the experiment the way a person would write it. (numpy
+    wraps whole numbers round in silence beyond 9.2e18, a cube from some 2 million up: an experiment
+    that takes powers of large settings with it should begin with x = float(x).)"""
     return int(x) if float(x).is_integer() else float(x)
 
 
@@ -869,7 +963,7 @@ class ManualExperimenter(RowsExperimenter):
         if short:
             self._begin()
             q = self.question
-            needed = "\n".join(f"    {q.x} = {x:g}: {n} more" for x, n in short)
+            needed = "\n".join(f"    {q.x} = {_plain(x)!r}: {n} more" for x, n in short)
             whose = f" for group {q.group}" if q.group else ""
             raise Pending(
                 f"Measure {q.y}{whose} at these settings, one row per run (leave y empty for a "
