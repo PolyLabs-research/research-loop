@@ -133,6 +133,31 @@ def experiment_sha256(experiment: dict) -> str | None:
     return whole.hexdigest() if files else None
 
 
+def relocated(entry: dict, lab: Path) -> dict:
+    """A question's spec, from its entry, with the experiment where it lies now. When its folder was
+    moved, with the lab in it, nothing is where the ledger says: then the same place is looked at
+    from where the lab is."""
+    spec, body = entry["body"]["spec"], entry["body"]
+    told = (body.get("provenance") or {}).get("question_file")
+    if not told:
+        return spec
+    was, now, moved = str(Path(told).parent), lab.resolve().parent, dict(spec["experiment"])
+
+    def here(place: str) -> str:
+        path, sep, name = place.rpartition(":") if ".py:" in place else (place, "", "")
+        if Path(path).exists() or not path.startswith(was):
+            return place
+        found = now / path[len(was) :].lstrip("/")
+        return f"{found}{sep}{name}" if found.exists() else place
+
+    for key in ("function", "table", "cwd"):
+        if isinstance(moved.get(key), str):
+            moved[key] = here(moved[key])
+    if moved.get("files"):
+        moved["files"] = [here(f) for f in moved["files"]]
+    return {**spec, "experiment": moved}
+
+
 def git_state(path: Path) -> dict | None:
     """{"commit", "dirty"} of the git checkout holding `path`, or None outside one."""
     try:

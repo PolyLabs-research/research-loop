@@ -70,11 +70,12 @@ from scipy import stats
 
 from research_loop.experiment import Experimenter, Observation, Pending
 from research_loop.ledger import Ledger
-from research_loop.question import Question, xkey
+from research_loop.question import Question, tidy, xkey
 
 MAX_MULTIPLIER = 12
 AGREE = 0.01  # a prediction agrees when it is within this share of the measured value,
 WIDTH = 2.576  # or within this many standard errors, whichever is wider
+ROUNDING = 1e-12  # what is less than this share of the largest value is the arithmetic's
 NOISE_MISS = 0.02  # how often noise alone may make a true relation miss (WIDTH alone: 0.01)
 MIN_PAIRS = 4  # measured pairs a multiplier needs before it is scanned, or judged
 TESTS = 16  # held-out settings per candidate
@@ -122,7 +123,7 @@ class Relation:
         if self.space != "log":
             front = "" if abs(self.slope - 1) < 1e-9 else f"{self.slope:.4g} "
             tail = f" {'-' if self.shift < 0 else '+'} {abs(self.shift):.4g}"
-            return f"{k} = {front}y({x})" + ("" if abs(self.shift) < 1e-12 else tail)
+            return f"{k} = {front}y({x})" + ("" if self.shift == 0 else tail)
         factor = math.exp(self.shift)
         front = "" if abs(factor - 1) < 1e-9 else f"{factor:.4g} "
         power = "" if self.slope == 1.0 else f"^{self.slope:.4g}"
@@ -140,17 +141,21 @@ class Relation:
 # ---- what agrees with what ---------------------------------------------------------------------
 
 
-def _reach(at, se, space: str, agree: float):
+def _reach(at, se, space: str, agree: float, size: float = 0.0):
     """How far a prediction may lie from a measured fit-scale value `at` and still agree with it,
-    `se` being the standard error of their difference."""
-    share = math.log1p(agree) if space == "log" else agree * np.abs(at) + 1e-12
+    `se` being the standard error of their difference. `size`: the largest of the values that they
+    are among, so that rounding does not tell a 0 from a 0."""
+    share = math.log1p(agree) if space == "log" else agree * np.abs(at) + ROUNDING * size
     return np.maximum(share, WIDTH * np.asarray(se))
 
 
-def agrees(predicted: Reading, measured: Reading, space: str, agree: float = AGREE) -> bool:
+def agrees(
+    predicted: Reading, measured: Reading, space: str, agree: float = AGREE, size: float = 0.0
+) -> bool:  # fmt: skip
     if not (math.isfinite(predicted.value) and math.isfinite(measured.value)):
         return False
-    reach = _reach(measured.value, math.hypot(predicted.se, measured.se), space, agree)
+    size = max(size, abs(predicted.value), abs(measured.value))
+    reach = _reach(measured.value, math.hypot(predicted.se, measured.se), space, agree, size)
     return bool(abs(predicted.value - measured.value) <= reach)
 
 
@@ -181,9 +186,15 @@ def readings(observations: Iterable[Observation], space: str) -> dict[float, Rea
 # ---- 1. the scan ---------------------------------------------------------------------------------
 
 
+def _at(values: dict[float, Reading], x: float) -> Reading | None:
+    """The reading at a setting worked out from another: 3 times 0.7 is 2.1, but for the last digit
+    of the arithmetic."""
+    return values.get(x) or values.get(tidy(x))
+
+
 def pairs_of(values: dict[float, Reading], k: int) -> list[tuple[float, Reading, Reading]]:
     """(x, reading at x, reading at kx) for every x measured together with kx."""
-    return [(x, values[x], values[k * x]) for x in sorted(values) if k * x in values]
+    return [(x, values[x], z) for x in sorted(values) if (z := _at(values, k * x)) is not None]
 
 
 @dataclass(frozen=True)
@@ -205,12 +216,24 @@ class _Pairs:
         self.a, self.b = (np.array([p[i].value for p in pairs]) for i in (1, 2))
         self.va, self.vb = (np.array([p[i].se ** 2 for p in pairs]) for i in (1, 2))
         self.noisy = bool(np.all(self.va + self.vb > 0))
+        self.size = float(np.max(np.abs([self.a, self.b]), initial=0.0))
 
     def agree_with(self, slope: float, shift: float) -> tuple[np.ndarray, float]:
         """Which pairs the map agrees with, and how closely all told (smaller is closer)."""
         se = np.sqrt(self.vb + slope**2 * self.va)
-        gap = np.abs(slope * self.a + shift - self.b) / _reach(self.b, se, self.space, self.agree)
+        reach = _reach(self.b, se, self.space, self.agree, self.size)
+        with np.errstate(all="ignore"):  # (0 against 0 agrees)
+            gap = np.nan_to_num(np.abs(slope * self.a + shift - self.b) / reach, nan=0.0)
         return gap <= 1.0, float(np.sum(np.minimum(gap, 1.0)))
+
+    def _unlike(self, ok: np.ndarray) -> int:
+        """How many different values of y(x) there are among some pairs, to nine figures of y."""
+        nine = (lambda v: round(v, 9)) if self.space == "log" else (lambda v: float(f"{v:.9g}"))
+        return len({nine(float(v)) for v in self.a[ok]})
+
+    def _shift(self, shift: float) -> float:
+        """A shift that is nothing but rounding is none."""
+        return shift if self.space == "log" or abs(shift) > ROUNDING * self.size else 0.0
 
     def best(self, options: Iterable[tuple[float, float]], distinct: int = 1):
         """(pairs that agree, the map, which pairs) for the option that agrees with the most,
@@ -218,7 +241,7 @@ class _Pairs:
         top = (0, -math.inf, None, None)
         for slope, shift in options:
             ok, gap = self.agree_with(slope, shift)
-            if len({round(v, 9) for v in self.a[ok]}) >= distinct and (ok.sum(), -gap) > top[:2]:
+            if self._unlike(ok) >= distinct and (ok.sum(), -gap) > top[:2]:
                 top = (int(ok.sum()), -gap, (slope, shift), ok)
         return top[0], top[2], top[3]
 
@@ -236,7 +259,7 @@ class _Pairs:
             if self.a[i] != self.a[j]:
                 slope = float((self.b[j] - self.b[i]) / (self.a[j] - self.a[i]))
                 if math.isfinite(slope) and slope > 0:
-                    out.append((slope, float(self.b[i] - slope * self.a[i])))
+                    out.append((slope, self._shift(float(self.b[i] - slope * self.a[i]))))
         return out
 
     def settle(self, start: tuple[float, float], ok: np.ndarray, free: bool) -> _Map:
@@ -409,8 +432,11 @@ class Classes:
 
     def path(self, x: float, t: float) -> tuple[int, ...] | None:
         """How to get from x to t: t = x times the product of k ** e. None: not tied."""
-        ratio = Fraction(t).limit_denominator(10**9) / Fraction(x).limit_denominator(10**9)
-        return exponents([r.multiplier for r in self.relations], ratio)
+        if not x or not t:
+            return None
+        return exponents(
+            [r.multiplier for r in self.relations], Fraction(t / x).limit_denominator(10**9)
+        )
 
     def tied(self, x: float, t: float) -> bool:
         return x == t or self.path(x, t) is not None
@@ -501,9 +527,9 @@ def plan(
     for r in wanted:
         k, own = r.multiplier, Classes((r,), r.exceptions)
         told = {
-            x: round(r(values[x / k]).value, 6)
+            x: _six(r(z).value, r.space)
             for x in sorted(pool)
-            if x / k in values and x not in values and not own.failed(x)
+            if x not in values and (z := _at(values, x / k)) is not None and not own.failed(x)
         }
         mine = [x for x in chosen if x in told]
         while len(mine) < tests:
@@ -517,12 +543,17 @@ def plan(
     return sorted(chosen)
 
 
+def _six(value: float, space: str) -> float:
+    """A fit-scale value to six figures of y."""
+    return round(value, 6) if space == "log" else float(f"{value:.6g}")
+
+
 def predictions(
     relation: Relation, values: dict[float, Reading], labels: Sequence[float]
 ) -> dict[float, Reading]:
     """The relation's fit-scale predictions at the held-out settings it can speak about."""
     k = relation.multiplier
-    return {x: relation(values[x / k]) for x in labels if x / k in values}
+    return {x: relation(z) for x in labels if (z := _at(values, x / k)) is not None}
 
 
 def judge(
@@ -538,7 +569,8 @@ def judge(
     count leaves open (95%)."""
     own = Classes((relation,), relation.exceptions)
     xs = [x for x in sorted(predicted) if x in measured and not own.failed(x)]
-    missed = [x for x in xs if not agrees(predicted[x], measured[x], relation.space, agree)]
+    size = max((abs(measured[x].value) for x in xs), default=0.0)
+    missed = [x for x in xs if not agrees(predicted[x], measured[x], relation.space, agree, size)]
     n, m = len(xs), len(missed)
     out = {
         "multiplier": relation.multiplier, "formula": relation.formula(), "tested": n,
@@ -551,7 +583,7 @@ def judge(
     seen, seen_se = (np.array([getattr(measured[x], f) for x in xs]) for f in ("value", "se"))
     rng = np.random.default_rng([seed, relation.multiplier, n])
     deal = rng.permuted(np.tile(np.arange(n), (SHUFFLES, 1)), axis=1)
-    reach = _reach(seen, np.hypot(told_se[deal], seen_se), relation.space, agree)
+    reach = _reach(seen, np.hypot(told_se[deal], seen_se), relation.space, agree, size)
     dealt = np.sum(np.abs(told[deal] - seen) <= reach, axis=1)
     out["p"] = (int(np.sum(dealt >= n - m)) + 1) / (SHUFFLES + 1)
     out["luck"] = float(np.mean(dealt)) / n
@@ -669,7 +701,7 @@ def ask_relations(
                 "round": round_no, "role": role, "run": run["hash"],
                 "rows": [o.to_json() for o in got.observations], "records": got.records,
                 "runs": got.runs, "notes": got.notes,
-                **({"seconds": math.fsum(s for many in got.seconds.values() for s in many)}
+                **({question.meter: math.fsum(s for many in got.seconds.values() for s in many)}
                    if got.seconds else {}),
             })]  # fmt: skip
         return run, seen[0], [Observation.from_json(r) for r in seen[0]["body"]["rows"]]

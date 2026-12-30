@@ -57,21 +57,37 @@ from kepler import (
     separation,
     stack_order,
 )
+from kepler.runs import without_the_open
 
+from research_loop import own_laws
 from research_loop.analysis import (
+    FLOOR,
+    RIGHT,
+    asked_again,
+    beside,
+    but_for_the_refused,
     choose_space,
     closeness_of,
+    could_not_ask,
     equivalent,
+    last_digits,
+    misfit,
+    near_or_unknown,
     none_fits,
+    not_tested,
     own_interval,
+    refused,
     runs_of,
     sharing_body,
+    unsaid,
     usable,
+    with_bounds,
+    with_variants,
 )
 from research_loop.experiment import Experimenter, Observation, Pending
 from research_loop.ledger import Ledger
 from research_loop.loop import AWAITING, FINAL, NAMED, PASSED
-from research_loop.planner import _reach, contenders
+from research_loop.planner import _reach, contenders, left_out, why_none
 from research_loop.question import Question, xkey
 
 Groups = dict[str, list[Observation]]
@@ -133,6 +149,7 @@ class JointFit:
             "space": self.space,
             "params": {} if g is None else dict(zip(g.param_names, g.params, strict=True)),
             "stderr": {} if g is None else dict(zip(g.param_names, g.stderr, strict=True)),
+            **({} if g is None else with_bounds(g)),
             "error_dof": None if g is None else g.error_dof,
             "scatter_terms": design.get("terms"),
             "scatter_beta": design.get("beta"),
@@ -140,8 +157,24 @@ class JointFit:
 
 
 def joint_runs(by_group: Groups, space: str) -> dict[str, Runs]:
-    """Each group's complete settings as kepler Runs (plain means), in the groups' order."""
-    return {g: runs_of(usable(rows, space), space) for g, rows in by_group.items()}
+    """Each group's complete settings as kepler Runs (plain means), in the groups' order. Where
+    the runs of one group are all the same and those of another differ, the one is known to a
+    millionth, as any exact outcome is (`analysis.RIGHT`): errors of nothing but rounding would
+    refuse the true law. So is the other, when it is but the last digits that they differ in."""
+    runs = {g: runs_of(usable(rows, space), space) for g, rows in by_group.items()}
+    if any(o.scatter(space) for rows in by_group.values() for o in usable(rows, space)):
+        exact = [g for g, r in runs.items() if not r.within.any()]
+        if exact and all(last_digits(r) for r in runs.values()):
+            exact = list(runs)
+        runs = {g: _to_a_millionth(r, space) if g in exact else r for g, r in runs.items()}
+    return runs
+
+
+def _to_a_millionth(r: Runs, space: str) -> Runs:
+    y = np.abs(r.centre)
+    size = 1.0 if space == "log" else np.maximum(y, FLOOR * np.max(y))
+    within = (RIGHT * size) ** 2 * (np.asarray(r.counts) - 1)
+    return Runs.from_summaries(r.x, r.counts, r.centre, within, space)
 
 
 def _r2(group_fit, runs: dict[str, Runs]) -> float | None:
@@ -164,6 +197,7 @@ def fit_joint(
     question: Question, laws: Sequence[str], by_group: Groups, space: str
 ) -> list[JointFit]:
     """Every law fitted to every group at once, nothing shared (module docstring)."""
+    own_laws.register(question.own_laws)  # (another question may begin elsewhere)
     runs = joint_runs(by_group, space)
     n = sum(r.settings for r in runs.values())
     out = []
@@ -254,7 +288,9 @@ def plan_joint(
 ) -> dict:
     """The held-out settings for the next round, the same in every group: those where the
     contenders disagree most, each group's disagreement in units of its errors and the groups'
-    added in quadrature. With one contender, the settings furthest from anything fitted."""
+    added in quadrature. With one contender, the settings furthest from anything fitted. A law need
+    not speak of a setting in every group (each may jump in another place); a setting that none
+    speaks of in any is left out."""
     entries = contenders(question, ranking)
     runs = joint_runs(by_group, space)
     repeats = question.repeats if question.kind != "table" else 1
@@ -270,7 +306,7 @@ def plan_joint(
                 centre, cov = predict_covariance(one, [x])
                 noise = (one.noise_variance or 0.0) / repeats
                 rows.append((float(centre[0]), float(cov[0, 0]), noise))
-            if all(np.isfinite(c) and np.isfinite(v) for c, v, _ in rows):
+            if any(math.isfinite(c + v) for c, v, _ in rows):
                 predicted[entry.name] = rows
         if not predicted:
             continue
@@ -280,6 +316,7 @@ def plan_joint(
                 squared = sum(
                     (ci - cj) ** 2 / max(vi + vj + 2 * noise, 1e-300)
                     for (ci, vi, noise), (cj, vj, _) in zip(one, other, strict=True)
+                    if math.isfinite(ci + vi + cj + vj)
                 )
                 score = max(score, math.sqrt(squared))
         else:
@@ -293,7 +330,8 @@ def plan_joint(
                 "predicted": {
                     name: {
                         g: (math.exp(c) if space == "log" else c)
-                        for g, (c, _, _) in zip(runs, rows, strict=True)
+                        for g, (c, v, _) in zip(runs, rows, strict=True)
+                        if math.isfinite(c + v)
                     }
                     for name, rows in predicted.items()
                 },
@@ -313,6 +351,7 @@ def plan_joint(
         "contenders": [e.name for e in entries],
         "design": _design(question, entries, runs, chosen, space),
         "candidates": candidates,
+        "left_out": left_out(pool, candidates),
     }
 
 
@@ -332,9 +371,11 @@ def joint_prediction_body(joint: JointFit, labels: Sequence[float], space: str) 
     }
     centre, parts = group_parts(g, blank)
     order = stack_order(blank, g.groups)
-    y, low, high = [], [], []
+    y, low, high, gaps = [], [], [], {}
     for name in g.groups:
-        value, lo, hi = predict(g.fit_for(name), xs)
+        one = g.fit_for(name)
+        value, lo, hi = predict(one, xs)
+        gaps[name] = [list(gap) for gap in one.gaps]
         y += list(np.atleast_1d(value))
         low += list(np.atleast_1d(lo))
         high += list(np.atleast_1d(hi))
@@ -358,6 +399,20 @@ def joint_prediction_body(joint: JointFit, labels: Sequence[float], space: str) 
         "errors": "runs",
         "error_dof": g.error_dof,
         "dispersion_design": g.dispersion_design,
+        **({"gaps": gaps} if any(gaps.values()) else {}),
+        **with_bounds(g),
+    }
+
+
+def _said_nothing(prediction: dict) -> set[tuple[str, str]]:
+    """The held-out settings, each with its group, of which a recorded prediction says nothing
+    (as `analysis.says_nothing`; whether its error has an end is told by its last `parts`)."""
+    fitted, gaps = len(prediction["dispersion_design"]["counts"]), prediction.get("gaps") or {}
+    told = without_the_open(prediction["parts"], fitted)[2]
+    return {
+        (g, xkey(x))
+        for (g, x), said in zip(prediction["order"], told, strict=True)
+        if not said or unsaid(gaps.get(g), float(x))
     }
 
 
@@ -393,9 +448,15 @@ def judge_joint(question: Question, prediction: dict, heldout: Groups, space: st
         at = [index[(name, xkey(x))] for name, x in stack_order(some, prediction["groups"])]
         return at, group_heldout_statistic(centre[at], parts[:, at], some, design)
 
-    at, whole = test(new)
+    try:
+        at, whole = test(new)
+    except np.linalg.LinAlgError:  # as in analysis.judge
+        note = "the scatter does not follow the mean in any way that could be fitted"
+        return {**untested, "note": f'{note}; ask with scatter = "pooled"'}
     if not whole.tested:
-        return {**untested, "note": whole.note}
+        still = _said_nothing(prediction)
+        silent = all((g, xkey(x)) in still for g, r in new.items() for x in r.x)
+        return {**untested, "note": whole.note, **({"silent": True} if silent else {})}
     points = []
     for i, point in zip(at, whole.points, strict=True):
         name, x = prediction["order"][i]
@@ -415,21 +476,25 @@ def judge_joint(question: Question, prediction: dict, heldout: Groups, space: st
     by_group = {}
     for name, runs in new.items():
         _, own = test({name: runs})
+        tested = own.m if own.tested else 0  # (a setting that nothing is said of is left out)
+        inside = sum(p["inside"] for p in points if p["group"] == name)
         by_group[name] = {
-            "m": runs.settings,
+            "m": tested,
             "p": own.p,
-            "inside": sum(p["inside"] for p in points if p["group"] == name),
+            "inside": inside - (runs.settings - tested),
         }
     return {
         **result,
+        "m": whole.m,
         "status": "consistent" if whole.p >= question.alpha else "rejected",
         "d2": whole.d2,
         "p": whole.p,
         "reference": whole.reference,
         "errors": "runs",
-        "inside": sum(p["inside"] for p in points),
+        "inside": sum(p["inside"] for p in points) - (m - whole.m),
         "points": points,
         "by_group": by_group,
+        **({"note": whole.note} if whole.note else {}),
     }
 
 
@@ -466,13 +531,14 @@ def closeness_joint(
             own = own_interval(o, space)
             if own is not None:
                 rows.append(((group, xkey(o.label)), {"group": group, "label": o.label}, *own))
-    centres = {}
+    centres, silent = {}, {}
     for law, p in predictions.items():
         centres[law] = {
             (group, xkey(x)): math.nan if c is None else float(c)
             for (group, x), c in zip(p["order"], p["centre"], strict=True)
         }
-    return closeness_of(rows, centres, space)
+        silent[law] = _said_nothing(p)
+    return closeness_of(rows, centres, space, silent)
 
 
 def decide_joint(
@@ -480,7 +546,16 @@ def decide_joint(
 ) -> dict:
     """A round's verdict from the recorded predictions and every group's held-out measurements
     (research_loop.analysis.decide, with the law across the groups as the unit)."""
-    tests = [judge_joint(question, p, heldout, space) for p in predictions.values()]
+    everything = _together(fit_obs, heldout, space)
+    tests = []
+    for law, p in predictions.items():
+        still = _said_nothing(p)
+        quiet = [(g, o.label) for g, rows in heldout.items() for o in usable(rows, space)
+                 if (g, xkey(o.label)) in still]  # fmt: skip
+        tests.append(asked_again(
+            question, judge_joint(question, p, heldout, space), [f"{x:g} in {g}" for g, x in quiet],
+            lambda law=law, quiet=quiet: _misfit(question, law, quiet, everything, space),
+        ))  # fmt: skip
     close = closeness_joint(question, predictions, heldout, space)
     base = {
         "tests": tests,
@@ -507,8 +582,10 @@ def decide_joint(
         }
     survivors = [t["law"] for t in tests if t["status"] == "consistent"]
     if not survivors:
-        return none_fits(question, base, close, f"over all the groups (p < {question.alpha:g})")
-    everything = _together(fit_obs, heldout, space)
+        why = f"over all the groups (p < {question.alpha:g})"
+        said = not_tested(base, tests) or none_fits(question, base, close, why)
+        parts = list(everything.values())
+        return but_for_the_refused(question, said, predictions, parts, space)
     combined = fit_joint(question, survivors, everything, space)
     ranking = rank(combined)
     base.update(
@@ -545,6 +622,12 @@ def decide_joint(
             "note": f"{best.name} leads, but {len(rivals)} rival(s) that also passed are too "
             f"close to rule out on all the groups' data (BIC {gaps})",
         }
+    if left := [t["law"] for t in tests if t.get("silent")]:
+        again = rank(fit_joint(question, left, everything, space)).entries
+        near = {e.name for e in again if near_or_unknown(e, best, question)}
+        silent = [t for t in tests if t["law"] in near]
+        if told := not_tested(base, silent, leader=best.name):
+            return told
     also = []
     for e in ranking.entries:
         if e is best or e.name not in survivors:
@@ -563,7 +646,22 @@ def decide_joint(
     note = f"{best.name} passed its held-out test over all the groups; " + (
         "; ".join(also) if also else "every other law was rejected"
     )
+    fitted = best.fit.group_fit
+    if where := [f"between {low:g} and {high:g} in {g}"
+                 for g in fitted.groups for low, high in fitted.fit_for(g).gaps]:  # fmt: skip
+        note += f"; it leaves open how {question.y} goes {' and '.join(where)}"
     return {**base, "verdict": "found", "law": best.name, "note": note}
+
+
+def _misfit(question: Question, law: str, quiet, everything: Groups, space: str) -> float | None:
+    """`analysis.misfit` in each group where a law had said nothing of a held-out setting: the
+    constants there are the group's own, and only its own settings bear on them."""
+    asked = []
+    for g in dict.fromkeys(g for g, _ in quiet):
+        p = misfit(question, law, [x for group, x in quiet if group == g], everything[g], space)
+        if p is not None:
+            asked.append(p)
+    return min(1.0, len(asked) * min(asked)) if asked else None
 
 
 def predictions_joint(
@@ -596,22 +694,7 @@ def fragility_joint(
         variant = decide_joint(
             question, subset, heldout, predictions_joint(question, fits, labels, space), space
         )
-        if decision["verdict"] == "approximate":
-            agrees = variant.get("law") == decision["law"]
-        else:
-            agrees = (
-                variant["leading"] == decision["law"] and decision["law"] in variant["survivors"]
-            )
-        out.append(
-            {
-                "variant": name,
-                "left_out": sorted(dropped),
-                "verdict": variant["verdict"],
-                "leading": variant["leading"],
-                "survivors": variant["survivors"],
-                "agrees": agrees,
-            }
-        )
+        out.append({"variant": name, "left_out": sorted(dropped), **beside(decision, variant)})
     return out
 
 
@@ -793,6 +876,15 @@ def ask_joint(
         )
     pool = list(question.heldout_pool)
     space = choose_space(question, [o for obs in fit_obs.values() for o in obs])
+    if not any(o.scatter(space) for obs in fit_obs.values() for o in obs):
+        return finish(
+            0,
+            "inconclusive",
+            "every run of a setting gave the same, and the groups can be pooled only by how far "
+            "runs differ, which the joint errors are made from; pool_groups = false asks each "
+            "group on its own",
+            cites={"fit_observations": fit_cites},
+        )
 
     def absorb(held_entries: dict) -> None:
         nonlocal fit_obs, pool
@@ -825,10 +917,11 @@ def ask_joint(
             ranking = rank(fits)
             fits_json = {f.name: f.to_dict() for f in fits}
             if ranking.best is None:
+                left = refused(question, {}, list(fit_obs.values()), space)
                 return finish(
                     round_no,
-                    "none fits",
-                    ranking.note,
+                    "inconclusive" if left else "none fits",
+                    could_not_ask(left, sharp=False) if left else ranking.note,
                     ranking=ranking.to_dict(),
                     fits=fits_json,
                     cites={"fit_observations": fit_cites},
@@ -856,7 +949,7 @@ def ask_joint(
                 return finish(
                     round_no,
                     "inconclusive",
-                    "no held-out setting is left in the pool, or none fits within max_runs",
+                    why_none(question, plans[0]["body"], pool, outcome),
                     ranking=ranking.to_dict(),
                     cites={"fit_observations": fit_cites, "plan": plans[0]["hash"]},
                 )
@@ -889,13 +982,7 @@ def ask_joint(
         variants = []
         if verdict in NAMED:
             variants = fragility_joint(question, fit_obs, heldout, decision, space)
-            flips = [v for v in variants if not v["agrees"]]
-            if flips:
-                verdict = "fragile"
-                note = (
-                    f"{decision['law']} {PASSED[decision['verdict']]}, but the verdict flips "
-                    f"{'; '.join(v['variant'] + ' (' + str(v['leading']) + ')' for v in flips)}"
-                )
+            verdict, note = with_variants(decision, variants, PASSED[decision["verdict"]])
         last_round = round_no == question.max_rounds or verdict in FINAL
         cites = {
             "predictions": [e["hash"] for e in registered],

@@ -36,7 +36,12 @@ the laws are then for the probability of a success (Kepler's probability laws by
 "counts": events over an exposure, the experiment returning a count or {"y": count,
 "exposure": e} (1 by default); the laws are for the rate. Counts and successes are fitted by
 binomial or Poisson likelihood, with the extra variation between runs estimated from the runs
-(kepler.tallies). A table gives them with `trials_column` or `exposure_column`.
+(kepler.tallies). A table gives them with `trials_column` or `exposure_column`. A count says how
+often only beside what it was counted in: give every run's exposure, or none.
+
+Runs that cost money can say how much: with `cost = "$"` in [experiment] every run has to return
+{"y": ..., "cost": ...}, and `lab go --spend 5` then plans by the price of a run at each setting, as
+it does by the time a run takes for `--minutes`, and begins none once the 5 are spent.
 
 `robust = true` makes each setting's value a Huber location with one scale shared by every
 setting (kepler.runs), so that a run that goes wild does not drag its setting's value or
@@ -90,19 +95,42 @@ in, and goes wrong soon after (docs/missing-law.md). It costs one setting's runs
 a question asked of one group, or of each group on its own.
 
 `range = [8, 512]` says which settings `lab go` may choose: any between the two, whole numbers when
-both ends are. A third number is a step: `range = [4, 100, 2]` allows 4, 6, 8 and so on. `fit_at`
+both ends are. A third number is a step: `range = [4, 100, 2]` allows 4, 6, 8 and so on, and
+`range = [1, 20, 0]` any number, as for a length or a time whose ends are whole. `fit_at`
 and `heldout_pool` may then be left out: seven settings over the lower part of the range are fitted
 first, and five beyond them held out. Without a range `lab go` uses the settings that the question
 names, and no others. The setting it keeps for its last test is the furthest there is, or those in
-`confirm_at`.
+`confirm_at`. (When no law fits, and y is told by straight lines from one setting to the next, these
+have to reach the furthest too: it is measured like any other, and the last test lies between them.)
+
+What you expect can be written down before anything is measured. `lab go` then scores it with its
+answer, whichever way it comes out (`research_loop.expect`):
+
+    [[expect]]
+    says = "it grows with the area: as the square of the side"
+    law = "power"
+
+    [[expect]]
+    says = "the exponent is 2"
+    constant = "b"                       # of the law that is named
+    at_least = 1.9
+    at_most = 2.1
+
+    [[expect]]
+    says = "about 1,500 steps for a side of 50"
+    at = 50                              # what y is said to be there
+    at_least = 1000
+    at_most = 2000
 
 Everything else has a default (see `Question`). Paths are taken from the question file's own
-directory.
+directory. A key that is no part of a question is kept as a note, and said (`Question.astray`),
+since it may be a slip of the pen.
 """
 
 from __future__ import annotations
 
 import csv
+import difflib
 import math
 import re
 import tomllib
@@ -112,7 +140,9 @@ from pathlib import Path
 
 from kepler import GROWTH_LAWS, LAWS, PROBABILITY_LAWS
 
+from research_loop import expect
 from research_loop import own_laws as own
+from research_loop.curves import TAKEN as CURVES
 
 KINDS = ("function", "command", "table", "manual")
 SPACES = ("auto", "linear", "log")
@@ -134,13 +164,29 @@ def scale_of(low: float, high: float, step: float | None = None) -> tuple[Callab
     return (lambda x: math.asinh(x / unit)), (lambda u: unit * math.sinh(u))
 
 
+def narrow(low: float, high: float) -> bool:
+    """Whether a range is narrow beside where it lies, as the years 1950 to 2000 are."""
+    near, far = sorted((abs(low), abs(high)))
+    return low * high > 0 and far / near <= 1.5
+
+
+def figures_in(low: float, high: float, parts: int) -> int:
+    """How many figures a setting is written with in a range that is divided into so many parts:
+    three; or, where the range is narrow beside where it lies, five, or as many as it takes for no
+    two of them to come to the same."""
+    if not narrow(low, high):
+        return 3
+    size = lambda v: math.floor(math.log10(v))  # noqa: E731
+    return max(5, size(max(abs(low), abs(high))) - size((high - low) / parts) + 1)
+
+
 def _with_range(values: dict) -> dict:
     """A question's fields with its `range` read, and its first settings chosen from it when it
     names none."""
     try:
         span = tuple(tidy(v) for v in values["range"])
         low, high, *step = span
-        if len(step) > 1 or not low < high or (step and not step[0] > 0):
+        if len(step) > 1 or not low < high or (step and not step[0] >= 0):
             raise ValueError
     except (TypeError, ValueError):
         raise QuestionError(
@@ -153,16 +199,17 @@ def _with_range(values: dict) -> dict:
     aside = [tidy(v) for v in values.get("confirm_at") or ()]
     if not step and float(low).is_integer() and float(high).is_integer():
         step = [1.0]
+    step = [v for v in step if v]
     count = math.floor((high - low) / step[0] + 1e-9) + 1 if step else None
     if count is not None and count <= 1000:
-        settings = [tidy(low + i * step[0]) for i in range(count)]
+        settings = [on_grid(low, i, step[0]) for i in range(count)]
     else:
         at, back = scale_of(low, high, step[0] if step else None)
         spread = [back(at(low) + (at(high) - at(low)) * i / 200) for i in range(201)]
         if step:
-            settings = [tidy(low + round((x - low) / step[0]) * step[0]) for x in spread]
+            settings = [on_grid(low, round((x - low) / step[0]), step[0]) for x in spread]
         else:
-            figures = 3 if low <= 0 or high / low > 1.5 else 5
+            figures = figures_in(low, high, 100)
             settings = [low, *(float(f"{x:.{figures}g}") for x in spread[1:-1]), high]
         settings = sorted({x for x in settings if low <= x <= high})
     fit, pool = split_range(settings, aside, scale_of(low, high, step[0] if step else None)[0])
@@ -179,9 +226,33 @@ class QuestionError(ValueError):
     """A question file that cannot be asked as written."""
 
 
+def step_of(spec: dict) -> float | None:
+    """The step of a question's range (`Question.step`), from its fields as they were kept."""
+    span = spec.get("range")
+    if span is None:
+        return None
+    if len(span) == 3:
+        return span[2] or None
+    return 1.0 if all(float(v).is_integer() for v in span) else None
+
+
 def tidy(value) -> float:
     """A setting to twelve figures: 17 steps of 0.1 are 1.7, and not 1.7000000000000002."""
     return float(f"{float(value):.12g}")
+
+
+def as_asked(spec: dict) -> dict:
+    """A question's fields for comparing it with another, its settings to twelve figures: those of
+    an older entry may have more."""
+    names = [k for k in ("fit_at", "heldout_pool", "confirm_at") if spec.get(k)]
+    return {**spec, **{k: [tidy(v) for v in spec[k]] for k in names}}
+
+
+def on_grid(low: float, steps: int, step: float) -> float:
+    """The setting so many steps above the lowest. Six steps of 0.1 above -0.6 are 0, and not the
+    1.1e-16 that the arithmetic leaves, which would be measured, or asked for, as a setting."""
+    out = tidy(low + steps * step)
+    return 0.0 if abs(out) < 1e-6 * step else out
 
 
 def xkey(value) -> str:
@@ -229,6 +300,9 @@ def table_rows(
             label = str(row[group_column]).strip() if group_column else None
             if group is not None and label != group:
                 continue
+            for column in (trials_column, exposure_column):
+                if column and _number(row[y_column]) is not None and not _number(row[column]):
+                    raise QuestionError(f"{path.name}: row {n} has a {y_column} and no {column}")
             rows.append(
                 {
                     "x": x,
@@ -386,11 +460,13 @@ class Question:
     # the lowest and the highest setting `lab go` may choose, and a step when not every setting
     # between them is allowed (see the module docstring); None for those of the settings named above
     range: tuple[float, ...] | None = None
+    # what is expected, written down before anything is measured (research_loop.expect)
+    expect: tuple[dict, ...] = ()
     # "values" (a number per run), "successes" (successes out of trials per run; a yes/no outcome
     # is one trial) or "counts" (events over an exposure per run): see the module docstring
     data: str = "values"
     note: str = ""
-    extra: dict = field(default_factory=dict)  # unknown keys, kept for the record
+    extra: dict = field(default_factory=dict)  # unknown keys, kept for the record (`astray`)
 
     def __post_init__(self) -> None:
         if self.laws is None:
@@ -422,6 +498,11 @@ class Question:
             out.append(f"a {kind} experiment needs `{needs}`")
         if kind == "function" and ":" not in str(self.experiment.get("function", ":")):
             out.append("function is written 'file.py:name'")
+        if self.money is not None:
+            if not isinstance(self.money, str) or not self.money.strip():
+                out.append('[experiment] cost names what runs are paid in, as cost = "$"')
+            elif kind not in ("function", "command"):
+                out.append("[experiment] cost is for an experiment that says what each run cost")
         for name in ("repeats", "heldout_per_round", "max_rounds", "min_points"):
             if getattr(self, name) < 1:
                 out.append(f"{name} must be at least 1")
@@ -502,30 +583,27 @@ class Question:
             out.append("heldout_pool is empty")
         if not self.max_runs > 0:
             out.append("max_runs must be positive")
-        return out
+        return out + expect.problems(self.expect, {*LAWS, *CURVES})
 
     @property
     def step(self) -> float | None:
-        """The step of the range: the one given, or 1 when both its ends are whole numbers."""
-        if self.range is None:
-            return None
-        if len(self.range) == 3:
-            return self.range[2]
-        return 1.0 if all(float(v).is_integer() for v in self.range) else None
+        """The step of the range: the one given (none, if that is 0), or 1 when both its ends are
+        whole numbers."""
+        return step_of({"range": self.range})
 
     def snap(self, x: float) -> float:
         """The setting nearest to x that the range's step allows."""
         if self.step is None:
             return tidy(x)
         low = self.range[0]
-        return tidy(low + round((x - low) / self.step) * self.step)
+        return on_grid(low, round((x - low) / self.step), self.step)
 
     def top(self) -> float:
         """The highest setting the range allows: with a step, the last one that is in it."""
         low, high = self.range[:2]
         if self.step is None:
             return float(high)
-        return tidy(low + math.floor((high - low) / self.step + 1e-9) * self.step)
+        return on_grid(low, math.floor((high - low) / self.step + 1e-9), self.step)
 
     def every_setting(self, most: int) -> list[float] | None:
         """Every setting the range allows, or None when there are more than `most`."""
@@ -533,14 +611,40 @@ class Question:
             return None
         low = self.range[0]
         count = round((self.top() - low) / self.step) + 1
-        return [tidy(low + i * self.step) for i in range(count)] if count <= most else None
+        return [on_grid(low, i, self.step) for i in range(count)] if count <= most else None
 
     @property
     def kind(self) -> str:
         return self.experiment["kind"]
 
+    @property
+    def money(self) -> str | None:
+        """What the runs say their cost in ("$"), where the experiment gives one."""
+        return self.experiment.get("cost")
+
+    @property
+    def meter(self) -> str:
+        """What the runs are weighed by beside their number, as the ledger calls it."""
+        return "cost" if self.money else "seconds"
+
     def heading(self) -> str:
         return self.title or f"How does {self.y} depend on {self.x}?"
+
+    def astray(self) -> list[str]:
+        """What stands in the question's file and changes nothing there: keys that no question has,
+        and keys of the question that came to stand under [experiment]."""
+        own_keys, out = {f.name for f in fields(self)} - {"extra"}, []
+        for key in self.extra:
+            near = difflib.get_close_matches(key, own_keys, n=1)
+            meant = f" (is {near[0]!r} meant?)" if near else ""
+            out.append(f"{key!r} is no part of a question and changes nothing{meant}")
+        for key in self.experiment:
+            if key in own_keys:
+                out.append(
+                    f"{key!r} stands under [experiment], where it changes nothing: it belongs "
+                    "above the file's first [table]"
+                )
+        return out
 
     def cost(self, values) -> float:
         """Runs of the experiment that measuring these settings takes. A table costs nothing:
@@ -554,6 +658,9 @@ class Question:
         data["confirm_at"] = list(self.confirm_at)
         if not self.confirm_at:  # a question without it reads as it did before there was one
             del data["confirm_at"]
+        data["expect"] = [dict(e) for e in self.expect]
+        if not self.expect:  # (as for confirm_at)
+            del data["expect"]
         if self.range is None:
             del data["range"]
         else:
@@ -624,7 +731,7 @@ class Question:
             have = {xkey(r["x"]) for r in rows}
             if "fit_at" not in data:
                 aside = {xkey(v) for v in values.get("confirm_at", [])}
-                there = [r["x"] for r in rows if xkey(r["x"]) not in aside]
+                there = [tidy(r["x"]) for r in rows if xkey(r["x"]) not in aside]
                 if len(set(there)) < values.get("min_points", cls.min_points):
                     slips = unreadable(path, experiment["x_column"], experiment["y_column"])
                     raise QuestionError(
@@ -655,9 +762,8 @@ class Question:
                 "range = [lowest, highest]"
             )
         try:
-            values["fit_at"] = tuple(sorted(float(v) for v in values["fit_at"]))
-            values["heldout_pool"] = tuple(sorted(float(v) for v in values["heldout_pool"]))
-            values["confirm_at"] = tuple(sorted(float(v) for v in values.get("confirm_at") or ()))
+            for name in ("fit_at", "heldout_pool", "confirm_at"):
+                values[name] = tuple(sorted(tidy(v) for v in values.get(name) or ()))
         except (TypeError, ValueError):
             raise QuestionError(
                 "fit_at, heldout_pool and confirm_at are lists of numbers"
@@ -668,6 +774,10 @@ class Question:
             if isinstance(values["groups"], str) or not isinstance(values["groups"], list | tuple):
                 raise QuestionError("groups is a list of names")
             values["groups"] = tuple(str(g) for g in values["groups"])
+        if "expect" in values:
+            if not isinstance(values["expect"], list | tuple):
+                raise QuestionError("what is expected is written as [[expect]], one for each")
+            values["expect"] = tuple(values["expect"])
         if values.get("max_runs") is None:
             values.pop("max_runs", None)
         numbers = (

@@ -79,7 +79,8 @@ WORDS = {  # what a law or a curve is, for a reader
     "s_curve": "an S-shaped curve that levels off",
     "broken_power": "a power of x that changes exponent",
 }
-TAKEN = frozenset(WORDS) - frozenset(FROM_KEPLER)  # names no question's own law may have
+JOINED = "joined_settings"  # no curve: straight lines between settings (`research_loop.joined`)
+TAKEN = frozenset({*WORDS, JOINED}) - frozenset(FROM_KEPLER)  # names no question's own law may have
 _MADE: dict[str, Law] = {}  # the curves as they were last made known to Kepler
 
 
@@ -97,6 +98,11 @@ def _logs(y) -> np.ndarray:
     return np.log(np.maximum(np.asarray(y, dtype=float), 1e-300))
 
 
+def _size(u: np.ndarray) -> float:
+    """What a constant beside u is measured against: 1 over the largest u."""
+    return 1.0 / (float(np.max(np.abs(u))) or 1.0)
+
+
 def _line(u: np.ndarray, v: np.ndarray) -> tuple[float, float, float]:
     """(slope, level, sum of squares left over) of the straight line through v against u."""
     u, v = np.asarray(u, dtype=float), np.asarray(v, dtype=float)
@@ -108,35 +114,46 @@ def _line(u: np.ndarray, v: np.ndarray) -> tuple[float, float, float]:
 
 
 def _plane(columns: Sequence[np.ndarray], v: np.ndarray) -> np.ndarray:
-    return np.linalg.lstsq(np.column_stack([np.ones(len(v)), *columns]), v, rcond=None)[0]
+    """The level and slopes of the least squares, each column brought to one size: beside a column
+    of ones, x in a small unit is so large, or in a large one so small, that one would be lost."""
+    rows = np.column_stack([np.ones(len(v)), *columns])
+    size = np.max(np.abs(rows), axis=0)
+    size = np.where(size > 0, size, 1.0)
+    return np.linalg.lstsq(rows / size, v, rcond=None)[0] / size
 
 
 def _on_y(power: float) -> Callable:
     def guess(x, y):
-        slope, level, _ = _line(np.asarray(x, dtype=float) ** power, y)
-        return [_start(slope), _start(level, float(np.mean(np.abs(y))))]
+        u, size = np.asarray(x, dtype=float) ** power, float(np.mean(np.abs(y)))
+        slope, level, _ = _line(u, y)
+        return [_start(slope, size * _size(u)), _start(level, size)]
 
     return guess
 
 
 def _on_log(power: float) -> Callable:
     def guess(x, y):
-        slope, level, _ = _line(np.asarray(x, dtype=float) ** power, _logs(y))
-        return [_exp(level), _start(slope)]
+        u = np.asarray(x, dtype=float) ** power
+        slope, level, _ = _line(u, _logs(y))
+        return [_exp(level), _start(slope, _size(u))]
 
     return guess
 
 
 def _power_and_exponential(x, y):
     x = np.asarray(x, dtype=float)
-    level, b, c = _plane([np.log(x), x], _logs(y))
-    return [_exp(level), _start(b), _start(c)]
+    middle = math.exp(float(np.mean(np.log(x))))
+    level, b, c = _plane([np.log(x / middle), x], _logs(y))
+    return [_exp(level - b * math.log(middle)), _start(b), _start(c, _size(x))]
 
 
-def _drifting(x, y):
-    u = np.log(np.asarray(x, dtype=float))
-    level, b, c = _plane([u, u * u], _logs(y))
-    return [_exp(level), _start(b), _start(c)]
+def _drifting(middle: float) -> Callable:
+    def guess(x, y):
+        u = np.log(np.asarray(x, dtype=float) / middle)
+        level, b, c = _plane([u, u * u], _logs(y))
+        return [_exp(level), _start(b), _start(c)]
+
+    return guess
 
 
 def _any_power(middle: float, sign: int) -> Callable:
@@ -155,13 +172,15 @@ def _saturating(x, y):
     far = float(np.max(np.abs(x))) or 1.0
     tried = [(*_line(x / (x + k), y), float(k)) for k in np.geomspace(far / 1000, 10 * far, 32)]
     slope, level, _, k = min(tried, key=lambda t: t[2])
-    return [_start(level, float(np.mean(np.abs(y)))), _start(slope), math.sqrt(k)]
+    size = float(np.mean(np.abs(y)))
+    return [_start(level, size), _start(slope, size), math.sqrt(k)]
 
 
 def _s_curve(x, y):
     """1/y is a straight line in exp(-k x): a scan over k."""
     x, v = np.asarray(x, dtype=float), 1.0 / np.maximum(np.asarray(y, dtype=float), 1e-300)
-    far, near = float(np.max(np.abs(x))) or 1.0, float(np.min(np.abs(x[x != 0]), initial=1.0))
+    sizes = np.abs(x[x != 0])
+    far, near = (float(np.max(sizes)), float(np.min(sizes))) if len(sizes) else (1.0, 1.0)
     best = None
     for k in np.geomspace(0.2 / far, max(5.0 / near, 1.0 / far), 24):
         slope, level, _ = _line(np.exp(-k * x), v)
@@ -171,7 +190,7 @@ def _s_curve(x, y):
     if best is not None:
         return [_start(best[1]), _start(best[2]), best[3]]
     slope, level, _ = _line(x, _logs(y))
-    return [1e-3 * float(np.min(v)), _exp(-level), _start(abs(slope))]
+    return [1e-3 * float(np.min(v)), _exp(-level), _start(abs(slope), _size(x))]
 
 
 def _broken(x, y):
@@ -212,11 +231,12 @@ def stand_ins(low: float, high: float, space: str) -> tuple[str, ...]:
     if space == "log":
         three = ("a", "b", "c")
         add("power_times_exp", "a*x**b*exp(c*x)", three, _power_and_exponential, True)
-        add("drifting_power", "a*x**(b + c*log(x))", three, _drifting, True)
+        ratio, power = f"(x/{middle:g})", f"({LEAST:g} + k**2)"
+        drifts = f"a*{ratio}**(b + c*log({ratio}))"  # (its a is y in the middle of the range)
+        add("drifting_power", drifts, three, _drifting(middle), True)
         # log y straight in x**p for any p above 0, and for any below it: written so that p = 0,
         # the power law, is the limit both come near and neither reaches. There b/p would be
         # infinite, and a fit to an exact power law would run into it.
-        ratio, power = f"(x/{middle:g})", f"({LEAST:g} + k**2)"
         up, down = f"({ratio}**{power} - 1)/{power}", f"(1 - {ratio}**(-{power}))/{power}"
         add("exp_power_up", f"a*exp(b*{up})", ("a", "b", "k"), _any_power(middle, 1), True)
         add("exp_power_down", f"a*exp(b*{down})", ("a", "b", "k"), _any_power(middle, -1), True)

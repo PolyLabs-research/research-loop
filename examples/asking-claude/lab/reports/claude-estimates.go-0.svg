@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-label="How many words does Claude Haiku 5.5 say there are, at a glance?">
+<style>
+.s{fill:#ffffff}.t{fill:#191919}.u{fill:#666666}.g{stroke:#e6e6e6}.b{fill:#257de0;fill-opacity:.14}
+.l{stroke:#257de0}.n{stroke:#8a8a8a}.k{fill:#257de0}.d{fill:#f47230}.e{stroke:#f47230}.r{stroke:#ffffff}
+.o{fill:#ffffff;stroke:#f47230}.x{stroke:#8a8a8a}.a{fill:#ffffff;stroke:#8a8a8a}
+@media (prefers-color-scheme:dark){.s{fill:#191919}.t{fill:#efefef}.u{fill:#9c9c9c}
+.g{stroke:#333333}.b{fill:#338ced;fill-opacity:.22}.l{stroke:#338ced}.k{fill:#338ced}
+.d{fill:#e76624}.e{stroke:#e76624}.r{stroke:#191919}.o{fill:#191919;stroke:#e76624}
+.a{fill:#191919}}
+text{font:13px system-ui,-apple-system,'Segoe UI',sans-serif}
+</style>
+<rect class="s" width="760" height="420"/>
+<line class="g" x1="78" x2="740" y1="344.5" y2="344.5"/>
+<text class="u" x="70" y="348.5" text-anchor="end">10</text>
+<line class="g" x1="78" x2="740" y1="289.8" y2="289.8"/>
+<text class="u" x="70" y="293.8" text-anchor="end">30</text>
+<line class="g" x1="78" x2="740" y1="229.9" y2="229.9"/>
+<text class="u" x="70" y="233.9" text-anchor="end">100</text>
+<line class="g" x1="78" x2="740" y1="175.2" y2="175.2"/>
+<text class="u" x="70" y="179.2" text-anchor="end">300</text>
+<line class="g" x1="78" x2="740" y1="115.2" y2="115.2"/>
+<text class="u" x="70" y="119.2" text-anchor="end">1,000</text>
+<text class="u" x="88.0" y="386" text-anchor="middle">10</text>
+<text class="u" x="172.0" y="386" text-anchor="middle">20</text>
+<text class="u" x="283.0" y="386" text-anchor="middle">50</text>
+<text class="u" x="367.0" y="386" text-anchor="middle">100</text>
+<text class="u" x="451.0" y="386" text-anchor="middle">200</text>
+<text class="u" x="562.0" y="386" text-anchor="middle">500</text>
+<text class="u" x="646.0" y="386" text-anchor="middle">1,000</text>
+<text class="u" x="730.0" y="386" text-anchor="middle">2,000</text>
+<polyline class="n" fill="none" stroke-width="1.5" points="88.0,340.0 99.5,336.5 119.8,330.1 128.8,327.2 137.1,324.4 152.3,319.3 172.0,312.4 188.9,306.3 208.4,299.2 217.0,296.0 225.1,292.9 239.8,287.3 259.0,279.9 272.9,274.5 290.1,267.7 303.1,262.5 323.8,254.1 333.8,250.1 344.4,245.7 351.5,242.8 355.6,241.2 358.2,240.1 359.5,239.6 363.3,238.0 367.0,236.5 370.6,235.0 375.2,233.1 380.7,230.8 387.1,228.2 392.1,226.1 393.1,225.7 398.8,223.3 408.6,219.2 410.3,218.5 421.7,213.8 440.9,205.7 442.9,204.9 459.8,197.8 476.6,190.7 498.9,181.3 510.2,176.5 527.2,169.4 544.0,162.2 561.0,155.0 576.0,148.6 594.7,140.7 594.9,140.6 595.1,140.5 611.8,133.4 628.6,126.2 645.5,119.0 653.0,115.9 662.4,111.8 679.3,104.6 696.2,97.4 713.1,90.2 713.1,90.2 713.2,90.1 730.0,83.0"/>
+<line class="e" stroke-width="1.5" x1="88.0" x2="88.0" y1="345.0" y2="341.3"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="88.0" cy="343.2"/>
+<line class="e" stroke-width="1.5" x1="128.8" x2="128.8" y1="328.1" y2="324.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="128.8" cy="326.4"/>
+<line class="e" stroke-width="1.5" x1="172.0" x2="172.0" y1="312.6" y2="309.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="172.0" cy="310.8"/>
+<line class="e" stroke-width="1.5" x1="217.0" x2="217.0" y1="289.1" y2="282.6"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="217.0" cy="285.9"/>
+<line class="e" stroke-width="1.5" x1="259.0" x2="259.0" y1="274.3" y2="269.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="259.0" cy="272.0"/>
+<line class="e" stroke-width="1.5" x1="303.1" x2="303.1" y1="259.6" y2="254.6"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="303.1" cy="257.1"/>
+<line class="e" stroke-width="1.5" x1="323.8" x2="323.8" y1="253.7" y2="248.3"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="323.8" cy="251.0"/>
+<line class="e" stroke-width="1.5" x1="333.8" x2="333.8" y1="252.8" y2="247.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="333.8" cy="250.2"/>
+<line class="e" stroke-width="1.5" x1="344.4" x2="344.4" y1="247.5" y2="244.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="344.4" cy="245.8"/>
+<line class="e" stroke-width="1.5" x1="351.5" x2="351.5" y1="246.7" y2="241.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="351.5" cy="244.1"/>
+<line class="e" stroke-width="1.5" x1="355.6" x2="355.6" y1="244.2" y2="238.9"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="355.6" cy="241.5"/>
+<line class="e" stroke-width="1.5" x1="359.5" x2="359.5" y1="245.3" y2="240.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="359.5" cy="243.0"/>
+<line class="e" stroke-width="1.5" x1="363.3" x2="363.3" y1="242.2" y2="237.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="363.3" cy="239.8"/>
+<line class="e" stroke-width="1.5" x1="367.0" x2="367.0" y1="242.1" y2="236.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="367.0" cy="239.3"/>
+<line class="e" stroke-width="1.5" x1="370.6" x2="370.6" y1="240.2" y2="235.6"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="370.6" cy="237.9"/>
+<line class="e" stroke-width="1.5" x1="375.2" x2="375.2" y1="240.4" y2="235.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="375.2" cy="237.7"/>
+<line class="e" stroke-width="1.5" x1="380.7" x2="380.7" y1="238.1" y2="233.2"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="380.7" cy="235.6"/>
+<line class="e" stroke-width="1.5" x1="387.1" x2="387.1" y1="235.5" y2="229.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="387.1" cy="232.5"/>
+<line class="e" stroke-width="1.5" x1="393.1" x2="393.1" y1="236.4" y2="232.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="393.1" cy="234.2"/>
+<line class="e" stroke-width="1.5" x1="398.8" x2="398.8" y1="234.0" y2="228.2"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="398.8" cy="231.1"/>
+<line class="e" stroke-width="1.5" x1="410.3" x2="410.3" y1="228.5" y2="221.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="410.3" cy="224.9"/>
+<line class="e" stroke-width="1.5" x1="421.7" x2="421.7" y1="220.9" y2="209.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="421.7" cy="215.2"/>
+<line class="e" stroke-width="1.5" x1="440.9" x2="440.9" y1="210.9" y2="196.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="440.9" cy="203.6"/>
+<line class="e" stroke-width="1.5" x1="459.8" x2="459.8" y1="195.7" y2="184.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="459.8" cy="190.1"/>
+<line class="e" stroke-width="1.5" x1="498.9" x2="498.9" y1="174.1" y2="164.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="498.9" cy="169.4"/>
+<line class="e" stroke-width="1.5" x1="527.2" x2="527.2" y1="158.1" y2="148.0"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="527.2" cy="153.1"/>
+<line class="e" stroke-width="1.5" x1="561.0" x2="561.0" y1="146.5" y2="135.7"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="561.0" cy="141.1"/>
+<line class="e" stroke-width="1.5" x1="594.7" x2="594.7" y1="124.3" y2="113.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="594.7" cy="118.8"/>
+<line class="e" stroke-width="1.5" x1="594.9" x2="594.9" y1="123.8" y2="115.5"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="594.9" cy="119.6"/>
+<line class="e" stroke-width="1.5" x1="595.1" x2="595.1" y1="121.2" y2="112.3"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="595.1" cy="116.7"/>
+<line class="e" stroke-width="1.5" x1="611.8" x2="611.8" y1="123.3" y2="114.8"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="611.8" cy="119.0"/>
+<line class="e" stroke-width="1.5" x1="645.5" x2="645.5" y1="116.4" y2="110.6"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="645.5" cy="113.5"/>
+<line class="e" stroke-width="1.5" x1="679.3" x2="679.3" y1="115.0" y2="109.1"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="679.3" cy="112.1"/>
+<line class="e" stroke-width="1.5" x1="713.1" x2="713.1" y1="114.3" y2="102.6"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="713.1" cy="108.5"/>
+<line class="e" stroke-width="1.5" x1="713.1" x2="713.1" y1="111.7" y2="101.4"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="713.1" cy="106.6"/>
+<line class="e" stroke-width="1.5" x1="713.2" x2="713.2" y1="118.2" y2="108.2"/>
+<circle class="d r" stroke-width="1.5" r="4.5" cx="713.2" cy="113.2"/>
+<text class="t" x="78" y="20" font-weight="600">How many words does Claude Haiku 5.5 say there are, at a glance?</text>
+<path class="n" stroke-width="1.5" d="M78 39h20"/>
+<text class="u" x="104" y="43">shifted_power, the nearest</text>
+<circle class="d" r="4.5" cx="290" cy="39"/>
+<text class="u" x="301" y="43">measured, ± 2 standard errors</text>
+<text class="u" x="409" y="408" text-anchor="middle">words in the list (log scale)</text>
+<text class="u" transform="translate(16 214) rotate(-90)" text-anchor="middle">words it says there are, typical value (log scale)</text>
+</svg>

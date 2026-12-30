@@ -1,0 +1,34 @@
+id = "claude-multiplies"
+title = "How much does Claude Haiku 5.5 write to multiply two numbers?"
+x = "digits in each number"
+y = "tokens written"
+range = [2, 24]
+repeats = 6
+reproducible = false
+note = """The numbers are drawn anew for every run. Tokens written are those that are paid for: its thinking and \
+its answer. Everything else is left as it comes: no system prompt, the usual effort."""
+
+[[expect]]
+says = "it works as one does on paper, so the tokens go as a power of the length"
+law = "power"
+sure = 55
+
+[[expect]]
+says = "the power is about 2, since every digit of one number meets every digit of the other"
+constant = "b"
+at_least = 1.6
+at_most = 2.4
+sure = 55
+
+[[expect]]
+says = "some 3,000 tokens for two numbers of 12 digits"
+at = 12
+at_least = 1500
+at_most = 6000
+sure = 65
+
+[experiment]
+kind = "function"
+function = "multiply.py:run"
+files = ["claude.py"]
+cost = "$"

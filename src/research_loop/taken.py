@@ -6,6 +6,7 @@ are taken over, and none is ever made twice or used twice."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -13,7 +14,8 @@ from scipy import stats
 
 from research_loop.experiment import Observation, observe
 from research_loop.ledger import Ledger, LedgerError, clean, record_lines
-from research_loop.question import Question
+from research_loop.question import Question, tidy
+from research_loop.scatter import same_every_time
 
 LOST = 0.2  # a setting is left out when clearly more than this share of its runs failed
 CLEARLY = 0.05  # which is to say that it would be by chance in fewer cases than this
@@ -98,11 +100,11 @@ class Taken:
         ]
 
     def repeats(self) -> bool:
-        """Whether the runs here show that the same setting gives the same every time: three
-        settings measured twice or more, each with one value, and three values among them."""
+        """Whether the runs here show that the same setting gives the same every time: each of
+        those measured twice or more with one value, and enough of them (`same_every_time`)."""
         many = [y for x in self.at if len(y := self.good(x)) > 1]
         same = all(max(y) - min(y) <= 1e-12 * abs(y[0]) for y in many)
-        return same and len(many) >= 3 and len({float(f"{y[0]:.9g}") for y in many}) >= 3
+        return same and same_every_time([y[0] for y in many])
 
     def visits(self) -> dict[float, dict[object, list[tuple[int, float]]]]:
         """Each setting's runs by the measurement that made them; each run as (its place in the
@@ -142,13 +144,16 @@ class Taken:
         }
 
 
-def runs_in(ledger: Ledger, entry: dict, directory: Path | None) -> list[tuple[float, int, float]]:
+def runs_in(
+    ledger: Ledger, entry: dict, directory: Path | None, exact: bool = False
+) -> list[tuple[float, int, float]]:  # fmt: skip
     """(x, seed, y) of every run an observations entry used: `lab go` keeps them in the entry
     itself; for the other commands they are read from the records file it points at, each checked
-    against the hash the entry holds."""
-    body = entry["body"]
+    against the hash the entry holds. `exact`: each setting as it was handed to the experiment, all
+    its figures with it, which a run has to be made at to be the same run again."""
+    body, at = entry["body"], float if exact else tidy
     if "taken" in body:
-        return [(float(x), int(seed), y) for x, seed, y in body["taken"]]
+        return [(at(x), int(seed), y) for x, seed, y in body["taken"]]
     file = ledger.get(body["run"])["body"].get("records_file")
     if directory is None or not file:
         return []
@@ -159,33 +164,67 @@ def runs_in(ledger: Ledger, entry: dict, directory: Path | None) -> list[tuple[f
         if digest != ref["sha256"]:
             raise LedgerError(f"a record of entry {entry['seq']} is missing or changed in {file}")
         record = json.loads(line)
-        out.append((float(record["x"]), int(record["seed"]), record["y"]))
+        out.append((at(record["x"]), int(record["seed"]), record["y"]))
     return out
 
 
-def same_experiment(spec: dict, digest: str | None, question: Question, mine: str | None) -> bool:
-    """Whether an earlier question's experiment is this one's: the same table in the question file,
-    or, when the folder was moved, the same file (`digest`) and the same function in it."""
-    theirs, ours = spec.get("experiment") or {}, clean(question.to_dict())["experiment"]
-    if theirs == ours:
-        return True
-    if not digest or digest != mine or theirs.get("kind") != "function":
+def root_of(name: str) -> str:
+    """The name of a question's file, for itself and for what follows from it: "tea" for "tea.go",
+    "tea.go.even" and "tea.go.fresh"."""
+    return re.split(r"\.go(?=\.|$)", name)[0].removesuffix(".relations")
+
+
+def _what_it_is(experiment: dict) -> dict:
+    """What tells an experiment from another: not which files are watched beside it, how long a run
+    may take or what it is paid in."""
+    return {k: v for k, v in experiment.items() if k not in ("files", "timeout", "cost")}
+
+
+def _wherever_it_is(experiment: dict) -> dict:
+    """The same, for a folder that may have been moved: files by their names alone."""
+    out = {k: v for k, v in _what_it_is(experiment).items() if k != "cwd"}
+    for key in ("function", "table", "results"):
+        if isinstance(out.get(key), str):
+            out[key] = out[key].rpartition("/")[2]
+    return out
+
+
+def alike(spec: dict, digest: str | None, other: dict, mine: str | None) -> bool:
+    """Whether two questions, as the ledger has them, are about one experiment: the same table in
+    the question file, or, when the folder was moved, the same files (`digest`, `mine`) under the
+    same names."""
+    theirs, ours = spec.get("experiment") or {}, other.get("experiment") or {}
+    if _what_it_is(theirs) == _what_it_is(ours):
+        # what a person measures is told by the file it goes to, which has the question's name
+        # unless the question gives another
+        by_hand = ours.get("kind") == "manual" and not ours.get("results")
+        return not by_hand or root_of(str(spec.get("id"))) == root_of(str(other.get("id")))
+    if not digest or digest != mine or theirs.get("kind") == "manual":
         return False
-    name = lambda e: str(e.get("function")).rpartition(":")[2]  # noqa: E731
-    return name(theirs) == name(ours) and theirs.get("group") == ours.get("group")
+    return _wherever_it_is(theirs) == _wherever_it_is(ours)
+
+
+def same_experiment(spec: dict, digest: str | None, question: Question, mine: str | None) -> bool:
+    """Whether an earlier question's experiment is this one's (`alike`)."""
+    return alike(spec, digest, clean(question.to_dict()), mine)
+
+
+def made_of(
+    ledger: Ledger, spec: dict, digest: str | None = None, kind: str = "observations"
+) -> list[dict]:  # fmt: skip
+    """The observations that the questions in this ledger made of one experiment (or their entries
+    of another `kind`). `spec`: a question about it, as the ledger has it."""
+    asked = set()
+    for q in ledger.questions():
+        its = q["body"].get("spec") or {}
+        theirs = (q["body"].get("provenance") or {}).get("experiment_sha256")
+        if its.get("data", "values") == "values" and alike(its, theirs, spec, digest):
+            asked.add(q["hash"])
+    return [e for e in ledger.of(kind) if e["body"].get("question") in asked]
 
 
 def earlier_observations(
     ledger: Ledger, question: Question, digest: str | None = None, kind: str = "observations"
 ) -> list[dict]:
-    """The observations that earlier questions in this ledger made of the same experiment (or
-    their entries of another `kind`)."""
-    asked = set()
-    for q in ledger.questions():
-        spec = q["body"].get("spec") or {}
-        theirs = (q["body"].get("provenance") or {}).get("experiment_sha256")
-        if spec.get("data", "values") == "values" and same_experiment(
-            spec, theirs, question, digest
-        ):
-            asked.add(q["hash"])
-    return [e for e in ledger.of(kind) if e["body"].get("question") in asked]
+    """The same for a question that is about to be asked."""
+    return made_of(ledger, clean(question.to_dict()), digest, kind)

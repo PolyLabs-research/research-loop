@@ -82,8 +82,11 @@ def ask(tmp_path, function="growing", name="q", **more):
 
 
 def lab(capsys, *args) -> dict:
+    """The command's JSON. `lab go` stops at the answer here: what comes after it, and takes more
+    runs, is in test_findings.py."""
     capsys.readouterr()
-    assert cli.main([str(a) for a in args]) == 0
+    more = ["--no-writeup"] if args[0] == "go" else []
+    assert cli.main([*(str(a) for a in args), *more]) == 0
     out = capsys.readouterr()
     lab.said = out.err
     return json.loads(out.out)
@@ -117,7 +120,7 @@ def test_the_files_beside_the_report(tmp_path, capsys):
         rows = list(csv.DictReader(f))
     assert len(rows) == out["runs"] == records_of(tmp_path)
     assert rows[0]["step"] == "first settings"
-    assert rows[-1]["step"] in ("last test", "try to break it")
+    assert rows[-1]["step"] in ("last test", "try to break it", "check the range")
     assert all(r["predicted"] for r in rows if int(r["round"]) > 0)
     # all three are rebuilt from the ledger alone
     before = {k: open(out[k]).read() for k in ("report", "chart", "table")}
@@ -457,7 +460,7 @@ def test_a_second_command_on_the_same_question_is_refused(tmp_path, capsys):
         "import sys; from research_loop import cli; "
         f"sys.exit(cli.main(['go', {str(path)!r}, '--runs', '300']))"
     )
-    with chain._alone("q"):  # a record lock keeps other processes out
+    with chain.alone("q"):  # a record lock keeps other processes out
         other = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert other.returncode == 2 and "another lab command is at work on q" in other.stderr
     assert len(ledger_of(tmp_path)) == 0
@@ -730,11 +733,13 @@ def test_misses_that_go_with_odd_and_even_are_asked_apart(tmp_path, capsys):
 
 
 def test_the_part_that_a_law_fits_is_asked_on_its_own(tmp_path, capsys):
+    """No law fits the whole, though y is known all the same: the parts are asked nonetheless."""
     out = lab(capsys, "go", ask(tmp_path, "step"), "--runs", 1500)
-    assert out["verdict"] == "none fits"
-    part = next(a for a in out["asked_next"] if a.get("law"))
-    assert part["question"].startswith("q.go.part") and part["law"] == "power"
-    assert part["from"] == 8 and part["to"] <= 180
+    assert out["verdict"] == "known" and "none of the stand-in curves fits" in out["note"]
+    part = next(a for a in out["asked_next"] if a["question"].startswith("q.go.part"))
+    assert (part["verdict"], part["law"]) == ("found", "power")
+    assert "none of the" not in part["note"]
+    assert part["from"] == 8 and 150 < part["to"] <= 180
 
 
 def test_an_exact_outcome_with_no_law_is_asked_for_ties_and_measured_whole(tmp_path, capsys):

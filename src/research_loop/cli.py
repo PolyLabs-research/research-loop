@@ -29,6 +29,7 @@ import argparse
 import json
 import math
 import random
+import re
 import sys
 from datetime import date
 from importlib import resources
@@ -38,7 +39,7 @@ from research_loop import data
 from research_loop import study as studies
 from research_loop.ledger import Ledger, LedgerError, canonical, check_order, clean, record_lines
 from research_loop.project import MARKER, Project, ProjectError, find, git, need
-from research_loop.provenance import experiment_sha256, provenance
+from research_loop.provenance import experiment_sha256, provenance, relocated
 
 TEMPLATES = {
     "CLAUDE.md.tmpl": "CLAUDE.md",
@@ -294,6 +295,14 @@ def cmd_status(args) -> int:
         print(f"  {name:<40} {state}")  # one group's part of a question sits under it
     if not asked:
         print("  none asked yet (lab ask questions/NAME.toml)")
+    if asked and ledger.of("finding"):
+        from research_loop import findings, writeup
+
+        print("\nFindings")
+        for n, e in sorted(findings.latest(ledger).items()):
+            b = e["body"]
+            by = f" by F{b['by']}" if b.get("by") else ""
+            print(f"  F{n:<4} {writeup.headline(ledger, b):<50} {b['state']}{by}")
     print("\nStudies")
     dirs = project.study_dirs()
     for directory in dirs:
@@ -343,20 +352,30 @@ def _final(ledger: Ledger, question_entry: dict) -> dict | None:
     return None
 
 
+def _asked(path: Path):
+    """The question in a file; what stands there and changes nothing is said."""
+    from research_loop.question import Question
+
+    question = Question.from_toml(path)
+    for said in question.astray():
+        _stderr(f"{path.name}: {said}")
+    return question
+
+
 def cmd_ask(args) -> int:
     from research_loop.experiment import experimenter_for
     from research_loop.loop import AWAITING, ask
-    from research_loop.question import Question
+    from research_loop.question import as_asked
     from research_loop.report import render
 
-    question = Question.from_toml(args.question)
+    question = _asked(args.question)
     lab = _lab_dir(args.lab, args.question)
     ledger = Ledger(lab / "ledger.jsonl")
     earlier = [q for q in ledger.questions() if q["body"].get("id") == question.id]
     resume = None
     if earlier and not args.again:
         last = earlier[-1]
-        same = last["body"].get("spec") == clean(question.to_dict())
+        same = as_asked(last["body"].get("spec") or {}) == as_asked(clean(question.to_dict()))
         done = _final(ledger, last)
         if same and done:
             _stderr(
@@ -458,19 +477,31 @@ with no range in the question is taken to be finished: it is answered from its o
 --runs, and one reading a setting will do.
 
 Four answers: "found" (a law is named), "known" (y is known to the tolerance everywhere in the
-range, whichever law is right), "inconclusive" (what it would take is said) and "none fits" (how
-they miss is said, and followed up).
+range: whichever law is right; or, when no law fits, by the settings themselves and straight lines
+between them), "inconclusive" (what it would take is said) and "none fits" (how they miss is said,
+and followed up, with y as well as it could be measured).
 """
 
 
 def _in_brief(asked) -> str:
     """An answer for a person at a terminal."""
+    from research_loop.course import next_ones
+
     name = f" for {asked.question.group}" if asked.question.group else ""
     lines = [f"{asked.verdict}{name}{f': {asked.law}' if asked.law else ''}",
              f"  {asked.note}"]  # fmt: skip
     lines += [f"  - {c}" for c in asked.body.get("caveats") or []]
-    steps = [n for n in asked.body.get("next") or [] if n.get("price")]
-    lines += [f"  next: to {n['what']}: {n['price']}" for n in steps[:2]]
+    trial = asked.written and asked.written.trial
+    steps = next_ones(asked.body, trial.at if trial else ())  # (without what those looked into)
+    steps = [f"  next: to {n['what']}: {n['price']}" for n in steps if n.get("price")]
+    lines += steps[:2]
+    for e in asked.body.get("expected") or []:
+        lines.append(f"  expected: {e['says']}: {e['outcome']}")
+    if asked.written:
+        w = asked.written
+        told = f"{w.entry['body']['file'].split('/')[-1].split('-')[0]}: " if w.entry else ""
+        lines.append(f"  {told}{w.note}" if w.entry else f"  not written up: {w.note}")
+        lines += [f"  finding: {w.files['file']}"] if w.files else []
     lines += [f"  {kind}: {path}" for kind, path in asked.files.items()]
     return "\n".join(lines)
 
@@ -480,28 +511,33 @@ def cmd_go(args) -> int:
     ledger as `<id>.go`, and takes over the runs already made of the same experiment, so asked
     again it goes on from where it ended."""
     from research_loop.chain import NOT_ASKED, Chain
-    from research_loop.go import AWAITING, Limits
-    from research_loop.question import Question
+    from research_loop.go import AWAITING, Limits, misfit
 
-    question = Question.from_toml(args.question)
+    question = _asked(args.question)
     if args.tolerance is not None and not 0 < args.tolerance < 1:
         raise ProjectError("--tolerance is a share of y, between 0 and 1: 5% is 0.05")
-    limits = Limits(
-        args.runs if args.runs is not None else question.max_runs,
-        args.minutes if args.minutes is not None else math.inf,
-    )
+    limits = Limits(*(
+        math.inf if told is None else told for told in (
+            question.max_runs if args.runs is None else args.runs, args.minutes, args.spend)
+    ))  # fmt: skip
     finished = question.kind == "table" and question.range is None  # its rows are all there is
-    if math.isinf(limits.runs) and math.isinf(limits.minutes) and not finished:
-        raise ProjectError("say what may be spent: --runs N, --minutes M, or max_runs in the file")
-    if limits.runs <= 0 or limits.minutes <= 0:
+    if math.isinf(limits.runs) and not limits.metered and not finished:
+        raise ProjectError(
+            "say what may be spent: --runs N, --minutes M, --spend D (for an experiment that says "
+            "what each run cost), or max_runs in the file"
+        )
+    if limits.runs <= 0 or limits.minutes <= 0 or limits.spend <= 0:
         raise ProjectError("what may be spent has to be above 0")
+    if wrong := misfit(question, limits):
+        raise ProjectError(wrong)
     if finished:
         limits = Limits(0.0)
     project = find(args.question)
     chain = Chain(
         _lab_dir(args.lab, args.question), workers=args.workers, log=_stderr,
-        tolerance=args.tolerance, fresh=args.fresh, again=args.again,
-        provenance=provenance(project.root if project else args.question.resolve().parent),
+        tolerance=args.tolerance, fresh=args.fresh, again=args.again, write=not args.no_writeup,
+        provenance={**provenance(project.root if project else args.question.resolve().parent),
+                    "question_file": str(args.question.resolve())},
     )  # fmt: skip
     asked = chain.run(question, limits)
     for a in asked:
@@ -523,6 +559,68 @@ def cmd_go(args) -> int:
     return 1 if missed else 0
 
 
+def cmd_writeup(args) -> int:
+    """`lab writeup`: the last step of `lab go` for answers that it has not been done for, or with
+    fresh runs for one that had none; and files of findings that were lost are made again."""
+    from research_loop import findings
+    from research_loop.chain import Chain
+    from research_loop.go import FOUND, KNOWN, Limits, misfit
+    from research_loop.taken import root_of
+
+    lab = _lab_dir(args.lab, Path.cwd() / "x")
+    if not (lab / "ledger.jsonl").is_file():
+        raise ProjectError(f"there is no ledger in {lab}")
+    project = find(Path.cwd())
+    chain = Chain(lab, workers=args.workers, log=_stderr,
+                  provenance=provenance(project.root if project else Path.cwd()))  # fmt: skip
+    ledger, key, out = chain.ledger, args.question or "", []
+    findings.settle(chain)
+    answered = lambda q: q["body"].get("going") and chain.final(q) is not None  # noqa: E731
+    settled = lambda q: chain.final(q)["body"]["verdict"] in (FOUND, KNOWN)  # noqa: E731
+    if re.fullmatch(r"F\d+", key):
+        there = findings.latest(ledger).get(int(key[1:]))
+        if there is None:
+            raise ProjectError(f"there is no finding {key} in {lab}")
+        entries = [ledger.get(there["body"]["question"])]
+    elif key:
+        ids = {q["body"].get("id") for q in ledger.questions()}
+        entries = [_find_question(ledger, f"{key}.go" if f"{key}.go" in ids else key)]
+        if not answered(entries[0]) or not settled(entries[0]):
+            raise ProjectError(f"{key} has no answer of `lab go` to write up")
+    else:  # the last answer to each question, where that has not become a finding
+        last = {q["body"]["id"]: q for q in ledger.questions() if answered(q)}.values()
+        entries = [q for q in last if settled(q) and not findings.of_question(ledger, q["hash"])]
+        for e in findings.latest(ledger).values():
+            findings.write_files(ledger, lab, e)
+        if findings.to_list(ledger):
+            findings.write_list(ledger, lab)
+    metered = args.minutes is not None or args.spend is not None
+    if not metered and args.runs is None:
+        chain.nothing_to_spend = "no runs were allowed for it"
+    runs = args.runs if args.runs is not None else math.inf if metered else 0.0
+    left = Limits(runs, *(math.inf if v is None else v for v in (args.minutes, args.spend)))
+    for i, q in enumerate(entries):
+        name = q["body"]["id"]
+        try:
+            asked = chain.recall(q)
+            if wrong := misfit(asked.question, left):
+                raise ProjectError(wrong)
+            with chain.alone(root_of(name)):
+                share = left.less(0, 0.0, len(entries) - i)
+                written = findings.write_up(chain, asked, share, anew=True)
+        except Exception as exc:  # noqa: BLE001  (one answer does not cost the others theirs)
+            if key:
+                raise
+            _stderr(f"{name} could not be written up: {exc}")
+            out.append({"question": name, "number": None, "why_not": str(exc)})
+            continue
+        chain.show(asked)
+        left = left.less(*written.now)
+        out.append({"question": name, **written.summary()})
+    print(json.dumps({"written": out, "ledger": str(ledger.path)}, indent=1))
+    return 0
+
+
 def cmd_relate(args) -> int:
     """`lab relate`: research_loop.relations on a question's experiment and settings. It is kept
     in the ledger as a question of its own, `<id>.relations`."""
@@ -530,10 +628,9 @@ def cmd_relate(args) -> int:
 
     from research_loop import relations
     from research_loop.experiment import experimenter_for
-    from research_loop.question import Question
     from research_loop.report import render
 
-    question = Question.from_toml(args.question)
+    question = _asked(args.question)
     if question.groups or question.data != "values":
         raise ProjectError("lab relate takes one group's values: no groups, counts or successes")
     question = dataclasses.replace(question, id=f"{question.id}.relations")
@@ -595,7 +692,10 @@ def _find_question(ledger: Ledger, key: str | None) -> dict:
         whole = [q for q in questions if not q["body"].get("parent")]
         return (whole or questions)[-1]
     for q in reversed(questions):
-        if key in (q["body"].get("id"), str(q["seq"])) or q["hash"].startswith(key):
+        if key in (q["body"].get("id"), str(q["seq"])):
+            return q
+    for q in reversed(questions):  # the beginning of a hash, long enough not to be a number
+        if len(key) >= 6 and q["hash"].startswith(key):
             return q
     raise ProjectError(f"no question {key!r} in the ledger")
 
@@ -671,6 +771,12 @@ def verify_lab(directory: Path, rerun: int) -> dict:
                 "reproducible", True) and later["body"]["spec"]["experiment"] == (
                 q["body"]["spec"]["experiment"]) for later in ledger.questions())  # fmt: skip
         _verify_records(q, group, directory / records_file, where, rerun, out, once)
+    if ledger.of("finding") or (directory / "findings").is_dir():
+        from research_loop import findings
+
+        problems, warnings = findings.check(ledger, directory)
+        out["problems"] += problems
+        out["warnings"] += warnings
     return out
 
 
@@ -704,7 +810,7 @@ def _verify_records(
     from research_loop.experiment import RowsExperimenter, experimenter_for, same_outcome, sample
     from research_loop.question import Question, QuestionError
 
-    spec = question["body"]["spec"]
+    spec = relocated(question, records.parent.parent)
     lines = record_lines(records)
     try:
         asked = Question.from_dict(spec)
@@ -776,12 +882,35 @@ def _parser() -> argparse.ArgumentParser:
         "stopped, all of its runs together"))  # fmt: skip
     p.add_argument("--minutes", type=float, default=None, help=(
         "minutes of the experiment's own time, counted in the same way"))  # fmt: skip
+    p.add_argument("--spend", type=float, default=None, help=(
+        'what its runs may cost together, for an experiment that says what each did (cost = "$" '
+        "in [experiment])"))  # fmt: skip
     p.add_argument("--tolerance", type=float, default=None, help="how well to know y (0.1 is 10%%)")
     p.add_argument("--fresh", action="store_true", help="ask anew, without the runs already made")
     p.add_argument("--json", action="store_true", help="print JSON, also to a terminal")
     p.add_argument("--lab", type=Path, default=None, help="where the ledger and reports go")
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--again", action="store_true", help="ask anew, from the runs already made")
+
+    p.add_argument("--no-writeup", action="store_true", help=(
+        "stop at the answer: no fresh runs to try it on, and no finding (lab writeup does that "
+        "later)"))  # fmt: skip
+
+    p = sub.add_parser(
+        "writeup", help="Write up what lab go found, or try a finding on fresh runs."
+    )
+    p.add_argument(
+        "question", nargs="?", default=None,
+        help="a finding (F1), or a question of the ledger; if left out, every answer not written "
+        "up yet",
+    )  # fmt: skip
+    p.add_argument(
+        "--runs", type=float, default=None, help="fresh runs it may make, to try them on"
+    )
+    p.add_argument("--minutes", type=float, default=None, help="and minutes of the experiment")
+    p.add_argument("--spend", type=float, default=None, help="or what the fresh runs may cost")
+    p.add_argument("--lab", type=Path, default=None, help="where the ledger is")
+    p.add_argument("--workers", type=int, default=1)
 
     p = sub.add_parser("relate", help="Find which settings tell about which others.")
     p.add_argument("question", type=Path)
@@ -855,6 +984,7 @@ def main(argv: list[str] | None = None) -> int:
         "ask": cmd_ask,
         "go": cmd_go,
         "relate": cmd_relate,
+        "writeup": cmd_writeup,
         "report": cmd_report,
         "laws": cmd_laws,
         "selfcheck": cmd_selfcheck,

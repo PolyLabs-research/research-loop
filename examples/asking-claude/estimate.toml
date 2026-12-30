@@ -1,0 +1,33 @@
+id = "claude-estimates"
+title = "How many words does Claude Haiku 5.5 say there are, at a glance?"
+x = "words in the list"
+y = "words it says there are"
+range = [10, 2000]
+repeats = 10
+reproducible = false
+note = """The words are drawn anew from the same 54 for every run. Its thinking is turned off, so that it cannot \
+count them on the way to its answer."""
+
+[[expect]]
+says = "as with people, what it says goes as a power of how many there are"
+law = "power"
+sure = 65
+
+[[expect]]
+says = "the power is below 1: the more there are, the more it falls short"
+constant = "b"
+at_most = 0.97
+sure = 75
+
+[[expect]]
+says = "it is not far out at 100"
+at = 100
+at_least = 70
+at_most = 130
+sure = 65
+
+[experiment]
+kind = "function"
+function = "estimate.py:run"
+files = ["claude.py"]
+cost = "$"

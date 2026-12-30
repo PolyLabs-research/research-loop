@@ -1,0 +1,22 @@
+id = "claude-multiplies-long"
+title = "How much does Claude Haiku 5.5 write to multiply two numbers of 5 to 23 digits?"
+x = "digits in each number"
+y = "tokens written"
+range = [5, 23]
+repeats = 6
+reproducible = false
+note = """What `multiply.toml` left open: no law fitted from 2 to 24 digits, and one curve did from 5 up, where it \
+always thinks before it answers. The runs made there are taken over. The numbers are drawn anew for every run."""
+
+[[expect]]
+says = "it levels off a little: at 20 digits it is where the S-shaped curve through the runs so far has it"
+at = 20
+at_least = 4000
+at_most = 4950
+sure = 75
+
+[experiment]
+kind = "function"
+function = "multiply.py:run"
+files = ["claude.py"]
+cost = "$"

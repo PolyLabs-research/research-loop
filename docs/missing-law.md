@@ -98,3 +98,39 @@ Off the list, by the true law (60 questions each; names given, and how many misl
 
 `scripts/missing_law.py` makes and judges the runs; every question's outcome is in
 `missing-law-registered-*.json`.
+
+## Which settings a round is given
+
+28 December 2026. `lab ask` gives each setting that it could measure next a score: how well it separates
+the pair of laws that it separates best. It takes the three with the best scores. In a first round on
+this bench those are nearly always the three furthest (in 871 of 880). Would it do better to choose the
+three together, each next one with a view to all pairs of laws and to what the ones before it will tell
+(*joint*)? And would a rule do as well that does not look at the laws: the furthest setting, one half-way
+to it, and the next one beyond those already measured (*spread*)?
+
+`scripts/choosing_together.py`: 880 questions with numbers drawn afresh (salt 2829), a pool of fourteen
+settings from 9 to 128, no setting kept aside, the same runs at the same setting in all three.
+
+| Way of choosing | Right names, in 400 questions with the true law on the list | Wrong names, in 480 without it | Wrong names that mislead, in all 880 | Runs a question |
+| --- | --- | --- | --- | --- |
+| now | 143 | 82 | 74 | 142 |
+| joint | 148 | 99 | 88 | 141 |
+| spread | 146 | 80 | 75 | 141 |
+
+Five guesses were sealed before the run (their file is not in this repository). Two of them were to decide:
+at least 8 more right names with *joint* than now (there were 5), and no more misleading ones (there were
+14 more). Both were missed, and the planner stays as it is. The other three held: *joint* named at least
+one true law more than *spread* (two), it cost no more runs (99%), and going on, after each setting, to the
+pair of laws still undecided that is separated best would have changed 1 first round of 877.
+
+- **Settings that tell the listed laws apart may do less to show that none of them is right.** With the true
+  law missing, a wrong one was named with *joint* alone in 34 questions and with the present way alone in 17
+  (p = 0.024). Every law was ruled out with the present way alone in 25, with *joint* alone in 13 (p = 0.07).
+  Of the wrong names that mislead, 30 came with *joint* alone and 16 with the present way alone (p = 0.054).
+  Three counts of the same questions. The third is the guess that was missed, counted question by
+  question; the other two were looked at only afterwards. A hint, and no more.
+- **A rule that does not look at the laws did no worse** than either. All three ways had the furthest setting
+  of the pool in nearly every first round (872, 878 and 880 of 880), so this says nothing about going
+  without it.
+
+Every question's outcome is in `choosing-together.jsonl`.

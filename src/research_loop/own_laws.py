@@ -6,7 +6,7 @@ The loop's laws come from Kepler's library. A question may also offer a form of 
 
     [own_laws.edge]
     formula = "c + a*x**(-2/3) + d/x"         # in x and the constants named in `start`
-    start = { c = 2.0, a = -4.0, d = 1.0 }    # the constants, and where the fit starts
+    start = { c = 2.0, a = -4.0, d = 1.0 }    # the constants, and about where to look for them
     positive_x = true                         # optional: the form needs every x above 0
     description = "a limit approached as x**(-2/3), then 1/x"     # optional
 
@@ -19,10 +19,14 @@ An own law is fitted, ranked, tested on held-out settings and reported exactly a
 law is. It is recorded with the question, so a report can be rebuilt from the ledger alone,
 and the same name cannot stand for two different forms in one ledger entry's lifetime.
 
-What it does not do: guess where to start. A library law works its starting constants out
-from the data; an own law starts where `start` says, so give values of the right size and
-sign. And the loop's self-check says nothing about own laws: how often the loop names the
-right law was measured for the library's laws only.
+What it takes on trust: about where to start. A library law works its starting constants out
+from the data; an own law is looked for from where `start` says and from a few places beside
+that. (Kepler takes the one or two constants that it is not linear in some times larger and
+smaller, and one that is a place in x, as that of a step or a peak, or a scale of it, as how long
+a decay takes, across the settings, to twenty of them at the most. With three such constants or
+more it goes by `start` alone.) So give values of about the right size, and of the right sign.
+And the loop's self-check says nothing about own laws: how often the loop names the right law
+was measured for the library's laws only.
 """
 
 from __future__ import annotations
@@ -63,15 +67,18 @@ def _parse(formula: str, constants: tuple[str, ...]):
 
 
 def _needs_positive_x(expr, x, symbols, start) -> bool:
-    """Whether the form fails at x = 0 or x = -1 with its starting constants: a logarithm, a
-    division by x, a power of x that is not a whole number."""
+    """Whether the form fails at x = 0 or just below it with its starting constants: a logarithm, a
+    division by x, a power of x that is not a whole number. (Just below, and not at -1: how far off
+    that is hangs on the unit, and log(x + 0.4) in metres is log(x + 400) in millimetres.)"""
     at_start = expr.subs(dict(zip(symbols, start, strict=True)))
-    for value in (0, -1):
+    for value in (sympy.Integer(0), -sympy.Rational(1, 10**30)):
         try:
-            there = complex(at_start.subs(x, value).evalf())
-        except (TypeError, ValueError, ZeroDivisionError):
+            real, imaginary = at_start.subs(x, value).evalf(60).as_real_imag()
+            real, imaginary = abs(real), abs(imaginary)
+            fine = math.isfinite(float(real)) and bool(imaginary <= 1e-40 * (real + imaginary))
+        except (TypeError, ValueError, ZeroDivisionError, OverflowError):
             return True
-        if not (math.isfinite(there.real) and abs(there.imag) < 1e-12):
+        if not fine:
             return True
     return False
 
@@ -157,20 +164,25 @@ def build(name: str, spec: dict) -> Law:
     )
 
 
+_LAST: dict[str, tuple[Law, dict]] = {}  # each name's law, and what it was made from
+
+
 def register(own: dict | None) -> None:
     """Make a question's own laws known to Kepler by name, so that everything that looks a
-    law up (fits, plans, reports) finds them. Registering the same law again changes
-    nothing; a name already standing for another form is refused."""
+    law up (fits, plans, reports) finds them. A name already standing for another form is refused.
+    The same form may come with other starting values, as when a ledger is read whose questions
+    began elsewhere: it is looked for from those that came last. (So this is done again whenever
+    a question's laws are fitted.)"""
     for name, spec in (own or {}).items():
-        law = build(name, spec)
         have = LAWS.get(name)
-        same = have is not None and (
-            (have.formula, have.params, have.positive_x, have.guess)
-            == (law.formula, law.params, law.positive_x, law.guess)
-        )
-        if have is not None and not same:
+        if have is not None and _LAST.get(name) == (have, spec):
+            continue
+        law = build(name, spec)
+        # (whether x has to be above 0 can hang on where it begins: x**p at p = 2, and at 0.5)
+        form = lambda one: (one.formula, one.params)  # noqa: E731
+        if have is not None and form(have) != form(law):
             raise ValueError(
                 f"own law {name!r} is already defined as y = {have.formula}; give this one "
                 "another name"
             )
-        LAWS[name] = law
+        LAWS[name], _LAST[name] = law, (law, spec)

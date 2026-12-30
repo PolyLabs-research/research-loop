@@ -26,11 +26,12 @@ dev = [
 # Pinned to a commit until Kepler makes releases; every question's ledger entry records the
 # commit installed and whether it had uncommitted changes.
 #
-# The pin is Kepler's main after its PR #15 (medians as a setting's value, merged 2026-12-01).
+# The pin is the head of Kepler's branch any-unit, on top of its PR #16: the same answer in every
+# unit of x and y, and a law at its limit (a step whose edge no setting has caught) told as one.
 # To work against a local checkout instead:
 #   uv pip install -e ../kepler
 [tool.uv.sources]
-kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "88974988d8fb97823b139b40ac0d4a96cb1d96fd" }
+kepler = { git = "https://github.com/PolyLabs-research/kepler", rev = "b8ae11f7745e34d97354bf8bdf8e88f209913349" }
 
 [build-system]
 requires = ["hatchling"]
@@ -41,6 +42,7 @@ packages = ["src/research_loop"]
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["scripts/lines_hidden.py"]  # as it was sealed (docs/lines-predictions.md)
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

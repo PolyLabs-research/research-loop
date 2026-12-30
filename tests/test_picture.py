@@ -87,8 +87,8 @@ def test_neighbours_of_a_setting():
     assert right_beside(question((0.5, 2.5)), 1.0) == [0.99, 1.01]
 
 
-@pytest.mark.parametrize("bad", [[5], [9, 8], [1, 2, 3, 4], "wide", [8, "x"], [8, 256, 0],
-                                 [8, 256, -2], [1, 3]])  # fmt: skip
+@pytest.mark.parametrize("bad", [[5], [9, 8], [1, 2, 3, 4], "wide", [8, "x"], [8, 256, -2],
+                                 [1, 3]])  # fmt: skip
 def test_a_range_that_is_none_is_refused(bad):
     with pytest.raises(QuestionError, match="range"):
         question(bad)

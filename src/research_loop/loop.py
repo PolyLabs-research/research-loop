@@ -8,7 +8,8 @@ record.
    kept in the record and left out of every fit.
 3. Each round:
    a. Propose and fit: every law in the question's library, fitted to the complete settings.
-   b. Rank by BIC with an Occam window. No eligible law: the verdict is "none fits".
+   b. Rank by BIC with an Occam window. No eligible law: the verdict is "none fits", unless one
+      fits everything measured and only its constants cannot be told ("inconclusive").
    c. Choose the held-out settings where the laws still in play disagree most, within the
       runs allowed (`plan`).
    d. Pre-register: every eligible law's predictions at those settings, with bands and their
@@ -36,23 +37,30 @@ the ledger, so a report can be rebuilt from the ledger alone (`report.render`).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from math import inf
 
 from kepler import rank
 
 from research_loop.analysis import (
+    SEPARATED,
     choose_space,
+    could_not_ask,
     decide,
     fit_laws,
     fragility,
+    outdone,
     prediction_body,
+    refused,
+    says_nothing,
     scatter_summary,
+    with_bounds,
+    with_variants,
 )
 from research_loop.experiment import Experimenter, Observation, Pending
 from research_loop.ledger import Ledger
-from research_loop.planner import plan_heldout
+from research_loop.planner import plan_heldout, why_none
 from research_loop.question import Question, xkey
 
 FINAL = ("found", "approximate", "none fits")
@@ -229,12 +237,14 @@ def ask(
             # Propose, fit, rank.
             fits = fit_laws(question, question.laws, fit_obs, space)
             ranking = rank(fits)
-            fits_json = {f.name: f.to_dict() for f in fits}
+            fits_json = {f.name: {**f.to_dict(), **with_bounds(f)} for f in fits}
             if ranking.best is None:
+                bounded = [f.name for f in fits if SEPARATED in f.message]
+                left = bounded or refused(question, {}, [fit_obs], space)
                 return finish(
                     round_no,
-                    "none fits",
-                    ranking.note,
+                    "inconclusive" if left else "none fits",
+                    could_not_ask(left, sharp=bool(bounded)) if left else ranking.note,
                     ranking=ranking.to_dict(),
                     fits=fits_json,
                     cites={"fit_observations": fit_entries},
@@ -247,7 +257,7 @@ def ask(
                 else:
                     last = replace(question, heldout_per_round=len(question.confirm_at))
                     plan = plan_heldout(last, ranking, fit_obs, question.confirm_at, space, inf)
-                    plan |= {"chosen": list(question.confirm_at), "confirms": named}
+                    plan |= {"chosen": list(question.confirm_at), "left_out": [], "confirms": named}
                 plans = [
                     record(
                         "plan",
@@ -268,7 +278,7 @@ def ask(
                 return finish(
                     round_no,
                     "inconclusive",
-                    "no held-out setting is left in the pool, or none fits within max_runs",
+                    why_none(question, plans[0]["body"], pool, outcome),
                     ranking=ranking.to_dict(),
                     cites={"fit_observations": fit_entries, "plan": plans[0]["hash"]},
                 )
@@ -296,33 +306,27 @@ def ask(
             return awaiting(round_no, pending)
         heldout = rows(held_entry)
 
-        # Judge.
-        decision = decide(question, fit_obs, heldout, predictions, space)
-        verdict, note = decision["verdict"], decision["note"]
-        at = f"{question.x} = " + ", ".join(f"{x:g}" for x in question.confirm_at)
-        # For readers only: every law, rejected or not, refitted to every setting. It shows
-        # whether a rejection rests on the law's shape or only on its reach beyond the fit.
+        # Judge. (Every law, rejected or not, is refitted to every setting, for readers as well: it
+        # shows whether a rejection rests on the law's shape or only on its reach beyond the fit.)
         everything = [
             *fit_obs,
             *(o for o in heldout if o.complete and o.centre(space) is not None),
         ]
         context_fits = fit_laws(question, question.laws, everything, space)
         context = rank(context_fits)
+        decision = decide(question, fit_obs, heldout, predictions, space)
+        decision = outdone(question, decision, context)
+        verdict, note = decision["verdict"], decision["note"]
         variants = []
         if verdict in NAMED:
             variants = fragility(question, fit_obs, heldout, decision, space)
-            flips = [v for v in variants if not v["agrees"]]
-            if flips:
-                verdict = "fragile"
-                note = (
-                    f"{decision['law']} {PASSED[decision['verdict']]}, but the verdict flips "
-                    f"{'; '.join(v['variant'] + ' (' + str(v['leading']) + ')' for v in flips)}"
-                )
+            verdict, note = with_variants(decision, variants, PASSED[decision["verdict"]])
         to_confirm = None
         if named is not None:
-            verdict, note = _confirmed(named, at, verdict, note, decision)
+            verdict, note = _confirmed(question, named, predictions, verdict, note, decision)
         elif verdict in NAMED and question.confirm_at:
             to_confirm = decision["law"]
+            at = _settings(question, question.confirm_at)
             note += f"; to be confirmed at {at}, kept aside for it"
         last_round = to_confirm is None and (
             named is not None or round_no == question.max_rounds or verdict in FINAL
@@ -340,7 +344,7 @@ def ask(
             combined_fits=decision["combined_fits"],
             closeness=decision.get("closeness"),
             all_data_ranking=context.to_dict(),
-            all_data_fits={f.name: f.to_dict() for f in context_fits},
+            all_data_fits={f.name: {**f.to_dict(), **with_bounds(f)} for f in context_fits},
             fit_ranking=plan_entry["body"]["ranking"],
             fits=plan_entry["body"]["fits"],
             robustness=variants,
@@ -365,10 +369,21 @@ def ask(
     return outcome
 
 
-def _confirmed(named: str, at: str, verdict: str, note: str, decision: dict) -> tuple[str, str]:
+def _settings(question: Question, xs: Sequence[float]) -> str:
+    return f"{question.x} = " + ", ".join(f"{x:g}" for x in xs)
+
+
+def _confirmed(
+    question: Question, named: str, predictions: dict, verdict: str, note: str, decision: dict
+) -> tuple[str, str]:
     """The verdict of a confirmation round. The law named before must be the law named again;
     another law that comes through where it failed had already been ruled out or outweighed, so
-    it is not named on the strength of this one test."""
+    it is not named on the strength of this one test. Only settings that the law had said something
+    of have tested it (analysis.says_nothing)."""
+    said, asked = predictions.get(named), question.confirm_at
+    if said:
+        asked = [x for x in asked if not says_nothing(said, x)] or asked
+    at = _settings(question, asked)
     if verdict in NAMED and decision["law"] == named:
         return verdict, f"{note}; confirmed at {at}, kept aside for it"
     test = next((t for t in decision["tests"] if t["law"] == named), None)
@@ -378,4 +393,6 @@ def _confirmed(named: str, at: str, verdict: str, note: str, decision: dict) -> 
         )
     if verdict in NAMED or verdict == "fragile":
         verdict = "inconclusive"
+    if test.get("refuted_at"):
+        at = f"{question.x} = {', '.join(test['refuted_at'])}"
     return verdict, f"{named} was found, and then failed at {at}, kept aside for it: {note}"

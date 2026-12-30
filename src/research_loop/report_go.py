@@ -7,26 +7,46 @@ from __future__ import annotations
 import csv
 import io
 import math
+from collections.abc import Sequence
 from pathlib import Path
 
 from kepler import LAWS
 
-from research_loop.answer import count, listed, number, share, time, to
-from research_loop.curves import in_words
+from research_loop import course
+from research_loop.analysis import unsaid
+from research_loop.answer import (
+    HARDLY,
+    count,
+    how_well,
+    listed,
+    money,
+    not_judged,
+    number,
+    only_just,
+    share,
+    to,
+    took,
+)
+from research_loop.curves import JOINED, in_words
+from research_loop.expect import figures_apart
 from research_loop.go import AWAITING, FOUND, KNOWN, NONE, OPEN
 from research_loop.ledger import Ledger, LedgerError
 from research_loop.plot import chart
+from research_loop.question import tidy
 from research_loop.report import (
     CHECKING,
+    _band,
     _code,
     _constants,
     _experiment,
     _fmt,
+    _notes,
     _own_laws_row,
     _short,
     entries_for,
 )
 from research_loop.taken import runs_in
+from research_loop.writeup import expectations
 
 MEANS = {
     FOUND: "One law is named. It has earned that on the runs below; it is not proved.",
@@ -34,6 +54,19 @@ MEANS = {
     OPEN: "The question is not settled.",
     NONE: "What the misses suggest asking is below.",
 }
+
+
+def _means(final: dict) -> str:
+    if final["verdict"] == KNOWN and final.get("jumps"):
+        return "No law is named, and none is needed to say what y is in the rest of this range."
+    if not final.get("lines"):
+        return MEANS[final["verdict"]]
+    return course.means(final) + (f" {MEANS[NONE]}" if final["verdict"] == NONE else "")
+
+
+def _called(law: str) -> str:
+    """A law by its name; what is no law by what it is."""
+    return "the straight lines" if law == JOINED else law
 
 
 def _cell(text: str) -> str:
@@ -60,17 +93,26 @@ def _rounds(entries: list[dict]) -> list[dict]:
     return out
 
 
-def _batch(runs: dict) -> str:
-    """Runs at each setting, in the order of the settings: "8 × 20, 12 × 10"."""
+def _batch(runs: dict, most: int | None = None) -> str:
+    """Runs at each setting, in the order of the settings: "8 × 20, 12 × 10". `most`: how many of
+    them are told."""
     told = sorted((float(x), n) for x, n in runs.items())
-    return ", ".join(f"{number(x)} × {n:,}" for x, n in told)
+    more = len(told) - (most or len(told))
+    return ", ".join(f"{number(x)} × {n:,}" for x, n in told[:most]) + (
+        f" and {more:,} more (the ledger has them all)" * (more > 0))  # fmt: skip
 
 
-def _spend(given: dict) -> str:
+def _money(spec: dict) -> str | None:
+    """What the runs of a question are paid in, if they are."""
+    return spec["experiment"].get("cost")
+
+
+def _spend(given: dict, unit: str | None = None) -> str:
     if given["runs"] == 0:
         return "nothing: a finished table has the rows it has"
     parts = [count(int(given["runs"]))] if given["runs"] is not None else []
     parts += [f"{given['minutes']:g} minutes"] if given["minutes"] is not None else []
+    parts += [money(given["spend"], unit)] if given.get("spend") is not None else []
     return " and ".join(parts)
 
 
@@ -79,21 +121,28 @@ def _given(ledger: Ledger, question: dict) -> dict:
     out = dict(question["body"]["going"])
     for e in ledger.of("run_resumed"):
         if e["body"].get("question") == question["hash"] and e["body"].get("going"):
-            out |= {k: e["body"]["going"][k] for k in ("runs", "minutes", "tolerance")}
+            now = e["body"]["going"]
+            out |= {k: now[k] for k in ("runs", "minutes", "spend", "tolerance") if k in now}
     return out
 
 
 # ---- the chart and the table ---------------------------------------------------------------------
 
 
-def chart_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str:
-    """The report's chart as SVG, or "" when there is nothing to draw yet."""
+def chart_of(
+    ledger: Ledger, question_hash: str, lab: Path | None = None, fresh: Sequence[dict] = ()
+) -> str:  # fmt: skip
+    """The report's chart as SVG, or "" when there is nothing to draw yet. `fresh`: points of runs
+    that were made afterwards, to try the answer."""
     entries = entries_for(ledger, question_hash)
     question, final = entries[0]["body"], _final(entries)
     if final is None or not final.get("measured"):
         return ""
-    log = final.get("space") == "log"
-    if final.get("nearest"):
+    log, lines = final.get("space") == "log", final.get("lines") or {}
+    if lines:
+        band = [{k: b[k] for k in ("x", "y", "low", "high")} for b in final["over_the_range"]]
+        said = f"straight lines ({course.no_law_fits(final)}), and what the runs leave open"
+    elif final.get("nearest"):
         name = (final.get("constants") or {}).get("law") or "the nearest law"
         band = [{"x": x, "y": math.nan if y is None else y} for x, y in final["nearest"]]
         said = f"{name}, the nearest"
@@ -119,9 +168,12 @@ def chart_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
     apart = final.get("set_apart")
     try:
         return chart(
-            band, points, x=spec["x"], y=spec["y"] + (", typical value" if log else ""),
-            title=question["title"], said=said, log_x=min(p["x"] for p in points) > 0, log_y=log,
+            band, [*points, *fresh], x=spec["x"], y=spec["y"],
+            more=", typical value" if log else "", title=question["title"], said=said,
+            log_x=lines.get("powers", min(p["x"] for p in points) > 0), log_y=log,
             failed=failed, apart=apart and {k: apart[k] for k in ("x", "y")},
+            open=[*((b["from"], b["to"]) for b in lines.get("breaks") or [] if b["open"]),
+                  *map(tuple, final.get("jumps") or [])],
         )  # fmt: skip
     except (OverflowError, ValueError, ZeroDivisionError):
         return ""  # values that no axis can hold do not cost the report
@@ -137,9 +189,9 @@ def table_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
     writer.writerow(["x", "seed", "y", "question", "round", "step", "leading_law", "predicted",
                      "low", "high"])  # fmt: skip
     question, written = entries[0]["body"], set()
-    used = {float(x) for x in question["going"].get("carried") or {}}
-    now = {(float(x), seed): y for x, seed, y in question["going"].get("corrected") or []}
-    gone = {(float(x), seed) for x, seed in question["going"].get("gone") or []}
+    used = {tidy(x) for x in question["going"].get("carried") or {}}
+    now = {(tidy(x), seed): y for x, seed, y in question["going"].get("corrected") or []}
+    gone = {(tidy(x), seed) for x, seed in question["going"].get("gone") or []}
     for digest in question["going"]["takes_over"]:
         entry = ledger.get(digest)
         name = ledger.get(entry["body"]["question"])["body"]["id"]
@@ -165,7 +217,7 @@ def table_of(ledger: Ledger, question_hash: str, lab: Path | None = None) -> str
             continue
         n = e["body"]["round"]
         plan = plans.get(n, {})
-        leader = plan.get("leader")
+        leader = JOINED if plan.get("law") == JOINED else plan.get("leader")
         for x, seed, y in e["body"]["taken"]:
             row = told.get((n, leader, float(x)), ["", "", ""])
             writer.writerow([
@@ -197,7 +249,10 @@ def _answer(final: dict) -> list[str]:
     lines = []
     fit = final.get("constants")
     if fit and (final.get("law") or final["verdict"] == KNOWN and final.get("nearest")):
-        lines.append(f"- `y = {fit['formula']}` ({fit['words']}), with {_constants(fit)}.")
+        more = f" {_capital(fit['limit'])}." if fit.get("limit") else ""
+        lines.append(f"- `y = {fit['formula']}` ({fit['words']}), with {_constants(fit)}.{more}")
+    if final["verdict"] in (FOUND, KNOWN) and (told := only_just(final)):
+        lines.append(f"- {how_well(told)}")
     lines += [f"- {c}" for c in final.get("caveats") or []]
     ahead = final.get("beyond_the_range") or []
     if final.get("law") and ahead and not final.get("exact"):
@@ -210,25 +265,27 @@ def _answer(final: dict) -> list[str]:
     return [*lines, ""] if lines else []
 
 
-def _next(final: dict, spec: dict, takes_over: bool) -> list[str]:
-    """What further testing would be worth, with its price."""
+def _next(final: dict, spec: dict, takes_over: bool, fresh: dict[float, dict]) -> list[str]:
+    """What further testing would be worth, with its price. `fresh`: what runs that were made to try
+    the answer gave, by setting."""
     told = []
-    for n in final.get("next") or []:
+    for n in course.next_ones(final, fresh):
         if n.get("beyond"):
-            far = "; ".join(
-                f"at {number(b['x'])} they allow anything from {_fmt(b['low'])} to "
-                f"{_fmt(b['high'])}" for b in n["beyond"] if b["low"] is not None
-                and b["high"] is not None and not (b["low"] > 0 and b["high"] / b["low"] > 100)
-            )  # fmt: skip
+            some = [(number(b["x"]), b["low"], b["high"]) for b in n["beyond"]
+                    if None not in (b["low"], b["high"])
+                    and not (b["low"] > 0 and b["high"] / b["low"] > 100)]  # fmt: skip
+            some = [(x, a, b, figures_apart(a, b, 3, 0.1)) for x, a, b in some]
+            far = "; ".join(f"at {x} they allow anything from {_fmt(a, many)} to {_fmt(b, many)}"
+                            for x, a, b, many in some)  # fmt: skip
             if far:
                 told.append(f"- **Further out**, where the laws that stand part company: {far}.")
         elif n["arrives"]:
-            at = f", at {spec['x']} = {_batch(n['at'])}" if n["at"] else ""
+            at = f", at {spec['x']} = {_batch(n['at'], 12)}" if n["at"] else ""
             told.append(f"- **To {n['what']}**: {n['price']}{at}.")
         else:
             told.append(f"- To {n['what']}: {n['price']} for in this range.")
     misses = final.get("misses")
-    if misses and misses["worst"]:
+    if misses and misses["worst"] and not (final.get("lines") and final["verdict"] == KNOWN):
         told.append(f"- **Where {misses['best']} misses most**: {spec['x']} = "
                     f"{', '.join(number(x) for x in misses['worst'])}.")  # fmt: skip
     if not told:
@@ -239,8 +296,38 @@ def _next(final: dict, spec: dict, takes_over: bool) -> list[str]:
         "This experiment is said not to repeat (`reproducible = false`). Asked again, `lab go` "
         "uses the runs already made only while the experiment's files stay as they are."
     )  # fmt: skip
-    return ["## What to test next", "", *told, "", f"The numbers are expectations, for the case "
-            f"that the leading law is right. {more}", ""]  # fmt: skip
+    by = "going by how much the runs scattered so far" if final.get("lines") else (
+        "for the case that the leading law is right")  # fmt: skip
+    return ["## What to test next", "", *told, "", f"The numbers are expectations, {by}. {more}",
+            ""]  # fmt: skip
+
+
+def _became(ledger: Ledger, question_hash: str) -> list[str]:
+    """What became of the answer: written up, or not, since fresh runs spoke against it."""
+    from research_loop import findings
+    from research_loop.trial import past
+
+    entry, (trial, told, _) = findings.of_question(ledger, question_hash), past(
+        ledger, question_hash)  # fmt: skip
+    if told is not None and told["verdict"] == findings.FAILED:
+        return [f"**It did not hold.** Tried afterwards, {told['note']} (from ledger entry "
+                f"{trial['seq']}). So it is no finding.", ""]  # fmt: skip
+    if entry is None:
+        return []
+    b = entry["body"]
+    what = "Written up as" if b["question"] == question_hash else "The same answer as"
+    by = f" by F{b['by']}" if b.get("by") else ""
+    state = "" if b["state"] == findings.STANDS else f" That finding is {b['state']}{by}."
+    fresh = told["note"] if told else f"It was not tried on fresh runs: {b['trial']['why']}"
+    return [f"**{what} [F{b['number']}](../{b['file']})**. {_capital(fresh)}.{state}", ""]
+
+
+def _tried_at(ledger: Ledger, question_hash: str) -> dict[float, dict]:
+    """What the fresh runs gave that tried an answer, by setting."""
+    from research_loop.trial import past
+
+    told = past(ledger, question_hash)[1] or {}
+    return {r["x"]: r for r in told.get("settings") or [] if r["n"]}
 
 
 def _asked_next(ledger: Ledger, question_hash: str) -> list[str]:
@@ -319,12 +406,18 @@ def _what_it_did(rounds: list[dict], entries: list[dict], spec: dict, given: dic
 
 
 def _afterwards(verdict: dict) -> str:
+    if verdict.get("joined") or verdict.get("lines"):
+        return course.afterwards(verdict)
     if not verdict.get("standing"):
         return "nothing stands"
     names = verdict["standing"]
     many = f"{len(names)} laws and curves stand" if len(names) > 1 else "one law stands"
-    width = math.inf if verdict["width"] is None else verdict["width"]
-    return f"{many}, {verdict['leader']} leads; y known {to(width, verdict['space'])}"
+    width = verdict.get("but_for_jumps", verdict["width"])
+    width = math.inf if width is None else width
+    known = to(width, verdict["space"])
+    over = [f"between {number(a)} and {number(b)}" for a, b in verdict.get("jumps") or []]
+    but = f", but not {listed(over)}" if over and known != HARDLY else ""
+    return f"{many}, {verdict['leader']} leads; y known {known}{but}"
 
 
 def _measured(final: dict, spec: dict) -> list[str]:
@@ -334,14 +427,16 @@ def _measured(final: dict, spec: dict) -> list[str]:
         return []
     log, exact = final.get("space") == "log", final.get("exact")
     law = {b["x"]: b for b in final.get("over_the_range") or []}
-    near = dict(final.get("nearest") or [])
+    joined, near = final.get("lines"), dict(final.get("nearest") or [])
     typical = "Measured" if exact or not log else "Measured (geometric mean)"
     lines = ["## What was measured, and y over the range", ""]
     head = [f"{_cell(spec['x'])}", typical]
     if not exact:
         head += ["Standard error"] + (["Plain mean"] if log else [])
     head += ["Runs"]
-    if law:
+    if joined:
+        head += ["The lines say", "What is left open"]
+    elif law:
         head += [f"{final['leader']} says"] + ([] if exact else ["95% band"])
     elif near:
         head += [f"{(final.get('constants') or {}).get('law', 'the nearest law')} says"]
@@ -355,12 +450,21 @@ def _measured(final: dict, spec: dict) -> list[str]:
         row += [f"{m['runs']:,}" if m else "none"]
         if law:
             b = law.get(x)
+            if b and unsaid(final.get("jumps"), x):
+                row += ["-"] if exact else ["-", "not known"]
+                lines.append("| " + " | ".join(row) + " |")
+                continue
             row += [_fmt(b["y"], 4) if b else "-"]
-            row += [] if exact else [f"{_fmt(b['low'], 4)} to {_fmt(b['high'], 4)}" if b else "-"]
+            row += [] if exact and not joined else [
+                f"{_fmt(b['low'], 4)} to {_fmt(b['high'], 4)}" if b else "-"]  # fmt: skip
         elif near:
             row += [_fmt(near.get(x), 4)]
         lines.append("| " + " | ".join(row) + " |")
-    if law and not exact:
+    if joined:
+        sure = "" if exact else "with 95% confidence "
+        lines += ["", f"What is left open holds {sure}at every setting at once, if nothing sudden "
+                  "happens between two that were measured."]  # fmt: skip
+    elif law and not exact:
         own = final.get("law") in spec["laws"]
         whose = f"is {final['law']}'s own, and holds at every setting at once if it is right" if (
             own) else ("takes in the band of every law and curve that still stands, and holds at "
@@ -417,6 +521,11 @@ def _laws(final: dict, spec: dict, margin: float) -> list[str]:
         "or more, from its lack of fit and from the largest sum of misses over neighbouring "
         "settings)"
     )  # fmt: skip
+    if final.get("lines"):
+        lines += ["", "None of these fits. The straight lines are not among them: they go through "
+                  "what was measured, so they are no rival to a law."]  # fmt: skip
+    if left := final.get("refused") or final.get("unjudged"):
+        lines += ["", f"{_capital(not_judged(left, within=final.get('comes_within')))}."]
     return [*lines, "", f"{rule}, and is within {margin:g} BIC points of the best that does. The "
             "leader is the simplest of those that do equally well. A curve with more constants "
             "than the leader does not keep it from being named when, over the settings measured, "
@@ -434,7 +543,7 @@ def _round(r: dict) -> list[str]:
     if told:
         band = [] if plan.get("exact") else ["95% band"]
         lines += [
-            f"What {leader} predicted (entries {r['predictions'][0]['seq']} to "
+            f"What {_called(leader)} predicted (entries {r['predictions'][0]['seq']} to "
             f"{r['predictions'][-1]['seq']} hold every law's predictions):", "",
             "| " + " | ".join(["Setting", "Predicted", *band, "Measured, these runs alone", "Runs"])
             + " |", "| " + " | ".join(["---"] * (4 + len(band))) + " |",
@@ -443,26 +552,34 @@ def _round(r: dict) -> list[str]:
             row = rows.get(x, {})
             log = plan.get("space") == "log" and row.get("log_mean") is not None
             y = math.exp(row["log_mean"]) if log else row.get("y")
-            between = [f"{_fmt(told['low'][i])} to {_fmt(told['high'][i])}"] if band else []
+            between = [_band(told["low"][i], told["high"][i])] if band else []
             cells = [number(x), _fmt(told["y"][i]), *between, _fmt(y), str(row.get("n", "-"))]
             lines.append("| " + " | ".join(cells) + " |")
         lines.append("")
     tests = (verdict or {"body": {}})["body"].get("tests") or []
     if tests:
-        out = [t["law"] for t in tests if t["status"] == "rejected"]
-        kept = [
-            t["law"] + ("" if t.get("p") is None else f" ({_fmt(t['p'], 2)})")
-            for t in tests if t["status"] == "consistent"
-        ]  # fmt: skip
+        out = [_called(t["law"]) for t in tests if t["status"] == "rejected"]
+        kept = [_called(t["law"]) + _how_near(t, plan) for t in tests
+                if t["status"] == "consistent"]  # fmt: skip
         lines += [
             f"Predictions that agreed with the new runs{'' if plan.get('exact') else ' (p)'}: "
-            f"{listed(kept, 12) or 'none'}. Rejected: {listed(out, 12) or 'none'}.", "",
+            f"{listed(kept, 12) or 'none'}. Rejected: {listed(out, 12) or 'none'}.",
+            *_notes([{**t, "law": _called(t["law"])} for t in tests]), "",
         ]  # fmt: skip
     if seen and seen["body"].get("notes"):
         why = seen["body"].get("reasons") or []
         lines += [f"Runs that failed: {'; '.join(seen['body']['notes'])}"
                   + (f" ({why[0]})" if why else "") + ".", ""]  # fmt: skip
     return lines
+
+
+def _how_near(test: dict, plan: dict) -> str:
+    """In brackets, how well a prediction agreed with the runs: p for a law. For the lines, which
+    claim no more than to be near, how far y lay from them."""
+    if test["law"] == JOINED:
+        off, space = test.get("off"), plan.get("space") or "log"
+        return "" if off is None else f" (at most {share(off, space)} off)"
+    return "" if test.get("p") is None else f" ({_fmt(test['p'], 2)})"
 
 
 def _wanted(entries: list[dict], spec: dict) -> list[str]:
@@ -494,12 +611,22 @@ def _watched_row(question: dict) -> list[str]:
             "experiment still gives the same |"]  # fmt: skip
 
 
-def _cost_table(final: dict, given: dict) -> list[str]:
+def _cost_table(final: dict, given: dict, unit: str | None = None) -> list[str]:
     """What the answer took, and what would have been wanted and was not done."""
-    lines = [f"| Spent | {count(int(final['runs']))}"
-             + (f", {time(final['seconds'])} of the experiment" if final.get("seconds") else "")
-             + (f"; {_unused(final, given)}" if _unused(final, given) else "") + " |"]  # fmt: skip
-    return lines
+    amount, rest = final.get("cost" if unit else "seconds"), _unused(final, given)
+    told = count(int(final["runs"]))
+    if amount:
+        told += f", {took(amount, unit)}{'' if unit else ' of the experiment'}"
+    return [f"| Spent | {told}{f'; {rest}' if rest else ''} |"]
+
+
+def _course(final: dict, spec: dict) -> list[str]:
+    """How y goes, when no law fits and straight lines say it."""
+    if not final.get("lines"):
+        return []
+    odd = [f"- {t}" for t in course.breaks(final)]
+    return ["## How y goes", "", *course.stretches(final, _cell(spec["x"]), "y"), "",
+            *([*odd, ""] if odd else [])]  # fmt: skip
 
 
 def _unused(final: dict, given: dict) -> str:
@@ -510,13 +637,18 @@ def _unused(final: dict, given: dict) -> str:
         return ""
     if rest <= 0:
         return "all that was allowed"
+    many = f"{rest:,} {'was' if rest == 1 else 'were'} not"
     if final["verdict"] in (FOUND, KNOWN):
-        return f"{rest:,} were not needed"
+        return f"{many} needed"
     why = "because no way to settle it fits in that" if final["verdict"] == OPEN else (
         "since more runs of the same kind would not make a law fit")  # fmt: skip
+    if lines := final.get("lines"):
+        why = "since they do not pay for knowing y any better"
+        if lines.get("own") and lines["widest"]:
+            why = "since they would tell y only at the settings that they are made at"
     if (final.get("drift") or {}).get("matters"):
         why = "since what they give would depend on when they are made"
-    return f"{rest:,} were not used, {why}"
+    return f"{many} used, {why}"
 
 
 def render_go(
@@ -532,14 +664,19 @@ def render_go(
     else:
         lines += [
             f"**Verdict: {final['verdict']}**" + (f": {final['law']}" if final.get("law") else ""),
-            "", f"{_capital(final['note'])}. {MEANS[final['verdict']]}", "",
+            "", f"{_capital(final['note'])}. {_means(final)}", "",
         ]  # fmt: skip
+        lines += _became(ledger, question_hash)
         lines += _answer(final)
+        fresh = _tried_at(ledger, question_hash)
+        if told := final.get("expected"):
+            lines += ["What was expected, and how it came out:", "", *expectations(told, fresh),
+                      ""]  # fmt: skip
         if chart_file:
             lines += [f"![What was measured, and what is said of y over the range]({chart_file})",
                       ""]  # fmt: skip
         lines += _asked_next(ledger, question_hash)
-        lines += _next(final, spec, spec.get("reproducible", True))
+        lines += _next(final, spec, spec.get("reproducible", True), fresh)
     menu = given["menu"]
     aside = given.get("aside") or []
     lines += [
@@ -554,7 +691,7 @@ def render_go(
         f"{', '.join(number(x) for x in menu)} |",
         *([f"| Kept aside for the last test | {', '.join(number(x) for x in aside)} |"]
           if aside else []),
-        f"| Could spend | {_spend(given)} |",
+        f"| Could spend | {_spend(given, _money(spec))} |",
         f"| Wanted | a law, or y to {given['tolerance']:.0%} everywhere in the range |",
         f"| Laws on the question's list | {', '.join(spec['laws'])} |",
         *_own_laws_row(spec),
@@ -563,10 +700,11 @@ def render_go(
         f"| Records | `{question['body'].get('records_file') or '-'}` |",
     ]  # fmt: skip
     if final is not None:
-        lines += _cost_table(final, given)
+        lines += _cost_table(final, given, _money(spec))
     lines += ["", *_what_it_did(rounds, entries, spec, given)]
     if final is not None:
-        lines += _measured(final, spec) + _laws(final, spec, spec.get("decisive_bic", 10.0))
+        lines += _course(final, spec) + _measured(final, spec)
+        lines += _laws(final, spec, spec.get("decisive_bic", 10.0))
         failed = final.get("failures")
         if failed:
             lines += ["## Runs that failed", "", "| Setting | Failed | Of |", "| --- | --- | --- |"]

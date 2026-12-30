@@ -10,7 +10,7 @@ every candidate's held-out predictions were rejected over all the groups (p < 0.
 | Asked | 2026-11-30T18:07:00+00:00 |
 | Groups | hexagon.B1-S126, hexagon.B134-S01345, square.B3567-S248, square.B358-S034, triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11, triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12, triangle-edge.B123-S012, triangle-edge.B23-S013, pooled to find the law |
 | x, y | L; settling time |
-| Experiment | `/home/michael/rl-runs/frozen-65e02dd/examples/settling-times-large/experiment.py:run`; 100 runs per setting |
+| Experiment | `examples/settling-times-large/experiment.py:run`; 100 runs per setting |
 | Laws considered | constant, logarithmic, linear, power, exponential, exponential_area, log_loglog |
 | Own laws | log_loglog: `y = a*log(x) + c*log(log(x)) + b` |
 | Code | commit `65e02dd569`; Python 3.12.3; numpy 2.5.5, scipy 1.18.1 |
@@ -158,68 +158,68 @@ best fit by BIC: log_loglog (r2=0.9732). Every group has constants of its own; t
 
 Scatter of the runs: a level of variance for each group, and a variance that goes as the setting's mean to the power -0.97.
 
-Held-out settings chosen, the same in every group: L = 1020, the furthest from anything fitted (log_loglog is the only law in play).
+Held-out settings chosen, the same in every group: L = 1024, the furthest from anything fitted (log_loglog is the only law in play).
 
 ### Predictions, recorded before any group's run (entries from 25) started
 
 | Law | Group | L | Predicted | 95% band | Entry |
 | --- | --- | --- | --- | --- | --- |
-| log_loglog | hexagon.B1-S126 | 1020 | 45.2 | 44.3 to 46.1 | 18 `ff4ab68e113c` |
-| log_loglog | hexagon.B134-S01345 | 1020 | 41.9 | 40.9 to 42.8 | 18 `ff4ab68e113c` |
-| log_loglog | square.B3567-S248 | 1020 | 415 | 400 to 430 | 18 `ff4ab68e113c` |
-| log_loglog | square.B358-S034 | 1020 | 226 | 220 to 232 | 18 `ff4ab68e113c` |
-| log_loglog | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 67.3 | 64 to 70.5 | 18 `ff4ab68e113c` |
-| log_loglog | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 193 | 188 to 198 | 18 `ff4ab68e113c` |
-| log_loglog | triangle-edge.B123-S012 | 1020 | 87.8 | 86 to 89.6 | 18 `ff4ab68e113c` |
-| log_loglog | triangle-edge.B23-S013 | 1020 | 56 | 54.8 to 57.1 | 18 `ff4ab68e113c` |
-| logarithmic | hexagon.B1-S126 | 1020 | 46.2 | 45.6 to 46.8 | 19 `1234178173b0` |
-| logarithmic | hexagon.B134-S01345 | 1020 | 42.1 | 41.5 to 42.8 | 19 `1234178173b0` |
-| logarithmic | square.B3567-S248 | 1020 | 402 | 392 to 412 | 19 `1234178173b0` |
-| logarithmic | square.B358-S034 | 1020 | 227 | 223 to 231 | 19 `1234178173b0` |
-| logarithmic | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 57.1 | 54.9 to 59.3 | 19 `1234178173b0` |
-| logarithmic | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 201 | 198 to 204 | 19 `1234178173b0` |
-| logarithmic | triangle-edge.B123-S012 | 1020 | 92.5 | 91.3 to 93.8 | 19 `1234178173b0` |
-| logarithmic | triangle-edge.B23-S013 | 1020 | 57.5 | 56.8 to 58.3 | 19 `1234178173b0` |
-| power | hexagon.B1-S126 | 1020 | 50.5 | 49.7 to 51.4 | 20 `f96f2ad0c541` |
-| power | hexagon.B134-S01345 | 1020 | 47.7 | 46.8 to 48.7 | 20 `f96f2ad0c541` |
-| power | square.B3567-S248 | 1020 | 437 | 423 to 451 | 20 `f96f2ad0c541` |
-| power | square.B358-S034 | 1020 | 248 | 243 to 254 | 20 `f96f2ad0c541` |
-| power | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 60.8 | 58.1 to 63.6 | 20 `f96f2ad0c541` |
-| power | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 226 | 221 to 231 | 20 `f96f2ad0c541` |
-| power | triangle-edge.B123-S012 | 1020 | 101 | 99.6 to 103 | 20 `f96f2ad0c541` |
-| power | triangle-edge.B23-S013 | 1020 | 62.4 | 61.4 to 63.5 | 20 `f96f2ad0c541` |
-| linear | hexagon.B1-S126 | 1020 | 69.9 | 68.5 to 71.2 | 21 `081030fcfe74` |
-| linear | hexagon.B134-S01345 | 1020 | 67.2 | 65.8 to 68.6 | 21 `081030fcfe74` |
-| linear | square.B3567-S248 | 1020 | 602 | 579 to 625 | 21 `081030fcfe74` |
-| linear | square.B358-S034 | 1020 | 344 | 335 to 353 | 21 `081030fcfe74` |
-| linear | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 83.8 | 78.8 to 88.9 | 21 `081030fcfe74` |
-| linear | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 315 | 307 to 322 | 21 `081030fcfe74` |
-| linear | triangle-edge.B123-S012 | 1020 | 140 | 137 to 142 | 21 `081030fcfe74` |
-| linear | triangle-edge.B23-S013 | 1020 | 86 | 84.3 to 87.7 | 21 `081030fcfe74` |
-| exponential | hexagon.B1-S126 | 1020 | 91.2 | 88 to 94.4 | 22 `ffff443c9274` |
-| exponential | hexagon.B134-S01345 | 1020 | 96.5 | 92.6 to 100 | 22 `ffff443c9274` |
-| exponential | square.B3567-S248 | 1020 | 755 | 705 to 804 | 22 `ffff443c9274` |
-| exponential | square.B358-S034 | 1020 | 447 | 426 to 468 | 22 `ffff443c9274` |
-| exponential | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 98.4 | 89.1 to 108 | 22 `ffff443c9274` |
-| exponential | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 442 | 422 to 461 | 22 `ffff443c9274` |
-| exponential | triangle-edge.B123-S012 | 1020 | 184 | 177 to 190 | 22 `ffff443c9274` |
-| exponential | triangle-edge.B23-S013 | 1020 | 110 | 106 to 114 | 22 `ffff443c9274` |
-| exponential_area | hexagon.B1-S126 | 1020 | 268 | 252 to 284 | 23 `525a74527e1a` |
-| exponential_area | hexagon.B134-S01345 | 1020 | 361 | 338 to 385 | 23 `525a74527e1a` |
-| exponential_area | square.B3567-S248 | 1020 | 1980 | 1750 to 2210 | 23 `525a74527e1a` |
-| exponential_area | square.B358-S034 | 1020 | 1300 | 1190 to 1410 | 23 `525a74527e1a` |
-| exponential_area | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 218 | 180 to 256 | 23 `525a74527e1a` |
-| exponential_area | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 1550 | 1440 to 1660 | 23 `525a74527e1a` |
-| exponential_area | triangle-edge.B123-S012 | 1020 | 545 | 512 to 579 | 23 `525a74527e1a` |
-| exponential_area | triangle-edge.B23-S013 | 1020 | 303 | 284 to 322 | 23 `525a74527e1a` |
-| constant | hexagon.B1-S126 | 1020 | 25.9 | 25.6 to 26.1 | 24 `68e47a170df3` |
-| constant | hexagon.B134-S01345 | 1020 | 21.4 | 21.1 to 21.7 | 24 `68e47a170df3` |
-| constant | square.B3567-S248 | 1020 | 240 | 236 to 245 | 24 `68e47a170df3` |
-| constant | square.B358-S034 | 1020 | 128 | 126 to 130 | 24 `68e47a170df3` |
-| constant | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1020 | 39.6 | 38.6 to 40.5 | 24 `68e47a170df3` |
-| constant | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1020 | 101 | 99.7 to 103 | 24 `68e47a170df3` |
-| constant | triangle-edge.B123-S012 | 1020 | 49.9 | 49.3 to 50.4 | 24 `68e47a170df3` |
-| constant | triangle-edge.B23-S013 | 1020 | 33 | 32.7 to 33.4 | 24 `68e47a170df3` |
+| log_loglog | hexagon.B1-S126 | 1024 | 45.2 | 44.3 to 46.1 | 18 `ff4ab68e113c` |
+| log_loglog | hexagon.B134-S01345 | 1024 | 41.9 | 40.9 to 42.8 | 18 `ff4ab68e113c` |
+| log_loglog | square.B3567-S248 | 1024 | 415 | 400 to 430 | 18 `ff4ab68e113c` |
+| log_loglog | square.B358-S034 | 1024 | 226 | 220 to 232 | 18 `ff4ab68e113c` |
+| log_loglog | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 67.3 | 64 to 70.5 | 18 `ff4ab68e113c` |
+| log_loglog | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 193 | 188 to 198 | 18 `ff4ab68e113c` |
+| log_loglog | triangle-edge.B123-S012 | 1024 | 87.8 | 86 to 89.6 | 18 `ff4ab68e113c` |
+| log_loglog | triangle-edge.B23-S013 | 1024 | 56 | 54.8 to 57.1 | 18 `ff4ab68e113c` |
+| logarithmic | hexagon.B1-S126 | 1024 | 46.2 | 45.6 to 46.8 | 19 `1234178173b0` |
+| logarithmic | hexagon.B134-S01345 | 1024 | 42.1 | 41.5 to 42.8 | 19 `1234178173b0` |
+| logarithmic | square.B3567-S248 | 1024 | 402 | 392 to 412 | 19 `1234178173b0` |
+| logarithmic | square.B358-S034 | 1024 | 227 | 223 to 231 | 19 `1234178173b0` |
+| logarithmic | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 57.1 | 54.9 to 59.3 | 19 `1234178173b0` |
+| logarithmic | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 201 | 198 to 204 | 19 `1234178173b0` |
+| logarithmic | triangle-edge.B123-S012 | 1024 | 92.5 | 91.3 to 93.8 | 19 `1234178173b0` |
+| logarithmic | triangle-edge.B23-S013 | 1024 | 57.5 | 56.8 to 58.3 | 19 `1234178173b0` |
+| power | hexagon.B1-S126 | 1024 | 50.5 | 49.7 to 51.4 | 20 `f96f2ad0c541` |
+| power | hexagon.B134-S01345 | 1024 | 47.7 | 46.8 to 48.7 | 20 `f96f2ad0c541` |
+| power | square.B3567-S248 | 1024 | 437 | 423 to 451 | 20 `f96f2ad0c541` |
+| power | square.B358-S034 | 1024 | 248 | 243 to 254 | 20 `f96f2ad0c541` |
+| power | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 60.8 | 58.1 to 63.6 | 20 `f96f2ad0c541` |
+| power | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 226 | 221 to 231 | 20 `f96f2ad0c541` |
+| power | triangle-edge.B123-S012 | 1024 | 101 | 99.6 to 103 | 20 `f96f2ad0c541` |
+| power | triangle-edge.B23-S013 | 1024 | 62.4 | 61.4 to 63.5 | 20 `f96f2ad0c541` |
+| linear | hexagon.B1-S126 | 1024 | 69.9 | 68.5 to 71.2 | 21 `081030fcfe74` |
+| linear | hexagon.B134-S01345 | 1024 | 67.2 | 65.8 to 68.6 | 21 `081030fcfe74` |
+| linear | square.B3567-S248 | 1024 | 602 | 579 to 625 | 21 `081030fcfe74` |
+| linear | square.B358-S034 | 1024 | 344 | 335 to 353 | 21 `081030fcfe74` |
+| linear | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 83.8 | 78.8 to 88.9 | 21 `081030fcfe74` |
+| linear | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 315 | 307 to 322 | 21 `081030fcfe74` |
+| linear | triangle-edge.B123-S012 | 1024 | 140 | 137 to 142 | 21 `081030fcfe74` |
+| linear | triangle-edge.B23-S013 | 1024 | 86 | 84.3 to 87.7 | 21 `081030fcfe74` |
+| exponential | hexagon.B1-S126 | 1024 | 91.2 | 88 to 94.4 | 22 `ffff443c9274` |
+| exponential | hexagon.B134-S01345 | 1024 | 96.5 | 92.6 to 100 | 22 `ffff443c9274` |
+| exponential | square.B3567-S248 | 1024 | 755 | 705 to 804 | 22 `ffff443c9274` |
+| exponential | square.B358-S034 | 1024 | 447 | 426 to 468 | 22 `ffff443c9274` |
+| exponential | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 98.4 | 89.1 to 108 | 22 `ffff443c9274` |
+| exponential | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 442 | 422 to 461 | 22 `ffff443c9274` |
+| exponential | triangle-edge.B123-S012 | 1024 | 184 | 177 to 190 | 22 `ffff443c9274` |
+| exponential | triangle-edge.B23-S013 | 1024 | 110 | 106 to 114 | 22 `ffff443c9274` |
+| exponential_area | hexagon.B1-S126 | 1024 | 268 | 252 to 284 | 23 `525a74527e1a` |
+| exponential_area | hexagon.B134-S01345 | 1024 | 361 | 338 to 385 | 23 `525a74527e1a` |
+| exponential_area | square.B3567-S248 | 1024 | 1980 | 1750 to 2210 | 23 `525a74527e1a` |
+| exponential_area | square.B358-S034 | 1024 | 1300 | 1190 to 1410 | 23 `525a74527e1a` |
+| exponential_area | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 218 | 180 to 256 | 23 `525a74527e1a` |
+| exponential_area | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 1550 | 1440 to 1660 | 23 `525a74527e1a` |
+| exponential_area | triangle-edge.B123-S012 | 1024 | 545 | 512 to 579 | 23 `525a74527e1a` |
+| exponential_area | triangle-edge.B23-S013 | 1024 | 303 | 284 to 322 | 23 `525a74527e1a` |
+| constant | hexagon.B1-S126 | 1024 | 25.9 | 25.6 to 26.1 | 24 `68e47a170df3` |
+| constant | hexagon.B134-S01345 | 1024 | 21.4 | 21.1 to 21.7 | 24 `68e47a170df3` |
+| constant | square.B3567-S248 | 1024 | 240 | 236 to 245 | 24 `68e47a170df3` |
+| constant | square.B358-S034 | 1024 | 128 | 126 to 130 | 24 `68e47a170df3` |
+| constant | triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11 | 1024 | 39.6 | 38.6 to 40.5 | 24 `68e47a170df3` |
+| constant | triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12 | 1024 | 101 | 99.7 to 103 | 24 `68e47a170df3` |
+| constant | triangle-edge.B123-S012 | 1024 | 49.9 | 49.3 to 50.4 | 24 `68e47a170df3` |
+| constant | triangle-edge.B23-S013 | 1024 | 33 | 32.7 to 33.4 | 24 `68e47a170df3` |
 
 ### Held-out measurements
 
@@ -227,49 +227,49 @@ Group hexagon.B1-S126:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 98 | 44.7 | 3.67 | 2 | 2 of 100 runs gave no number |
+| 1024 | 98 | 44.7 | 3.67 | 2 | 2 of 100 runs gave no number |
 
 Group hexagon.B134-S01345:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 89 | 43.1 | 5.76 | 11 | 11 of 100 runs gave no number |
+| 1024 | 89 | 43.1 | 5.76 | 11 | 11 of 100 runs gave no number |
 
 Group square.B3567-S248:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 100 | 386 | 20 | 0 |  |
+| 1024 | 100 | 386 | 20 | 0 |  |
 
 Group square.B358-S034:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 100 | 214 | 14 | 0 |  |
+| 1024 | 100 | 214 | 14 | 0 |  |
 
 Group triangle-edge-vertex.B2.5.7.8.10-S0.2.7.8.9.10.11:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 100 | 59.8 | 3.92 | 0 |  |
+| 1024 | 100 | 59.8 | 3.92 | 0 |  |
 
 Group triangle-edge-vertex.B3.7.8.9-S0.5.6.9.12:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 100 | 194 | 16.7 | 0 |  |
+| 1024 | 100 | 194 | 16.7 | 0 |  |
 
 Group triangle-edge.B123-S012:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 100 | 88.8 | 6.36 | 0 |  |
+| 1024 | 100 | 88.8 | 6.36 | 0 |  |
 
 Group triangle-edge.B23-S013:
 
 | L | Runs | settling time (mean) | Scatter of the runs (sd) | Failed | Note |
 | --- | --- | --- | --- | --- | --- |
-| 1020 | 76 | 55.5 | 5.09 | 24 | 24 of 100 runs gave no number |
+| 1024 | 76 | 55.5 | 5.09 | 24 | 24 of 100 runs gave no number |
 
 ### Held-out tests
 
