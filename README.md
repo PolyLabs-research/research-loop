@@ -1,14 +1,18 @@
 # research-loop
 
-Run your experiment, and the loop analyses it.
+**Where should you measure next?** Give the loop an experiment and a range of settings.
+It fits candidate laws, looks for places where their predictions differ most and measures
+there. If every law fails, it can still estimate the curve and mark gaps it cannot resolve.
 
-You say how to run an experiment and which settings it may try. The loop runs it, fits every
-candidate law, works out which further measurements would best tell the laws apart, writes down
-what each law predicts there, makes those measurements, and judges. Sometimes the data identify a
-law. When all the candidates fail, the loop can still estimate how the outcome changes between
-measurements and mark the gaps it cannot resolve. It tries an answer on fresh runs where possible
-before writing it up as a numbered finding. Every
-prediction is recorded before the run that tests it, in an append-only, hash-chained ledger.
+![Three plans tried the same 192 problems. The adaptive loop made four errors. Both fixed plans made seventeen. The ten-setting plan gave the most correct answers.](docs/measurement-plans.svg)
+
+Each panel shows the [same 192 simulated questions](docs/plans-registered.jsonl) in the
+same order. The loop chose its own settings. The other plans used evenly spaced settings. A circle means the answer stayed within 10% wherever it made a claim.
+A cross means it missed somewhere. A square means the question stayed open.
+The loop made fewer mistakes here and used more runs per question on average.
+
+Where possible the loop tries an answer on fresh runs before writing it up as a numbered
+finding. An append-only, hash-chained ledger records every prediction before its test.
 
 This is lattice-lab's law-discovery loop with the lattices taken out. There the experiment was
 a cellular automaton and the question was always how settling time grows with grid size. Here
@@ -16,8 +20,9 @@ the experiment is whatever you can run, and the question is "how does y depend o
 
 ## What did choosing the next measurement buy us?
 
-In a test on 192 simulated problems, the loop made fewer mistakes than a good fixed plan, but
-also used more runs. We could check every answer because we knew the hidden curves.
+The simulations let us check every answer against the hidden curve. The first row below
+summarises the comparison above. Two further tests look at what happens when no candidate
+fits and how well fresh measurements catch mistakes.
 
 | Test | What happened | Where it fell short |
 | --- | --- | --- |
